@@ -1,0 +1,1136 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`inventory mode (Use Inventory) > ironman default > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0 h",
+    "Total Time: 0 h",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": "hidden: nothing left to farm or buy",
+  "shardsUsed": [
+    "56x C4 Phanpyre · 444 left · 56 of 500",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman default > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.025664 h",
+    "Total Time: 0.436288 h",
+    "Shards Produced: 17",
+    "Total Fusions: 82x (0.0182222 h)",
+  ],
+  "materials": {
+    "badge": "17x Tiamat · 82 crafts",
+    "list": [
+      "200x R39 Wither Spectre · 684/hr · 0.292398 h",
+      "80x C11 Verdant · 1100/hr · 0.0727273 h",
+      "45x E33 Ghost · 850/hr · 0.0529412 h",
+    ],
+  },
+  "shardsUsed": [
+    "200x C11 Verdant · 0 left · 200 of 200",
+    "85x R6 Glacite Walker · 15 left · 85 of 100",
+    "40x R42 Matcho · 0 left · 40 of 40",
+    "3x E6 Alligator · 0 left · 3 of 3",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman default > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00383951 h",
+    "Total Time: 0.0691111 h",
+    "Shards Produced: 18",
+    "Total Fusions: 11x (0.00244444 h)",
+  ],
+  "materials": {
+    "badge": "18x Lizard King · 11 crafts",
+    "list": [
+      "8x C23 Coralot · 120/hr · 0.0666667 h",
+    ],
+  },
+  "shardsUsed": [
+    "35x U20 Salmon · 965 left · 35 of 1000",
+    "20x C11 Verdant · 180 left · 20 of 200",
+    "6x C35 Newt · 0 left · 6 of 6",
+    "5x R8 Lizard King · 0 left · 5 of 5",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman default > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.760511 h",
+    "Total Time: 26.6179 h",
+    "Shards Produced: 35",
+    "Total Fusions: 2358x (0.524 h)",
+  ],
+  "materials": {
+    "badge": "35x Hideongeon · 2358 crafts",
+    "list": [
+      "6650x R6 Glacite Walker · 980/hr · 6.78571 h",
+      "2475x C11 Verdant · 1100/hr · 2.25 h",
+      "2340x C10 Hideonleaf · 168/hr · 13.9286 h",
+      "850x U59 Tewtil · 271.6/hr · 3.1296 h",
+    ],
+  },
+  "shardsUsed": [
+    "200x C11 Verdant · 0 left · 200 of 200",
+    "100x R6 Glacite Walker · 0 left · 100 of 100",
+    "50x U59 Tewtil · 0 left · 50 of 50",
+    "6x U8 Salamander · 1 left · 6 of 7",
+    "4x R8 Lizard King · 1 left · 4 of 5",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman maxed > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0 h",
+    "Total Time: 0 h",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": "hidden: nothing left to farm or buy",
+  "shardsUsed": [
+    "56x C4 Phanpyre · 444 left · 56 of 500",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman maxed > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00138821 h",
+    "Total Time: 0.0235996 h",
+    "Shards Produced: 17",
+    "Total Fusions: 34x (0.00755556 h)",
+  ],
+  "materials": {
+    "badge": "17x Tiamat · 34 crafts",
+    "list": [
+      "40x E33 Ghost · 4429.52/hr · 0.00903033 h",
+      "25x R39 Wither Spectre · 3564.46/hr · 0.00701369 h",
+    ],
+  },
+  "shardsUsed": [
+    "60x R6 Glacite Walker · 40 left · 60 of 100",
+    "40x R42 Matcho · 0 left · 40 of 40",
+    "18x U59 Tewtil · 32 left · 18 of 50",
+    "6x U8 Salamander · 1 left · 6 of 7",
+    "4x R8 Lizard King · 1 left · 4 of 5",
+    "3x E6 Alligator · 0 left · 3 of 3",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman maxed > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00103396 h",
+    "Total Time: 0.0186113 h",
+    "Shards Produced: 18",
+    "Total Fusions: 9x (0.002 h)",
+  ],
+  "materials": {
+    "badge": "18x Lizard King · 9 crafts",
+    "list": [
+      "6x C23 Coralot · 361.2/hr · 0.0166113 h",
+    ],
+  },
+  "shardsUsed": [
+    "12x U59 Tewtil · 38 left · 12 of 50",
+    "6x C35 Newt · 0 left · 6 of 6",
+    "6x U8 Salamander · 1 left · 6 of 7",
+    "5x R8 Lizard King · 0 left · 5 of 5",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > ironman maxed > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0965712 h",
+    "Total Time: 3.37999 h",
+    "Shards Produced: 35",
+    "Total Fusions: 1219x (0.270889 h)",
+  ],
+  "materials": {
+    "badge": "35x Hideongeon · 1219 crafts",
+    "list": [
+      "4770x R6 Glacite Walker · 5106.97/hr · 0.934017 h",
+      "850x C10 Hideonleaf · 505.68/hr · 1.6809 h",
+      "404x U59 Tewtil · 817.516/hr · 0.49418 h",
+    ],
+  },
+  "shardsUsed": [
+    "100x R6 Glacite Walker · 0 left · 100 of 100",
+    "50x U59 Tewtil · 0 left · 50 of 50",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > normal coin > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 0 coins",
+    "Total Cost: 0 coins",
+    "Total Coins Saved: 259280 coins",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 coins)",
+  ],
+  "materials": "hidden: nothing left to farm or buy",
+  "shardsUsed": [
+    "56x C4 Phanpyre · 444 left · 56 of 500",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > normal coin > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 29414.1 coins",
+    "Total Cost: 500040 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 17",
+    "Total Fusions: 82x (82000 coins)",
+  ],
+  "materials": {
+    "badge": "17x Tiamat · 82 crafts",
+    "list": [
+      "200x R39 Wither Spectre · 292400 coins · 1462 per",
+      "80x C11 Verdant · 72720 coins · 909 per",
+      "45x E33 Ghost · 52920 coins · 1176 per",
+    ],
+  },
+  "shardsUsed": [
+    "200x C11 Verdant · 0 left · 200 of 200",
+    "85x R6 Glacite Walker · 15 left · 85 of 100",
+    "40x R42 Matcho · 0 left · 40 of 40",
+    "3x E6 Alligator · 0 left · 3 of 3",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > normal coin > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 4314.67 coins",
+    "Total Cost: 77664 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 18",
+    "Total Fusions: 11x (11000 coins)",
+  ],
+  "materials": {
+    "badge": "18x Lizard King · 11 crafts",
+    "list": [
+      "8x C23 Coralot · 66664 coins · 8333 per",
+    ],
+  },
+  "shardsUsed": [
+    "35x U20 Salmon · 965 left · 35 of 1000",
+    "20x C11 Verdant · 180 left · 20 of 200",
+    "6x C35 Newt · 0 left · 6 of 6",
+    "5x R8 Lizard King · 0 left · 5 of 5",
+  ],
+}
+`;
+
+exports[`inventory mode (Use Inventory) > normal coin > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 812804 coins",
+    "Total Cost: 28448155 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 35",
+    "Total Fusions: 2358x (2358000 coins)",
+  ],
+  "materials": {
+    "badge": "35x Hideongeon · 2358 crafts",
+    "list": [
+      "6650x R6 Glacite Walker · 6783000 coins · 1020 per",
+      "2475x C11 Verdant · 2249775 coins · 909 per",
+      "2340x C10 Hideonleaf · 13927680 coins · 5952 per",
+      "850x U59 Tewtil · 3129700 coins · 3682 per",
+    ],
+  },
+  "shardsUsed": [
+    "200x C11 Verdant · 0 left · 200 of 200",
+    "100x R6 Glacite Walker · 0 left · 100 of 100",
+    "50x U59 Tewtil · 0 left · 50 of 50",
+    "6x U8 Salamander · 1 left · 6 of 7",
+    "4x R8 Lizard King · 1 left · 4 of 5",
+  ],
+}
+`;
+
+exports[`multi-shard (materials only) > ironman default · R8 ×48 + L6 ×24 (sharing C11) 1`] = `
+{
+  "cards": [
+    "Total Time: 2.39882 h",
+    "Shards Produced: 72",
+    "Total Fusions: 228x (0.0506667 h)",
+  ],
+  "materials": {
+    "badge": "72x 2 Shards · 228 crafts",
+    "list": [
+      "840x C11 Verdant · 1100/hr · 0.763636 h",
+      "600x R39 Wither Spectre · 684/hr · 0.877193 h",
+      "120x R6 Glacite Walker · 980/hr · 0.122449 h",
+      "120x U20 Salmon · 1050/hr · 0.114286 h",
+      "60x E33 Ghost · 850/hr · 0.0705882 h",
+      "48x C23 Coralot · 120/hr · 0.4 h",
+    ],
+  },
+  "perTarget": {
+    "L6 Tiamat ×24": [
+      "Time per Shard: 0.0735323 h",
+      "Total Time: 1.76478 h",
+      "Shards Produced: 24",
+      "Total Fusions: 180x (0.04 h)",
+    ],
+    "R8 Lizard King ×48": [
+      "Time per Shard: 0.0132092 h",
+      "Total Time: 0.634043 h",
+      "Shards Produced: 48",
+      "Total Fusions: 48x (0.0106667 h)",
+    ],
+  },
+  "usage": {
+    "C11 Verdant": "L6 Tiamat 720 (85.7%) · R8 Lizard King 120 (14.3%)",
+    "C23 Coralot": "R8 Lizard King 48 (100.0%)",
+    "E33 Ghost": "L6 Tiamat 60 (100.0%)",
+    "R39 Wither Spectre": "L6 Tiamat 600 (100.0%)",
+    "R6 Glacite Walker": "L6 Tiamat 120 (100.0%)",
+    "U20 Salmon": "R8 Lizard King 120 (100.0%)",
+  },
+}
+`;
+
+exports[`multi-shard (materials only) > ironman maxed · C4 ×96, R13 ×10, R8 ×48, L6 ×24, E30 ×32, R54 ×48 1`] = `
+{
+  "cards": [
+    "Total Time: 2.13738 h",
+    "Shards Produced: 258",
+    "Total Fusions: 705x (0.156667 h)",
+  ],
+  "materials": {
+    "badge": "258x 6 Shards · 705 crafts",
+    "list": [
+      "2705x R6 Glacite Walker · 5106.97/hr · 0.529668 h",
+      "850x R39 Wither Spectre · 3564.46/hr · 0.238465 h",
+      "310x C10 Hideonleaf · 505.68/hr · 0.613036 h",
+      "258x U59 Tewtil · 817.516/hr · 0.31559 h",
+      "100x U38 Stridersurfer · 3238.59/hr · 0.0308777 h",
+      "96x C4 Phanpyre · 650.16/hr · 0.147656 h",
+      "50x E33 Ghost · 4429.52/hr · 0.0112879 h",
+      "34x C23 Coralot · 361.2/hr · 0.0941307 h",
+    ],
+  },
+  "perTarget": {
+    "C4 Phanpyre ×96": [
+      "Time per Shard: 0.00153808 h",
+      "Total Time: 0.147656 h",
+      "Shards Produced: 96",
+      "Total Fusions: 0x (0 h)",
+    ],
+    "E30 Caiman ×32": [
+      "Time per Shard: 0.0102681 h",
+      "Total Time: 0.345008 h",
+      "Shards Produced: 33.6",
+      "Total Fusions: 146x (0.0324444 h)",
+    ],
+    "L6 Tiamat ×24": [
+      "Time per Shard: 0.0105656 h",
+      "Total Time: 0.253574 h",
+      "Shards Produced: 24",
+      "Total Fusions: 111x (0.0246667 h)",
+    ],
+    "R13 Hideongeon ×10": [
+      "Time per Shard: 0.0990622 h",
+      "Total Time: 0.990622 h",
+      "Shards Produced: 10",
+      "Total Fusions: 346x (0.0768889 h)",
+    ],
+    "R54 King Cobra ×48": [
+      "Time per Shard: 0.00470206 h",
+      "Total Time: 0.225699 h",
+      "Shards Produced: 48",
+      "Total Fusions: 65x (0.0144444 h)",
+    ],
+    "R8 Lizard King ×48": [
+      "Time per Shard: 0.00364208 h",
+      "Total Time: 0.17482 h",
+      "Shards Produced: 48",
+      "Total Fusions: 37x (0.00822222 h)",
+    ],
+  },
+  "usage": {
+    "C10 Hideonleaf": "R13 Hideongeon 245 (79.0%) · R54 King Cobra 65 (21.0%)",
+    "C23 Coralot": "R8 Lizard King 34 (100.0%)",
+    "C4 Phanpyre": "C4 Phanpyre 96 (100.0%)",
+    "E33 Ghost": "L6 Tiamat 50 (100.0%)",
+    "R39 Wither Spectre": "E30 Caiman 500 (58.8%) · L6 Tiamat 350 (41.2%)",
+    "R6 Glacite Walker": "R13 Hideongeon 1380 (51.0%) · E30 Caiman 630 (23.3%) · L6 Tiamat 435 (16.1%) · R54 King Cobra 260 (9.6%)",
+    "U38 Stridersurfer": "R8 Lizard King 100 (100.0%)",
+    "U59 Tewtil": "R13 Hideongeon 130 (50.4%) · E30 Caiman 40 (15.5%) · R8 Lizard King 34 (13.2%) · L6 Tiamat 28 (10.9%) · R54 King Cobra 26 (10.1%)",
+  },
+}
+`;
+
+exports[`multi-shard (materials only) > normal coin · R13 (no quantity), R8 ×20, L6 ×5 1`] = `
+{
+  "cards": [
+    "Total Cost: 2363580 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 25",
+    "Total Fusions: 196x (196000 coins)",
+  ],
+  "materials": {
+    "badge": "25x 3 Shards · 196 crafts",
+    "list": [
+      "405x R6 Glacite Walker · 413100 coins · 1020 per",
+      "380x C11 Verdant · 345420 coins · 909 per",
+      "150x R39 Wither Spectre · 219300 coins · 1462 per",
+      "130x C10 Hideonleaf · 773760 coins · 5952 per",
+      "50x U20 Salmon · 47600 coins · 952 per",
+      "50x U59 Tewtil · 184100 coins · 3682 per",
+      "20x C23 Coralot · 166660 coins · 8333 per",
+      "15x E33 Ghost · 17640 coins · 1176 per",
+    ],
+  },
+  "perTarget": {
+    "L6 Tiamat ×5": [
+      "Cost per Shard: 79360 coins",
+      "Total Cost: 476160 coins",
+      "Total Coins Saved: Infinity coins",
+      "Shards Produced: 6",
+      "Total Fusions: 45x (45000 coins)",
+    ],
+    "R13 Hideongeon ×1": [
+      "Cost per Shard: 803855 coins",
+      "Total Cost: 1607710 coins",
+      "Total Coins Saved: Infinity coins",
+      "Shards Produced: 2",
+      "Total Fusions: 131x (131000 coins)",
+    ],
+    "R8 Lizard King ×20": [
+      "Cost per Shard: 13985.5 coins",
+      "Total Cost: 279710 coins",
+      "Total Coins Saved: Infinity coins",
+      "Shards Produced: 20",
+      "Total Fusions: 20x (20000 coins)",
+    ],
+  },
+  "usage": {
+    "C10 Hideonleaf": "R13 Hideongeon 130 (100.0%)",
+    "C11 Verdant": "L6 Tiamat 180 (47.4%) · R13 Hideongeon 150 (39.5%) · R8 Lizard King 50 (13.2%)",
+    "C23 Coralot": "R8 Lizard King 20 (100.0%)",
+    "E33 Ghost": "L6 Tiamat 15 (100.0%)",
+    "R39 Wither Spectre": "L6 Tiamat 150 (100.0%)",
+    "R6 Glacite Walker": "R13 Hideongeon 375 (92.6%) · L6 Tiamat 30 (7.4%)",
+    "U20 Salmon": "R8 Lizard King 50 (100.0%)",
+    "U59 Tewtil": "R13 Hideongeon 50 (100.0%)",
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > C4 Phanpyre (direct) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00462963 h",
+    "Total Time: 0.00462963 h",
+    "Shards Produced: 1",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "1x Phanpyre",
+    "list": [
+      "1x C4 Phanpyre · 216/hr · 0.00462963 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00462963 h",
+    "Total Time: 0.259259 h",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "56x Phanpyre",
+    "list": [
+      "56x C4 Phanpyre · 216/hr · 0.259259 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > C4 Phanpyre (direct) ×96 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00462963 h",
+    "Total Time: 0.444444 h",
+    "Shards Produced: 96",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "96x Phanpyre",
+    "list": [
+      "96x C4 Phanpyre · 216/hr · 0.444444 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > L6 Tiamat (legendary) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0735323 h",
+    "Total Time: 0.147065 h",
+    "Shards Produced: 2",
+    "Total Fusions: 15x (0.00333333 h)",
+  ],
+  "materials": {
+    "badge": "2x Tiamat · 15 crafts",
+    "list": [
+      "60x C11 Verdant · 1100/hr · 0.0545455 h",
+      "50x R39 Wither Spectre · 684/hr · 0.0730994 h",
+      "10x R6 Glacite Walker · 980/hr · 0.0102041 h",
+      "5x E33 Ghost · 850/hr · 0.00588235 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0735323 h",
+    "Total Time: 1.32358 h",
+    "Shards Produced: 18",
+    "Total Fusions: 135x (0.03 h)",
+  ],
+  "materials": {
+    "badge": "18x Tiamat · 135 crafts",
+    "list": [
+      "540x C11 Verdant · 1100/hr · 0.490909 h",
+      "450x R39 Wither Spectre · 684/hr · 0.657895 h",
+      "90x R6 Glacite Walker · 980/hr · 0.0918367 h",
+      "45x E33 Ghost · 850/hr · 0.0529412 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > L6 Tiamat (legendary) ×24 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0735323 h",
+    "Total Time: 1.76478 h",
+    "Shards Produced: 24",
+    "Total Fusions: 180x (0.04 h)",
+  ],
+  "materials": {
+    "badge": "24x Tiamat · 180 crafts",
+    "list": [
+      "720x C11 Verdant · 1100/hr · 0.654545 h",
+      "600x R39 Wither Spectre · 684/hr · 0.877193 h",
+      "120x R6 Glacite Walker · 980/hr · 0.122449 h",
+      "60x E33 Ghost · 850/hr · 0.0705882 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R8 Lizard King (reptile) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0132092 h",
+    "Total Time: 0.0264185 h",
+    "Shards Produced: 2",
+    "Total Fusions: 2x (0.000444444 h)",
+  ],
+  "materials": {
+    "badge": "2x Lizard King · 2 crafts",
+    "list": [
+      "5x C11 Verdant · 1100/hr · 0.00454545 h",
+      "5x U20 Salmon · 1050/hr · 0.0047619 h",
+      "2x C23 Coralot · 120/hr · 0.0166667 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0132092 h",
+    "Total Time: 0.237766 h",
+    "Shards Produced: 18",
+    "Total Fusions: 18x (0.004 h)",
+  ],
+  "materials": {
+    "badge": "18x Lizard King · 18 crafts",
+    "list": [
+      "45x C11 Verdant · 1100/hr · 0.0409091 h",
+      "45x U20 Salmon · 1050/hr · 0.0428571 h",
+      "18x C23 Coralot · 120/hr · 0.15 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R8 Lizard King (reptile) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0132092 h",
+    "Total Time: 0.634043 h",
+    "Shards Produced: 48",
+    "Total Fusions: 48x (0.0106667 h)",
+  ],
+  "materials": {
+    "badge": "48x Lizard King · 48 crafts",
+    "list": [
+      "120x C11 Verdant · 1100/hr · 0.109091 h",
+      "120x U20 Salmon · 1050/hr · 0.114286 h",
+      "48x C23 Coralot · 120/hr · 0.4 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R13 Hideongeon (deep chain) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.753016 h",
+    "Total Time: 1.50603 h",
+    "Shards Produced: 2",
+    "Total Fusions: 131x (0.0291111 h)",
+  ],
+  "materials": {
+    "badge": "2x Hideongeon · 131 crafts",
+    "list": [
+      "375x R6 Glacite Walker · 980/hr · 0.382653 h",
+      "150x C11 Verdant · 1100/hr · 0.136364 h",
+      "130x C10 Hideonleaf · 168/hr · 0.77381 h",
+      "50x U59 Tewtil · 271.6/hr · 0.184094 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.753016 h",
+    "Total Time: 27.1086 h",
+    "Shards Produced: 36",
+    "Total Fusions: 2358x (0.524 h)",
+  ],
+  "materials": {
+    "badge": "36x Hideongeon · 2358 crafts",
+    "list": [
+      "6750x R6 Glacite Walker · 980/hr · 6.88776 h",
+      "2700x C11 Verdant · 1100/hr · 2.45455 h",
+      "2340x C10 Hideonleaf · 168/hr · 13.9286 h",
+      "900x U59 Tewtil · 271.6/hr · 3.3137 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman default > R13 Hideongeon (deep chain) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.753016 h",
+    "Total Time: 36.1448 h",
+    "Shards Produced: 48",
+    "Total Fusions: 3144x (0.698667 h)",
+  ],
+  "materials": {
+    "badge": "48x Hideongeon · 3144 crafts",
+    "list": [
+      "9000x R6 Glacite Walker · 980/hr · 9.18367 h",
+      "3600x C11 Verdant · 1100/hr · 3.27273 h",
+      "3120x C10 Hideonleaf · 168/hr · 18.5714 h",
+      "1200x U59 Tewtil · 271.6/hr · 4.41826 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > C4 Phanpyre (direct) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00153808 h",
+    "Total Time: 0.00153808 h",
+    "Shards Produced: 1",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "1x Phanpyre",
+    "list": [
+      "1x C4 Phanpyre · 650.16/hr · 0.00153808 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00153808 h",
+    "Total Time: 0.0861326 h",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "56x Phanpyre",
+    "list": [
+      "56x C4 Phanpyre · 650.16/hr · 0.0861326 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > C4 Phanpyre (direct) ×96 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00153808 h",
+    "Total Time: 0.147656 h",
+    "Shards Produced: 96",
+    "Total Fusions: 0x (0 h)",
+  ],
+  "materials": {
+    "badge": "96x Phanpyre",
+    "list": [
+      "96x C4 Phanpyre · 650.16/hr · 0.147656 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > L6 Tiamat (legendary) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0146379 h",
+    "Total Time: 0.035131 h",
+    "Shards Produced: 2.4",
+    "Total Fusions: 15x (0.00333333 h)",
+  ],
+  "materials": {
+    "badge": "2x Tiamat · 15 crafts",
+    "list": [
+      "60x R6 Glacite Walker · 5106.97/hr · 0.0117486 h",
+      "50x R39 Wither Spectre · 3564.46/hr · 0.0140274 h",
+      "5x E33 Ghost · 4429.52/hr · 0.00112879 h",
+      "4x U59 Tewtil · 817.516/hr · 0.00489287 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0095475 h",
+    "Total Time: 0.183312 h",
+    "Shards Produced: 19.2",
+    "Total Fusions: 81x (0.018 h)",
+  ],
+  "materials": {
+    "badge": "19x Tiamat · 81 crafts",
+    "list": [
+      "315x R6 Glacite Walker · 5106.97/hr · 0.0616804 h",
+      "250x R39 Wither Spectre · 3564.46/hr · 0.0701369 h",
+      "40x E33 Ghost · 4429.52/hr · 0.00903033 h",
+      "20x U59 Tewtil · 817.516/hr · 0.0244644 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > L6 Tiamat (legendary) ×24 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0105656 h",
+    "Total Time: 0.253574 h",
+    "Shards Produced: 24",
+    "Total Fusions: 111x (0.0246667 h)",
+  ],
+  "materials": {
+    "badge": "24x Tiamat · 111 crafts",
+    "list": [
+      "435x R6 Glacite Walker · 5106.97/hr · 0.0851777 h",
+      "350x R39 Wither Spectre · 3564.46/hr · 0.0981917 h",
+      "50x E33 Ghost · 4429.52/hr · 0.0112879 h",
+      "28x U59 Tewtil · 817.516/hr · 0.0342501 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R8 Lizard King (reptile) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00415494 h",
+    "Total Time: 0.00997186 h",
+    "Shards Produced: 2.4",
+    "Total Fusions: 2x (0.000444444 h)",
+  ],
+  "materials": {
+    "badge": "2x Lizard King · 2 crafts",
+    "list": [
+      "5x U38 Stridersurfer · 3238.59/hr · 0.00154388 h",
+      "2x C23 Coralot · 361.2/hr · 0.0055371 h",
+      "2x U59 Tewtil · 817.516/hr · 0.00244644 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00372756 h",
+    "Total Time: 0.0715691 h",
+    "Shards Produced: 19.2",
+    "Total Fusions: 15x (0.00333333 h)",
+  ],
+  "materials": {
+    "badge": "19x Lizard King · 15 crafts",
+    "list": [
+      "40x U38 Stridersurfer · 3238.59/hr · 0.0123511 h",
+      "14x C23 Coralot · 361.2/hr · 0.0387597 h",
+      "14x U59 Tewtil · 817.516/hr · 0.017125 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R8 Lizard King (reptile) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.00364208 h",
+    "Total Time: 0.17482 h",
+    "Shards Produced: 48",
+    "Total Fusions: 37x (0.00822222 h)",
+  ],
+  "materials": {
+    "badge": "48x Lizard King · 37 crafts",
+    "list": [
+      "100x U38 Stridersurfer · 3238.59/hr · 0.0308777 h",
+      "34x C23 Coralot · 361.2/hr · 0.0941307 h",
+      "34x U59 Tewtil · 817.516/hr · 0.0415894 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R13 Hideongeon (deep chain) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.121029 h",
+    "Total Time: 0.242058 h",
+    "Shards Produced: 2",
+    "Total Fusions: 84x (0.0186667 h)",
+  ],
+  "materials": {
+    "badge": "2x Hideongeon · 84 crafts",
+    "list": [
+      "335x R6 Glacite Walker · 5106.97/hr · 0.0655966 h",
+      "60x C10 Hideonleaf · 505.68/hr · 0.118652 h",
+      "32x U59 Tewtil · 817.516/hr · 0.039143 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0961315 h",
+    "Total Time: 3.46073 h",
+    "Shards Produced: 36",
+    "Total Fusions: 1219x (0.270889 h)",
+  ],
+  "materials": {
+    "badge": "36x Hideongeon · 1219 crafts",
+    "list": [
+      "4870x R6 Glacite Walker · 5106.97/hr · 0.953599 h",
+      "850x C10 Hideonleaf · 505.68/hr · 1.6809 h",
+      "454x U59 Tewtil · 817.516/hr · 0.555341 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > ironman maxed > R13 Hideongeon (deep chain) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Time per Shard: 0.0959154 h",
+    "Total Time: 4.60394 h",
+    "Shards Produced: 48",
+    "Total Fusions: 1623x (0.360667 h)",
+  ],
+  "materials": {
+    "badge": "48x Hideongeon · 1623 crafts",
+    "list": [
+      "6485x R6 Glacite Walker · 5106.97/hr · 1.26983 h",
+      "1130x C10 Hideonleaf · 505.68/hr · 2.23461 h",
+      "604x U59 Tewtil · 817.516/hr · 0.738823 h",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > C4 Phanpyre (direct) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 4630 coins",
+    "Total Cost: 4630 coins",
+    "Total Coins Saved: 0 coins",
+    "Shards Produced: 1",
+    "Total Fusions: 0x (0 coins)",
+  ],
+  "materials": {
+    "badge": "1x Phanpyre",
+    "list": [
+      "1x C4 Phanpyre · 4630 coins · 4630 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > C4 Phanpyre (direct) ×56 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 4630 coins",
+    "Total Cost: 259280 coins",
+    "Total Coins Saved: 0 coins",
+    "Shards Produced: 56",
+    "Total Fusions: 0x (0 coins)",
+  ],
+  "materials": {
+    "badge": "56x Phanpyre",
+    "list": [
+      "56x C4 Phanpyre · 259280 coins · 4630 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > C4 Phanpyre (direct) ×96 (max) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 4630 coins",
+    "Total Cost: 444480 coins",
+    "Total Coins Saved: 0 coins",
+    "Shards Produced: 96",
+    "Total Fusions: 0x (0 coins)",
+  ],
+  "materials": {
+    "badge": "96x Phanpyre",
+    "list": [
+      "96x C4 Phanpyre · 444480 coins · 4630 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > L6 Tiamat (legendary) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 79360 coins",
+    "Total Cost: 158720 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 2",
+    "Total Fusions: 15x (15000 coins)",
+  ],
+  "materials": {
+    "badge": "2x Tiamat · 15 crafts",
+    "list": [
+      "60x C11 Verdant · 54540 coins · 909 per",
+      "50x R39 Wither Spectre · 73100 coins · 1462 per",
+      "10x R6 Glacite Walker · 10200 coins · 1020 per",
+      "5x E33 Ghost · 5880 coins · 1176 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > L6 Tiamat (legendary) ×17 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 79360 coins",
+    "Total Cost: 1428480 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 18",
+    "Total Fusions: 135x (135000 coins)",
+  ],
+  "materials": {
+    "badge": "18x Tiamat · 135 crafts",
+    "list": [
+      "540x C11 Verdant · 490860 coins · 909 per",
+      "450x R39 Wither Spectre · 657900 coins · 1462 per",
+      "90x R6 Glacite Walker · 91800 coins · 1020 per",
+      "45x E33 Ghost · 52920 coins · 1176 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > L6 Tiamat (legendary) ×24 (max) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 79360 coins",
+    "Total Cost: 1904640 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 24",
+    "Total Fusions: 180x (180000 coins)",
+  ],
+  "materials": {
+    "badge": "24x Tiamat · 180 crafts",
+    "list": [
+      "720x C11 Verdant · 654480 coins · 909 per",
+      "600x R39 Wither Spectre · 877200 coins · 1462 per",
+      "120x R6 Glacite Walker · 122400 coins · 1020 per",
+      "60x E33 Ghost · 70560 coins · 1176 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R8 Lizard King (reptile) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 13985.5 coins",
+    "Total Cost: 27971 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 2",
+    "Total Fusions: 2x (2000 coins)",
+  ],
+  "materials": {
+    "badge": "2x Lizard King · 2 crafts",
+    "list": [
+      "5x C11 Verdant · 4545 coins · 909 per",
+      "5x U20 Salmon · 4760 coins · 952 per",
+      "2x C23 Coralot · 16666 coins · 8333 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R8 Lizard King (reptile) ×18 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 13985.5 coins",
+    "Total Cost: 251739 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 18",
+    "Total Fusions: 18x (18000 coins)",
+  ],
+  "materials": {
+    "badge": "18x Lizard King · 18 crafts",
+    "list": [
+      "45x C11 Verdant · 40905 coins · 909 per",
+      "45x U20 Salmon · 42840 coins · 952 per",
+      "18x C23 Coralot · 149994 coins · 8333 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R8 Lizard King (reptile) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 13985.5 coins",
+    "Total Cost: 671304 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 48",
+    "Total Fusions: 48x (48000 coins)",
+  ],
+  "materials": {
+    "badge": "48x Lizard King · 48 crafts",
+    "list": [
+      "120x C11 Verdant · 109080 coins · 909 per",
+      "120x U20 Salmon · 114240 coins · 952 per",
+      "48x C23 Coralot · 399984 coins · 8333 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R13 Hideongeon (deep chain) ×1 (1) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 803855 coins",
+    "Total Cost: 1607710 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 2",
+    "Total Fusions: 131x (131000 coins)",
+  ],
+  "materials": {
+    "badge": "2x Hideongeon · 131 crafts",
+    "list": [
+      "375x R6 Glacite Walker · 382500 coins · 1020 per",
+      "150x C11 Verdant · 136350 coins · 909 per",
+      "130x C10 Hideonleaf · 773760 coins · 5952 per",
+      "50x U59 Tewtil · 184100 coins · 3682 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 803855 coins",
+    "Total Cost: 28938780 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 36",
+    "Total Fusions: 2358x (2358000 coins)",
+  ],
+  "materials": {
+    "badge": "36x Hideongeon · 2358 crafts",
+    "list": [
+      "6750x R6 Glacite Walker · 6885000 coins · 1020 per",
+      "2700x C11 Verdant · 2454300 coins · 909 per",
+      "2340x C10 Hideonleaf · 13927680 coins · 5952 per",
+      "900x U59 Tewtil · 3313800 coins · 3682 per",
+    ],
+  },
+}
+`;
+
+exports[`single target: summary cards and materials > normal coin > R13 Hideongeon (deep chain) ×48 (max) 1`] = `
+{
+  "cards": [
+    "Cost per Shard: 803855 coins",
+    "Total Cost: 38585040 coins",
+    "Total Coins Saved: Infinity coins",
+    "Shards Produced: 48",
+    "Total Fusions: 3144x (3144000 coins)",
+  ],
+  "materials": {
+    "badge": "48x Hideongeon · 3144 crafts",
+    "list": [
+      "9000x R6 Glacite Walker · 9180000 coins · 1020 per",
+      "3600x C11 Verdant · 3272400 coins · 909 per",
+      "3120x C10 Hideonleaf · 18570240 coins · 5952 per",
+      "1200x U59 Tewtil · 4418400 coins · 3682 per",
+    ],
+  },
+}
+`;

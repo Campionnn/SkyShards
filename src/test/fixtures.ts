@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { vi } from "vitest";
 import { DEFAULT_CALCULATION_PARAMS } from "../constants";
+import type { CalculationFormData } from "../schemas";
 import type { CalculationParams, Data, FusionJson, InventoryRecipeTree, Recipe, RecipeTree } from "../types/types";
 
 export const PUBLIC_DIR = fileURLToPath(new URL("../../public/", import.meta.url));
@@ -96,3 +98,142 @@ export const serializeTree = (tree: RecipeTree | InventoryRecipeTree, depth = 0)
 /** Map -> plain object, sorted, so snapshots are stable and readable. */
 export const sortedEntries = (map: Map<string, number>): Record<string, number> =>
   Object.fromEntries([...map.entries()].sort(([a], [b]) => a.localeCompare(b)));
+
+/**
+ * `fmtCost` as a number: 6 significant figures, so snapshots read `0.0123457` rather
+ * than `"0.0123457"`. Integers (shard counts, crafts, coin totals made of integer
+ * prices) and ±Infinity/NaN are kept exactly.
+ */
+export const roundSig = (n: number): number => (Number.isInteger(n) || !Number.isFinite(n) ? n : Number(n.toPrecision(6)));
+
+/**
+ * The calculator form a first-time visitor starts with: a copy of `DEFAULT_FORM` in
+ * `context/CalculatorStateContext.tsx` (not exported there), after `CalculatorForm`'s
+ * effects have run (`moneyPerHour` empty = Infinity, craft penalty 0.8 s for Ironman).
+ */
+export const makeForm = (overrides: Partial<CalculationFormData> = {}): CalculationFormData => ({
+  shard: "",
+  quantity: 1,
+  hunterFortune: 0,
+  excludeChameleon: false,
+  frogBonus: false,
+  newtLevel: 0,
+  salamanderLevel: 0,
+  lizardKingLevel: 0,
+  leviathanLevel: 0,
+  pythonLevel: 0,
+  kingCobraLevel: 0,
+  seaSerpentLevel: 0,
+  tiamatLevel: 0,
+  crocodileLevel: 0,
+  kuudraTier: "none",
+  moneyPerHour: Infinity,
+  customKuudraTime: false,
+  kuudraTimeSeconds: null,
+  noWoodenBait: false,
+  ironManView: true,
+  instantBuyPrices: false,
+  craftPenalty: 0.8,
+  materialsOnly: false,
+  selectedShardKeys: [],
+  shardQuantities: [],
+  ...overrides,
+});
+
+/**
+ * Minimal in-memory `localStorage` (the vitest environment is `node`, so there isn't
+ * one). `install` puts a fresh, empty one on `globalThis` and returns it.
+ */
+export class FakeStorage {
+  private map = new Map<string, string>();
+  static install(): FakeStorage {
+    const storage = new FakeStorage();
+    vi.stubGlobal("localStorage", storage);
+    return storage;
+  }
+  getItem(key: string): string | null {
+    return this.map.get(key) ?? null;
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, String(value));
+  }
+  removeItem(key: string): void {
+    this.map.delete(key);
+  }
+  clear(): void {
+    this.map.clear();
+  }
+  get length(): number {
+    return this.map.size;
+  }
+  key(index: number): string | null {
+    return [...this.map.keys()][index] ?? null;
+  }
+}
+
+type WorkerScope = { onmessage: ((event: { data: unknown }) => unknown) | null };
+
+/**
+ * Makes `new Worker(url)` work in Node by running a worker module in-process, so the
+ * code that talks to workers (`workerCalculationService`) is tested as shipped rather
+ * than re-implemented in the test.
+ *
+ * The module is imported once with `self` and `postMessage` stubbed, which is all a
+ * dedicated worker uses; every `Worker` created afterwards forwards to its
+ * `self.onmessage`. Requests run one at a time to completion (each awaits the
+ * handler), so the shared `postMessage` always belongs to the worker being served.
+ * Like the real thing, messages are structured-cloned both ways (Maps survive, class
+ * instances and functions don't), replies arrive asynchronously, and a terminated
+ * worker never delivers again. Undo with `vi.unstubAllGlobals()`.
+ */
+export const installInProcessWorker = async (loadWorkerModule: () => Promise<unknown>): Promise<{ spawned: string[] }> => {
+  // Asserted, not annotated: the module assigns `onmessage` behind TypeScript's back.
+  const scope = { onmessage: null } as WorkerScope;
+  let deliver: (message: unknown) => void = () => {
+    throw new Error("a worker posted a message outside a request");
+  };
+  vi.stubGlobal("self", scope);
+  vi.stubGlobal("postMessage", (message: unknown) => deliver(message));
+  await loadWorkerModule();
+  const { onmessage } = scope;
+  if (!onmessage) throw new Error("the worker module did not set self.onmessage");
+  const handler = onmessage;
+
+  const spawned: string[] = [];
+  let queue = Promise.resolve();
+
+  class InProcessWorker {
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
+    private terminated = false;
+
+    constructor(url: string | URL) {
+      spawned.push(String(url));
+    }
+
+    postMessage(request: unknown): void {
+      const data = structuredClone(request);
+      queue = queue
+        .then(async () => {
+          if (this.terminated) return;
+          deliver = (response) => {
+            const cloned = structuredClone(response);
+            queueMicrotask(() => {
+              if (!this.terminated) this.onmessage?.({ data: cloned } as MessageEvent);
+            });
+          };
+          await handler({ data });
+        })
+        .catch((error: unknown) => {
+          if (!this.terminated) this.onerror?.({ message: String(error), error } as ErrorEvent);
+        });
+    }
+
+    terminate(): void {
+      this.terminated = true;
+    }
+  }
+
+  vi.stubGlobal("Worker", InProcessWorker);
+  return { spawned };
+};
