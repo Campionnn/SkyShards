@@ -348,6 +348,16 @@ describe("contexts", () => {
         ],
       },
       { kind: "single", params: CYCLE_PARAMS, overrides: cycleOverrides, target: "C1", quantity: 100 },
+      {
+        kind: "plan",
+        params: PROFILES.maxed,
+        overrides: [],
+        targets: [
+          { shard: "R8", quantity: 48 },
+          { shard: "L6", quantity: 24 },
+        ],
+        inventory: INVENTORY,
+      },
     ];
     const warm = new Engine(engineData);
     for (const job of jobs) await warm.run(job);

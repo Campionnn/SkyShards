@@ -6,7 +6,7 @@ import { DataService } from "./dataService";
 import { calculateMultipliers, getEffectiveOutputQuantity } from "./fusionMath";
 import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm, roundSig } from "../test/fixtures";
 import type { CalculationFormData } from "../schemas";
-import type { CalculationResult, Data } from "../types/types";
+import type { CalculationResult, Data, InventoryRecipeTree } from "../types/types";
 
 /**
  * User-visible characterization goldens (revamp plan P1.1).
@@ -93,7 +93,7 @@ type Totals = Pick<CalculationResult, "timePerShard" | "totalTime" | "totalShard
  * ResultSummaryCards, in display order, one "Label: value" line per card. `targetKey`
  * is the shard whose price "Total Coins Saved" uses.
  */
-const summaryCards = (result: Totals, data: Data, targetKey: string, ironman: boolean, materialsOnly = false): string[] => {
+const summaryCards = (result: Totals, data: Data, targetKey: string, ironman: boolean, materialsOnly = false, coinsSaved?: number): string[] => {
   const unit = ironman ? " h" : " coins";
   const cards: string[] = [];
   if (ironman) {
@@ -102,7 +102,7 @@ const summaryCards = (result: Totals, data: Data, targetKey: string, ironman: bo
   } else {
     if (!materialsOnly) cards.push(`Cost per Shard: ${roundSig(result.timePerShard)} coins`);
     cards.push(`Total Cost: ${roundSig(result.totalTime)} coins`);
-    cards.push(`Total Coins Saved: ${roundSig(result.totalShardsProduced * (data.shards[targetKey]?.rate ?? 0) - result.totalTime)} coins`);
+    cards.push(`Total Coins Saved: ${roundSig(coinsSaved ?? result.totalShardsProduced * (data.shards[targetKey]?.rate ?? 0) - result.totalTime)} coins`);
   }
   cards.push(`Shards Produced: ${roundSig(result.totalShardsProduced)}`);
   cards.push(`Total Fusions: ${result.craftsNeeded}x (${roundSig(result.craftTime)}${unit})`);
@@ -245,43 +245,71 @@ const MULTI_SETS: { profile: ProfileName; title: string; selection: [string, num
   },
 ];
 
+/** A tree's quantity; a split node (inventory trees) adds up its parts. */
+const treeQuantity = (tree: InventoryRecipeTree | null | undefined): number | undefined =>
+  tree == null ? undefined : Array.isArray(tree) ? tree.reduce((sum, part) => sum + (treeQuantity(part) ?? 0), 0) : tree.quantity;
+
+/** Multi-shard "Total Coins Saved": every selected shard's produced value at its own price, minus the total cost. */
+const multiCoinsSaved = (result: Totals, perShardResults: StandardOutcome["perShardResults"], data: Data) => {
+  let value = 0;
+  for (const [shardId, shardResult] of perShardResults) value += shardResult.totalShardsProduced * (data.shards[shardId]?.rate ?? 0);
+  return value - result.totalTime;
+};
+
+/** What multi-shard mode prints: the combined cards and materials, the per-material usage breakdown and the per-shard picker. */
+const multiView = ({ result, data, targetShardName, targetShardKey, perShardResults }: StandardOutcome, ironman: boolean) => {
+  const breakdown = result.materialBreakdown!;
+  const usage = Object.fromEntries(
+    [...result.totalQuantities.keys()].sort().map((materialId) => {
+      const perTarget = [...(breakdown.get(materialId) ?? new Map<string, number>())];
+      const total = perTarget.reduce((sum, [, quantity]) => sum + quantity, 0);
+      const rows = perTarget
+        .sort(([idA, qtyA], [idB, qtyB]) => qtyB - qtyA || idA.localeCompare(idB))
+        .map(([targetId, quantity]) => `${label(targetId)} ${roundSig(quantity)} (${((quantity / total) * 100).toFixed(1)}%)`);
+      return [label(materialId), rows.join(" · ")];
+    }),
+  );
+
+  return {
+    // On a Normal profile "Total Coins Saved" adds up every selected shard's produced value at
+    // its own price, minus the total cost: the sum of the per-shard cards (CalculationResults).
+    cards: summaryCards(result, data, targetShardKey, ironman, true, multiCoinsSaved(result, perShardResults, data)),
+    materials: {
+      badge: targetBadge(result.totalShardsProduced, targetShardName, result.craftsNeeded),
+      list: materialLines(result.totalQuantities, data, ironman),
+    },
+    usage,
+    // The "View Fusion Tree" picker (each shard's total, shown as time even in coin
+    // mode) and the summary cards shown for the picked shard.
+    perTarget: Object.fromEntries(
+      [...perShardResults].map(([shardId, shardResult]) => [
+        `${label(shardId)} ×${treeQuantity(shardResult.tree)}`,
+        summaryCards(shardResult, data, shardId, ironman),
+      ]),
+    ),
+  };
+};
+
+/** The combined materials are what the per-shard results farm, and the breakdown accounts for every material exactly once per target. */
+const expectBreakdownConsistent = ({ result, perShardResults }: StandardOutcome) => {
+  const breakdown = result.materialBreakdown!;
+  for (const [materialId, quantity] of result.totalQuantities) {
+    const fromTargets = [...breakdown.get(materialId)!.values()].reduce((sum, q) => sum + q, 0);
+    expect(fromTargets, materialId).toBe(quantity);
+    for (const [targetId, targetQuantity] of breakdown.get(materialId)!) {
+      expect(perShardResults.get(targetId)!.totalQuantities.get(materialId), `${materialId} for ${targetId}`).toBe(targetQuantity);
+    }
+  }
+};
+
 describe("multi-shard (materials only)", () => {
   for (const { profile, title, selection } of MULTI_SETS) {
     it(`${profile} · ${title}`, async () => {
       const form = multiForm(profile, selection);
-      const ironman = form.ironManView;
-      const { result, data, targetShardName, targetShardKey, perShardResults } = await standard(form);
+      const outcome = await standard(form);
+      const { result, perShardResults } = outcome;
 
-      const breakdown = result.materialBreakdown!;
-      const usage = Object.fromEntries(
-        [...result.totalQuantities.keys()].sort().map((materialId) => {
-          const perTarget = [...(breakdown.get(materialId) ?? new Map<string, number>())];
-          const total = perTarget.reduce((sum, [, quantity]) => sum + quantity, 0);
-          const rows = perTarget
-            .sort(([idA, qtyA], [idB, qtyB]) => qtyB - qtyA || idA.localeCompare(idB))
-            .map(([targetId, quantity]) => `${label(targetId)} ${roundSig(quantity)} (${((quantity / total) * 100).toFixed(1)}%)`);
-          return [label(materialId), rows.join(" · ")];
-        }),
-      );
-
-      expect({
-        // BUG(§5.1 coins saved): on a Normal profile "Total Coins Saved" prices every shard
-        // produced at the first selected shard's price (`targetShardKey`).
-        cards: summaryCards(result, data, targetShardKey, ironman, true),
-        materials: {
-          badge: targetBadge(result.totalShardsProduced, targetShardName, result.craftsNeeded),
-          list: materialLines(result.totalQuantities, data, ironman),
-        },
-        usage,
-        // The "View Fusion Tree" picker (each shard's total, shown as time even in coin
-        // mode) and the summary cards shown for the picked shard.
-        perTarget: Object.fromEntries(
-          [...perShardResults].map(([shardId, shardResult]) => [
-            `${label(shardId)} ×${shardResult.tree?.quantity}`,
-            summaryCards(shardResult, data, shardId, ironman),
-          ]),
-        ),
-      }).toMatchSnapshot();
+      expect(multiView(outcome, form.ironManView)).toMatchSnapshot();
 
       // The combined figures are the plain sums of the per-shard results...
       const perShard = [...perShardResults.values()];
@@ -292,15 +320,29 @@ describe("multi-shard (materials only)", () => {
         6,
       );
       // ...and the breakdown accounts for every material exactly once per target.
-      for (const [materialId, quantity] of result.totalQuantities) {
-        const fromTargets = [...breakdown.get(materialId)!.values()].reduce((sum, q) => sum + q, 0);
-        expect(fromTargets, materialId).toBe(quantity);
-        for (const [targetId, targetQuantity] of breakdown.get(materialId)!) {
-          expect(perShardResults.get(targetId)!.totalQuantities.get(materialId), `${materialId} for ${targetId}`).toBe(targetQuantity);
-        }
-      }
+      expectBreakdownConsistent(outcome);
     });
   }
+
+  it("normal coin · Total Coins Saved with every selected shard priced (each at its own price)", async () => {
+    // coinValueRates() only prices farmed shards; here the crafted targets get Bazaar prices too.
+    const prices: Record<string, number> = { ...coinValueRates(), R13: 400_000, R8: 30_000, L6: 1_500_000 };
+    vi.mocked(DataService.getInstance().loadShardCosts).mockImplementationOnce(async () => prices);
+    const form = multiForm("normal coin", [
+      ["R13", 10],
+      ["R8", 20],
+      ["L6", 5],
+    ]);
+    const outcome = await standard(form);
+    const { cards, perTarget } = multiView(outcome, false);
+    expect({ cards, perTarget }).toMatchSnapshot();
+
+    // The combined figure is the sum of the per-shard cards, not every shard at the first one's price (before: §5.1).
+    const { result, perShardResults } = outcome;
+    const perShardSaved = [...perShardResults].reduce((sum, [shardId, r]) => sum + r.totalShardsProduced * prices[shardId] - r.totalTime, 0);
+    expect(multiCoinsSaved(result, perShardResults, outcome.data)).toBeCloseTo(perShardSaved, 3);
+    expect(Math.abs(perShardSaved - (result.totalShardsProduced * prices.R13 - result.totalTime))).toBeGreaterThan(1);
+  });
 });
 
 /**
@@ -325,6 +367,25 @@ const INVENTORY = new Map<string, number>([
   ["U59", 50],
 ]);
 const DISABLED = new Set(["E33"]);
+const INVENTORY_INPUTS = { inventory: INVENTORY, disabledShards: DISABLED, ownedAttributes: OWNED_ATTRIBUTES };
+
+/** ShardsUsed: every enabled owned shard the plan dips into, most used first. */
+const shardsUsedLines = (remaining: Map<string, number>) =>
+  [...INVENTORY]
+    .filter(([shardId]) => !DISABLED.has(shardId))
+    .map(([shardId, total]) => ({ shardId, total, used: total - (remaining.get(shardId) ?? 0) }))
+    .filter(({ used }) => used > 0)
+    .sort((a, b) => b.used - a.used || a.shardId.localeCompare(b.shardId))
+    .map(({ shardId, total, used }) => `${used}x ${label(shardId)} · ${total - used} left · ${used} of ${total}`);
+
+/** Ledger: nothing negative, nothing gained, nothing that wasn't usable. */
+const expectLedgerKept = (remaining: Map<string, number>) => {
+  for (const [shardId, left] of remaining) {
+    expect(DISABLED.has(shardId), `${shardId} is disabled`).toBe(false);
+    expect(left, shardId).toBeGreaterThanOrEqual(0);
+    expect(left, shardId).toBeLessThanOrEqual(INVENTORY.get(shardId)!);
+  }
+};
 
 describe("inventory mode (Use Inventory)", () => {
   for (const profile of PROFILE_NAMES) {
@@ -335,17 +396,9 @@ describe("inventory mode (Use Inventory)", () => {
         it(`${label(id)} (${kind}) ×${quantity} (remaining)`, async () => {
           const form = { ...PROFILES[profile], shard: fusionJson.shards[id].name, quantity };
           const ironman = form.ironManView;
-          const inputs = { inventory: INVENTORY, disabledShards: DISABLED, ownedAttributes: OWNED_ATTRIBUTES };
-          const outcome = await calculateInventory(form, {}, [], inputs, runCallbacks());
+          const outcome = await calculateInventory(form, {}, [], INVENTORY_INPUTS, runCallbacks());
           const { result, data } = outcome!;
           const remaining = result.remainingInventory!;
-
-          // ShardsUsed: every enabled owned shard the plan dips into, most used first.
-          const used = [...INVENTORY]
-            .filter(([shardId]) => !DISABLED.has(shardId))
-            .map(([shardId, total]) => ({ shardId, total, used: total - (remaining.get(shardId) ?? 0) }))
-            .filter(({ used }) => used > 0)
-            .sort((a, b) => b.used - a.used || a.shardId.localeCompare(b.shardId));
 
           expect({
             // BUG(B7): "Shards Produced" is the requested quantity here, while the standard
@@ -360,20 +413,61 @@ describe("inventory mode (Use Inventory)", () => {
                     list: materialLines(result.totalQuantities, data, ironman),
                   }
                 : "hidden: nothing left to farm or buy",
-            shardsUsed: used.map(({ shardId, total, used }) => `${used}x ${label(shardId)} · ${total - used} left · ${used} of ${total}`),
+            shardsUsed: shardsUsedLines(remaining),
           }).toMatchSnapshot();
 
-          // Ledger: nothing negative, nothing gained, nothing that wasn't usable.
-          for (const [shardId, left] of remaining) {
-            expect(DISABLED.has(shardId), `${shardId} is disabled`).toBe(false);
-            expect(left, shardId).toBeGreaterThanOrEqual(0);
-            expect(left, shardId).toBeLessThanOrEqual(INVENTORY.get(shardId)!);
-          }
+          expectLedgerKept(remaining);
           // Owning shards never makes the plan cost more than ignoring them.
           const plain = await standard(form);
           expect(result.totalTime).toBeLessThanOrEqual(plain.result.totalTime * (1 + 1e-12));
         });
       }
+    });
+  }
+});
+
+/**
+ * Multi-shard mode with Use Inventory (P3.2, plan Stage A): every selected shard drawn
+ * from ONE inventory, so a shard owned once is used once (calculator-audit M1/M2; before,
+ * multi-shard mode ignored the inventory). Same selections and inventory as above.
+ */
+describe("multi-shard with Use Inventory (one shared inventory)", () => {
+  for (const { profile, title, selection } of MULTI_SETS) {
+    it(`${profile} · ${title}`, async () => {
+      const form = multiForm(profile, selection);
+      const outcome = (await calculateStandard(form, {}, [], runCallbacks(), INVENTORY_INPUTS))!;
+      const { result, perShardResults } = outcome;
+      const remaining = outcome.remainingInventory!;
+
+      expect({ ...multiView(outcome, form.ironManView), shardsUsed: shardsUsedLines(remaining) }).toMatchSnapshot();
+
+      expectLedgerKept(remaining);
+      expectBreakdownConsistent(outcome);
+      // Per-shard figures add up exactly to the totals (one plan, split by target)...
+      const perShard = [...perShardResults.values()];
+      expect([...perShardResults.keys()]).toEqual(form.selectedShardKeys);
+      expect(result.craftsNeeded).toBe(perShard.reduce((sum, r) => sum + r.craftsNeeded, 0));
+      expect(result.totalTime).toBeCloseTo(
+        perShard.reduce((sum, r) => sum + r.totalTime, 0),
+        6,
+      );
+      // ...the inventory used is what the trees take from it, counted once across shards...
+      const leaves = new Map<string, number>();
+      const collect = (tree: InventoryRecipeTree | null) => {
+        if (!tree) return;
+        if (Array.isArray(tree)) return tree.forEach(collect);
+        if (tree.method === "inventory") leaves.set(tree.shard, (leaves.get(tree.shard) ?? 0) + tree.quantity);
+        else if (tree.method === "recipe") tree.inputs.forEach(collect);
+        else if (tree.method === "cycle") [tree.inputRecipe, ...tree.cycleInputs].forEach(collect);
+      };
+      perShard.forEach((shardResult) => collect(shardResult.tree));
+      for (const [shardId, owned] of INVENTORY) {
+        if (DISABLED.has(shardId)) continue;
+        expect(leaves.get(shardId) ?? 0, shardId).toBe(owned - (remaining.get(shardId) ?? 0));
+      }
+      // ...and owning shards never makes the selection cost more than ignoring them.
+      const plain = await standard(form);
+      expect(result.totalTime).toBeLessThanOrEqual(plain.result.totalTime * (1 + 1e-12));
     });
   }
 });

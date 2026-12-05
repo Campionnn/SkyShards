@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
-import type { CalculationParams, CalculationResult, Data, RecipeOverride, Shard } from "../../types/types";
+import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride, Shard } from "../../types/types";
 import { useCopyToClipboard } from "../../hooks";
 import { CopyTreeModal } from "../modals";
 import { ResultSummaryCards } from "./ResultSummaryCards";
@@ -8,7 +8,10 @@ import { FusionTreeView } from "./FusionTreeView";
 import { MaterialTreeSelector } from "./MaterialTreeSelector";
 import { FusionTreeSortDropdown, type FusionTreeSort } from "./FusionTreeSortDropdown";
 import { MaterialsNeeded } from "./MaterialsNeeded";
+import { ShardsUsed } from "./ShardsUsed";
 import { noFrillsMaterialsString, noFrillsTreesString, skyHanniMaterialsString, skyHanniTreesString } from "./treeExport";
+
+type ShardResult = CalculationResult | InventoryCalculationResult;
 
 interface CalculationResultsProps {
   result: CalculationResult;
@@ -22,15 +25,20 @@ interface CalculationResultsProps {
   ironManView: boolean;
   materialsOnly?: boolean;
   /** Multi-shard mode: each selected shard's own result, so its tree can be viewed. */
-  materialShardResults?: Map<string, CalculationResult>;
+  materialShardResults?: Map<string, ShardResult>;
   materialTreeShardKey?: string;
   onMaterialTreeShardChange?: (key: string) => void;
+  /** Multi-shard mode with Use Inventory: what is left of the inventory once every selected shard is made. */
+  remainingInventory?: Map<string, number>;
+  inventory?: Map<string, number>;
+  disabledShards?: Set<string>;
+  onDisabledShardsChange?: (disabled: Set<string>) => void;
 }
 
 const byName = (a: Shard, b: Shard) => a.name.localeCompare(b.name);
 
 /** Unknown times sort last. */
-const byShortestTime = (results: Map<string, CalculationResult>) => (a: Shard, b: Shard) => {
+const byShortestTime = (results: Map<string, ShardResult>) => (a: Shard, b: Shard) => {
   const timeA = results.get(a.id)?.totalTime;
   const timeB = results.get(b.id)?.totalTime;
   if (timeA === undefined) return timeB === undefined ? 0 : 1;
@@ -52,6 +60,10 @@ export const CalculationResults = ({
   materialShardResults,
   materialTreeShardKey = "",
   onMaterialTreeShardChange,
+  remainingInventory,
+  inventory,
+  disabledShards,
+  onDisabledShardsChange,
 }: CalculationResultsProps) => {
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [materialTreeSort, setMaterialTreeSort] = useState<FusionTreeSort>("default");
@@ -83,11 +95,26 @@ export const CalculationResults = ({
     [materialShardResults],
   );
 
+  // Multi-shard mode: each selected shard's produced value at its own price, summed (what its own card shows), minus the total cost.
+  const coinsSaved = useMemo(() => {
+    if (!materialsOnly || !materialShardResults) return undefined;
+    let value = 0;
+    for (const [shardId, shardResult] of materialShardResults) value += shardResult.totalShardsProduced * (data.shards[shardId]?.rate ?? 0);
+    return value - result.totalTime;
+  }, [materialsOnly, materialShardResults, data, result.totalTime]);
+
   const treeProps = { data, params, recipeOverrides, onRecipeOverridesUpdate, onShowActiveAlternatives, ironManView };
 
   return (
     <div className="space-y-3">
-      <ResultSummaryCards result={result} data={data} targetShard={targetShard} ironManView={ironManView} materialsOnly={materialsOnly} />
+      <ResultSummaryCards
+        result={result}
+        data={data}
+        targetShard={targetShard}
+        ironManView={ironManView}
+        materialsOnly={materialsOnly}
+        coinsSaved={coinsSaved}
+      />
 
       <MaterialsNeeded
         totalQuantities={result.totalQuantities}
@@ -109,6 +136,16 @@ export const CalculationResults = ({
           )
         }
       />
+
+      {remainingInventory && inventory && disabledShards && onDisabledShardsChange && (
+        <ShardsUsed
+          inventory={inventory}
+          remainingInventory={remainingInventory}
+          data={data}
+          disabledShards={disabledShards}
+          onDisabledShardsChange={onDisabledShardsChange}
+        />
+      )}
 
       {/* Multi-shard mode: pick one of the shards to view its tree */}
       {materialsOnly && sortedShards.length > 0 && (
@@ -156,6 +193,7 @@ export const CalculationResults = ({
         }
         materialsOnly
         canExportAllTrees={allTrees.length > 0}
+        inventoryMode={!!remainingInventory}
       />
     </div>
   );

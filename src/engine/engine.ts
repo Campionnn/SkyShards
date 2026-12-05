@@ -1,11 +1,62 @@
 import { optimizeAttributes } from "../services/attributeOptimizer";
 import { calculatePath, emptyCalculationResult } from "../services/recipeTree";
-import type { CalculationParams, CalculationResult, Data, RecipeOverride } from "../types/types";
-import type { EngineJob, EngineResult, EngineStats, WorkerProgress } from "../workers/workerProtocol";
+import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../types/types";
+import type { CalculationTarget, EngineJob, EngineResult, EngineStats, WorkerProgress } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
+import { planTargets, projectTree } from "./plan";
+
+/**
+ * Several targets on one shared inventory ledger (engine/plan, Stage A): the plan's own
+ * per-target shares as results the calculator can show, each with its projected tree.
+ */
+const planWithInventory = (
+  context: EngineContext,
+  targets: CalculationTarget[],
+  inventory: Map<string, number>,
+): Omit<Extract<EngineResult, { kind: "plan" }>, "kind" | "shards" | "dataKey"> => {
+  const plan = planTargets(context, targets, inventory);
+  const remainingInventory = new Map(plan.totals.leftover);
+
+  const results = targets.map(({ shard }, t): InventoryCalculationResult => {
+    const totals = plan.perTarget[t];
+    return {
+      timePerShard: totals.produced > 0 ? totals.cost / totals.produced : 0,
+      totalTime: totals.cost,
+      totalShardsProduced: totals.produced,
+      craftsNeeded: totals.crafts,
+      totalQuantities: new Map(totals.farmed),
+      craftTime: totals.craftCost,
+      tree: context.data.shards[shard] ? projectTree(plan, context, t) : { shard, method: "direct", quantity: 0 },
+      remainingInventory,
+    };
+  });
+
+  const materialBreakdown = new Map<string, Map<string, number>>();
+  targets.forEach(({ shard }, t) => {
+    for (const [materialId, quantity] of plan.perTarget[t].farmed) {
+      const perTarget = materialBreakdown.get(materialId) ?? new Map<string, number>();
+      perTarget.set(shard, (perTarget.get(shard) ?? 0) + quantity);
+      materialBreakdown.set(materialId, perTarget);
+    }
+  });
+
+  const { totals } = plan;
+  return {
+    results,
+    totals: {
+      totalTime: totals.cost,
+      craftTime: totals.craftCost,
+      craftsNeeded: totals.crafts,
+      totalQuantities: new Map(totals.farmed),
+      totalShardsProduced: totals.produced,
+    },
+    materialBreakdown,
+    remainingInventory,
+  };
+};
 
 /** Contexts kept: the current settings, plus a few recent ones to flip back to (profile switch, undoing an override). */
 export const MAX_CONTEXTS = 4;
@@ -97,6 +148,11 @@ export class Engine {
           onProgress?.({ phase: "building", progress: 0.4, message: "Planning with your inventory..." });
           const result = context.planner(job.ownedAttributes).plan(job.target, job.quantity, job.inventory);
           return { kind: "inventory", result, ...table };
+        }
+
+        case "plan": {
+          onProgress?.({ phase: "building", progress: 0.4, message: "Planning with your inventory..." });
+          return { kind: "plan", ...planWithInventory(context, job.targets, job.inventory), ...table };
         }
 
         case "alternatives":

@@ -242,7 +242,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
               size="sm"
               accent="purple"
               label="Use Inventory"
-              tooltip="Enable inventory-aware calculations. When enabled, your imported inventory shards will be factored into the optimal fusion path. Does not work with material only mode yet. This is very experimental, so let me know on Discord or GitHub if it isn't working properly"
+              tooltip="Enable inventory-aware calculations. When enabled, your imported inventory shards will be factored into the optimal fusion path. This is very experimental, so let me know on Discord or GitHub if it isn't working properly"
               checked={useInventory ?? false}
               onChange={onUseInventoryChange}
             />
@@ -267,7 +267,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
                 accent="blue"
                 label="Multi-Shard Mode"
                 labelClassName="text-white"
-                tooltip="Calculate combined materials for multiple shards. Does not work with use inventory"
+                tooltip="Calculate combined materials for multiple shards."
                 checked={form.materialsOnly}
                 onChange={(checked) => update({ materialsOnly: checked })}
               />

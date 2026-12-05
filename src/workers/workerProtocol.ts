@@ -44,6 +44,11 @@ export type EngineJob =
   | (JobBase & { kind: "multi"; targets: CalculationTarget[] })
   /** "Use Inventory": one target, owned shards substitute for gathering. `inventory` excludes disabled shards. */
   | (JobBase & { kind: "inventory"; target: string; quantity: number; inventory: Map<string, number>; ownedAttributes: Map<string, number> })
+  /**
+   * Multi-shard with "Use Inventory": every target on one shared inventory ledger (engine/plan,
+   * Stage A). `inventory` excludes disabled shards.
+   */
+  | (JobBase & { kind: "plan"; targets: CalculationTarget[]; inventory: Map<string, number> })
   /** Options for the recipe-override modal. */
   | (JobBase & { kind: "alternatives"; shardId: string; context: AlternativeSelectionContext })
   /** "Optimize Inventory" (services/attributeOptimizer). Long: reports progress and stops when cancelled. */
@@ -61,6 +66,7 @@ export const CHANNEL_OF_JOB: Record<EngineJobKind, EngineChannel> = {
   single: "calculation",
   multi: "calculation",
   inventory: "calculation",
+  plan: "calculation",
   alternatives: "alternatives",
   optimize: "optimizer",
 };
@@ -78,6 +84,17 @@ export type EngineResult =
   /** Every result carries the same merged `materialBreakdown` (material → target → quantity). */
   | (ResultBase & { kind: "multi"; results: CalculationResult[] })
   | (ResultBase & { kind: "inventory"; result: InventoryCalculationResult })
+  | (ResultBase & {
+      kind: "plan";
+      /** Each target's share of the plan (integers that add up to the totals) and its tree, in target order. */
+      results: InventoryCalculationResult[];
+      /** The whole plan: `totalQuantities` is what to farm or buy, `produced` what the targets yield. */
+      totals: Pick<InventoryCalculationResult, "totalTime" | "craftTime" | "craftsNeeded" | "totalQuantities" | "totalShardsProduced">;
+      /** Material → target → quantity farmed for it. */
+      materialBreakdown: Map<string, Map<string, number>>;
+      /** The inventory left once every target is made. */
+      remainingInventory: Map<string, number>;
+    })
   | (ResultBase & { kind: "alternatives"; alternatives: GroupedAlternatives })
   | (ResultBase & { kind: "optimize"; plan: AttributeOptimization });
 

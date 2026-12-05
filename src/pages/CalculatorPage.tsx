@@ -210,6 +210,10 @@ export const CalculatorPage = () => {
                 materialShardResults={shown.perShardResults}
                 materialTreeShardKey={materialTreeShardKey}
                 onMaterialTreeShardChange={setMaterialTreeShardKey}
+                remainingInventory={shown.remainingInventory}
+                inventory={inventory}
+                disabledShards={disabledShards}
+                onDisabledShardsChange={setDisabledShards}
               />
             )}
 

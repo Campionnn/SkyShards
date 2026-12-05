@@ -1,12 +1,12 @@
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Search, X, ChevronDown } from "lucide-react";
-import type { CalculationResult, Shard } from "../../types/types";
+import type { CalculationResult, InventoryCalculationResult, Shard } from "../../types/types";
 import { getRarityColor, isFocusRestoredByWindow, shardIconUrl } from "../../utilities";
 import { MaterialSuggestionItem } from "./MaterialSuggestionItem";
 
 interface MaterialTreeSelectorProps {
   shards: Shard[];
-  shardCalculationData: Map<string, CalculationResult> | undefined;
+  shardCalculationData: Map<string, CalculationResult | InventoryCalculationResult> | undefined;
   value: string;
   onChange: (key: string) => void;
 }

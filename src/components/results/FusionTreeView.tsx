@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
-import type { CalculationResult, CalculationParams, Data, RecipeOverride } from "../../types/types";
-import { RecipeTreeNode, useTreeExpansion } from "../tree";
+import type { CalculationResult, CalculationParams, Data, InventoryCalculationResult, RecipeOverride } from "../../types/types";
+import { InventoryRecipeTreeNode, RecipeTreeNode, useTreeExpansion } from "../tree";
 import { useCopyToClipboard } from "../../hooks";
 import { CopyTreeModal } from "../modals";
 import { FusionTreePanel } from "./FusionTreePanel";
 import { noFrillsTreeString, skyHanniTreeString, skyOceanTreeString } from "./treeExport";
 
 interface FusionTreeViewProps {
-  result: CalculationResult;
+  /** A standard result, or an inventory one (multi-shard mode with Use Inventory: a tree with inventory leaves). */
+  result: CalculationResult | InventoryCalculationResult;
   data: Data;
   params: CalculationParams;
   recipeOverrides: RecipeOverride[];
@@ -16,7 +17,10 @@ interface FusionTreeViewProps {
   ironManView: boolean;
 }
 
-/** The fusion tree of a standard (non-inventory) result, with copy-to-mod export. */
+/** An inventory result carries what is left of the inventory; a standard one doesn't. */
+const isInventoryResult = (result: CalculationResult | InventoryCalculationResult): result is InventoryCalculationResult => "remainingInventory" in result;
+
+/** The fusion tree of one result, with copy-to-mod export. */
 export const FusionTreeView = ({
   result,
   data,
@@ -32,8 +36,21 @@ export const FusionTreeView = ({
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const copyToClipboard = useCopyToClipboard();
 
-  const { tree } = result;
-  if (!tree) return null;
+  if (!result.tree) return null;
+  const treeProps = {
+    data,
+    isTopLevel: true,
+    totalShardsProduced: result.totalShardsProduced,
+    nodeId: "root",
+    expandedStates,
+    onToggle: toggle,
+    ironManView,
+  };
+
+  // Inventory trees: no SkyOcean export (it has no inventory leaves), "count owned" offered instead, as for a single target.
+  const inventoryResult = isInventoryResult(result) ? result : null;
+  const standardTree = isInventoryResult(result) ? null : result.tree;
+  const tree = result.tree;
 
   return (
     <>
@@ -46,26 +63,26 @@ export const FusionTreeView = ({
         onCollapseAll={collapseAll}
         onCopyTree={() => setCopyModalOpen(true)}
       >
-        {(showAlternatives) => (
-          <RecipeTreeNode
-            tree={tree}
-            data={data}
-            isTopLevel
-            totalShardsProduced={result.totalShardsProduced}
-            nodeId="root"
-            expandedStates={expandedStates}
-            onToggle={toggle}
-            onShowAlternatives={showAlternatives}
-            ironManView={ironManView}
-          />
-        )}
+        {(showAlternatives) =>
+          standardTree ? (
+            <RecipeTreeNode tree={standardTree} onShowAlternatives={showAlternatives} {...treeProps} />
+          ) : (
+            <InventoryRecipeTreeNode
+              tree={tree}
+              onShowAlternatives={showAlternatives}
+              remainingInventory={inventoryResult?.remainingInventory}
+              {...treeProps}
+            />
+          )
+        }
       </FusionTreePanel>
       <CopyTreeModal
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
-        onCopySkyOcean={() => void copyToClipboard(skyOceanTreeString(tree), "SkyOcean")}
+        onCopySkyOcean={standardTree ? () => void copyToClipboard(skyOceanTreeString(standardTree), "SkyOcean") : undefined}
         onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
         onCopySkyHanni={(options) => void copyToClipboard(skyHanniTreeString(tree, data, options), "SkyHanni")}
+        inventoryMode={!!inventoryResult}
       />
     </>
   );

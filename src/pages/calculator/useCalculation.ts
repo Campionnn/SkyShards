@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CalculationFormData } from "../../schemas";
 import type { RecipeOverride } from "../../types/types";
-import { isAbortError, type WorkerProgress } from "../../services/engineClient";
+import { isAbortError, type WorkerProgress } from "../../services";
 import { calculateInventory, calculateStandard, type CalculationOutcome, type InventoryInputs, type RunCallbacks } from "./calculations";
 
 export interface CalculationInputs extends InventoryInputs {
@@ -61,10 +61,11 @@ export const useCalculation = (inputs: CalculationInputs) => {
     };
 
     try {
+      // A single target with the inventory has its own planner; multi-shard mode plans every target on one shared inventory.
       const next =
         useInventory && !formData.materialsOnly
           ? await calculateInventory(formData, customRates, recipeOverrides, inventoryInputs, callbacks)
-          : await calculateStandard(formData, customRates, recipeOverrides, callbacks);
+          : await calculateStandard(formData, customRates, recipeOverrides, callbacks, useInventory ? inventoryInputs : undefined);
       if (!signal.aborted) setOutcome(next);
     } catch (err) {
       if (!signal.aborted && !isExpectedFailure(err)) console.error("Calculation failed:", err);

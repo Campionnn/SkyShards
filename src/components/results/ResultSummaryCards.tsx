@@ -13,10 +13,12 @@ interface ResultSummaryCardsProps {
   ironManView: boolean;
   /** Multi-shard totals have no meaningful per-shard figure, so that card is dropped. */
   materialsOnly?: boolean;
+  /** "Total Coins Saved" when it isn't the target's price times what is produced (multi-shard mode: every shard at its own price). */
+  coinsSaved?: number;
 }
 
 /** Headline figures of a result. `timePerShard`/`totalTime` are coins rather than hours outside ironman. */
-export const ResultSummaryCards = ({ result, data, targetShard, ironManView, materialsOnly = false }: ResultSummaryCardsProps) => {
+export const ResultSummaryCards = ({ result, data, targetShard, ironManView, materialsOnly = false, coinsSaved }: ResultSummaryCardsProps) => {
   const targetRate = data.shards[targetShard]?.rate ?? 0;
 
   return (
@@ -34,7 +36,7 @@ export const ResultSummaryCards = ({ result, data, targetShard, ironManView, mat
             icon={TicketPercent}
             iconColor="text-purple-400"
             label="Total Coins Saved"
-            value={formatLargeNumber(result.totalShardsProduced * targetRate - result.totalTime)}
+            value={formatLargeNumber(coinsSaved ?? result.totalShardsProduced * targetRate - result.totalTime)}
           />
         </>
       )}

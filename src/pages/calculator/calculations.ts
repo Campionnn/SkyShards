@@ -20,8 +20,13 @@ export interface StandardOutcome {
   params: CalculationParams;
   targetShardName: string;
   targetShardKey: string;
-  /** Multi-shard mode: each selected shard's own result (incl. its tree), so trees can be viewed without recalculating. */
-  perShardResults: Map<string, CalculationResult>;
+  /**
+   * Multi-shard mode: each selected shard's own result (incl. its tree), so trees can be
+   * viewed without recalculating. Inventory results when the inventory was used.
+   */
+  perShardResults: Map<string, CalculationResult | InventoryCalculationResult>;
+  /** Multi-shard mode with Use Inventory: the inventory left once every selected shard is made. */
+  remainingInventory?: Map<string, number>;
 }
 
 export interface InventoryOutcome {
@@ -83,8 +88,18 @@ const combineResults = (results: CalculationResult[], totalShardsRequested: numb
   };
 };
 
-/** Multi-shard ("materials only") mode: every selected shard against one solve, totals combined. */
-const calculateMaterials = async (formData: CalculationFormData, customRates: CustomRates, recipeOverrides: RecipeOverride[], run: RunCallbacks) => {
+/**
+ * Multi-shard ("materials only") mode: every selected shard against one solve, totals
+ * combined. With the inventory, every shard is planned on one shared inventory (a shard
+ * owned once is used once), and the totals are the plan's.
+ */
+const calculateMaterials = async (
+  formData: CalculationFormData,
+  customRates: CustomRates,
+  recipeOverrides: RecipeOverride[],
+  run: RunCallbacks,
+  inventoryInputs?: InventoryInputs,
+): Promise<StandardOutcome | null> => {
   const selectedShardKeys = formData.selectedShardKeys ?? [];
   if (selectedShardKeys.length === 0) return null;
 
@@ -97,34 +112,60 @@ const calculateMaterials = async (formData: CalculationFormData, customRates: Cu
     if (shard && quantity) quantities.set(shard.id, quantity);
   }
   const targets = selectedShardKeys.map((shard) => ({ shard, quantity: quantities.get(shard) || 1 }));
-
-  const { results, data } = await engineClient.request(
-    { kind: "multi", params, overrides: recipeOverrides, targets },
-    { signal: run.signal, onProgress: run.onProgress },
-  );
-  // Results come back in `targets` order.
-  const perShardResults = new Map(results.map((result, index) => [targets[index].shard, result]));
   const totalShardsRequested = Array.from(quantities.values()).reduce((sum, quantity) => sum + quantity, 0) || selectedShardKeys.length;
-
-  return {
+  const outcome = {
     mode: "standard",
-    result: combineResults(results, totalShardsRequested),
-    data,
     params,
     targetShardName: `${selectedShardKeys.length} Shards`,
     targetShardKey: selectedShardKeys[0] || "",
-    perShardResults,
-  } satisfies StandardOutcome;
+  } as const;
+  const requestOptions = { signal: run.signal, onProgress: run.onProgress };
+
+  if (inventoryInputs) {
+    const { inventory, disabledShards } = inventoryInputs;
+    const plan = await engineClient.request(
+      { kind: "plan", params, overrides: recipeOverrides, targets, inventory: usableInventory(inventory, disabledShards) },
+      requestOptions,
+    );
+    const { totalTime, craftTime, craftsNeeded, totalQuantities } = plan.totals;
+    return {
+      ...outcome,
+      // "Shards Produced" counts what was asked for, as without the inventory.
+      result: {
+        timePerShard: totalShardsRequested > 0 ? totalTime / totalShardsRequested : 0,
+        totalTime,
+        totalShardsProduced: totalShardsRequested,
+        craftsNeeded,
+        totalQuantities,
+        craftTime,
+        tree: null,
+        materialBreakdown: plan.materialBreakdown,
+      },
+      data: plan.data,
+      perShardResults: new Map(plan.results.map((result, index) => [targets[index].shard, result])),
+      remainingInventory: plan.remainingInventory,
+    };
+  }
+
+  const { results, data } = await engineClient.request({ kind: "multi", params, overrides: recipeOverrides, targets }, requestOptions);
+  // Results come back in `targets` order.
+  const perShardResults = new Map(results.map((result, index) => [targets[index].shard, result]));
+  return { ...outcome, result: combineResults(results, totalShardsRequested), data, perShardResults };
 };
 
-/** The standard calculation: one target shard, or every selected shard in multi-shard mode. */
+/**
+ * The standard calculation: one target shard, or every selected shard in multi-shard
+ * mode. `inventoryInputs` (Use Inventory) only applies to multi-shard mode; a single
+ * target with the inventory is `calculateInventory`.
+ */
 export const calculateStandard = async (
   formData: CalculationFormData,
   customRates: CustomRates,
   recipeOverrides: RecipeOverride[],
   run: RunCallbacks,
+  inventoryInputs?: InventoryInputs,
 ): Promise<StandardOutcome | null> => {
-  if (formData.materialsOnly) return calculateMaterials(formData, customRates, recipeOverrides, run);
+  if (formData.materialsOnly) return calculateMaterials(formData, customRates, recipeOverrides, run, inventoryInputs);
 
   const shardKey = await resolveShardKey(formData.shard);
   if (!shardKey) return null;
