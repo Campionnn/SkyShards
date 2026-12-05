@@ -204,7 +204,6 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
   it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
-  it.todo("C3: black-hole shards get King Cobra (the Tikis; Inkling, whose C8 entry drifted to Dumpster Diver)");
   it.todo("C4: Dumpster Diver, Titanoboa and Thyst get no King Cobra, Thyst no Python");
   it.todo("C5: Hivethief gets Hunting Fortune; Hummingbird (a Tree-Gift item) doesn't");
   it.todo("C7: Queen Bee (Honeyhives, since 2026-08-24) gets no Hunting Fortune");
@@ -240,5 +239,21 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
     // The multi-method picks the owner kept as they were (D6): XYZ and Beeheemoth still count as lasso.
     expect(rateOf("SHARD_XYZ", MAXED).rate).toBeCloseTo(baseOf("SHARD_XYZ") * 2.91, 9);
     expect(rateOf("SHARD_BEEHEEMOTH", MAXED).rate).toBeCloseTo(baseOf("SHARD_BEEHEEMOTH") * 2.91, 9);
+  });
+
+  it("C3: the Tikis, Inkling (the old C8 entry) and Howling Spirit are black-hole rates: King Cobra, no Python", () => {
+    for (const internalId of ["SHARD_CHEEKY_TIKI", "SHARD_SNEAKY_TIKI", "SHARD_SHRIEKY_TIKI", "SHARD_NIGHT_SQUID", "SHARD_HOWLING_SPIRIT"]) {
+      const result = rateOf(internalId, MAXED);
+      expect(result.method, internalId).toBe("black_hole");
+      expect(result.fortune, internalId).toBeCloseTo((181 + 20) * 1.13, 9);
+      expect(
+        result.breakdown.some((step) => step.id === "python"),
+        internalId,
+      ).toBe(false);
+    }
+    expect(rateOf("SHARD_HOWLING_SPIRIT", MAXED).rate).toBeCloseTo(850 * (1 + (201 * 1.13) / 100), 6);
+    // The other black-hole-catchable shards keep today's method (owner, D6): no King Cobra.
+    expect(rateOf("SHARD_HARPY", MAXED).fortune).toBe(201);
+    expect(rateOf("SHARD_BARBARIAN_DUKE_X", MAXED).fortune).toBe(191);
   });
 });
