@@ -89,6 +89,27 @@ describe("getChainRows", () => {
     expect(treeFor("D").method).toBe("recipe");
   });
 
+  it("keeps a fusing loop finite with the calculator's cycle nodes (pages-audit A4)", () => {
+    // X = Y + A and Y = X + B, both reptile (1 × 1.2 with Crocodile 10): each makes the other
+    // cheaper, so the solver picks both recipes and they form a loop (there is none without the
+    // Crocodile: X = Y + A is always dearer than Y).
+    const reptile = (input1: string, input2: string) => ({ inputs: [input1, input2] as [string, string], outputQuantity: 1, isReptile: true });
+    const loopData: Data = {
+      shards: Object.fromEntries(["A", "B", "X", "Y"].map((id) => [id, shard(id)])),
+      recipes: { X: [reptile("Y", "A")], Y: [reptile("X", "B")] },
+    };
+    const prices = { A: 10, B: 10, X: 1000, Y: 1000 };
+    const loopMarket: MarketData = { ...market, buyPrices: prices, sellPrices: prices, sellOverrides: new Set() };
+    const loop = getChainRows(loopData, loopMarket, SETTINGS, 10);
+    expect(loop.rows.map((r) => r.outputId).sort()).toEqual(["X", "Y"]);
+    expect(loop.treeFor("X").method).toBe("cycle");
+    const x = loop.rows.find((r) => r.outputId === "X")!;
+    // The outside inputs, plus one fuse's worth of X bought to enter the loop (as in the calculator).
+    expect([...x.materials.keys()].sort()).toEqual(["A", "B", "X"]);
+    expect(x.materials.get("X")).toBe(1);
+    expect(x.costPerShard).toBeLessThan(1000);
+  });
+
   it("buys the result where it appears again lower in its own chain", () => {
     // P is bought (5) everywhere but at the top: P <- Q + A, Q <- P + B, so 5 + 20 + 10.
     const loop = row("P");

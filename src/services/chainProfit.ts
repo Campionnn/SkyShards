@@ -1,7 +1,7 @@
 import { DEFAULT_CALCULATION_PARAMS } from "../constants";
 import type { CalculationParams, Data, Recipe } from "../types/types";
 import { getEffectiveOutputQuantity } from "./fusionMath";
-import { computeMinCosts } from "./minCostSolver";
+import { computeMinCosts, findCycleNodesIfNeeded } from "./minCostSolver";
 import { afterTax, worstSpread, type MarketData, type MarketSettings } from "./profitCalculator";
 import { assignQuantities, buildRecipeTree, collectTreeStats } from "./recipeTree";
 import type { RecipeTree } from "../types/types";
@@ -118,21 +118,29 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
   const { minCosts, choices } = computeMinCosts(pricedData, params);
   const crocodileMultiplier = 1 + (2 * crocodileLevel) / 100;
   const best = bestRecipes(pricedData, minCosts, choices, crocodileMultiplier);
-  // The shipped recipes have no loops; cycles only appear through recipe overrides, which the
-  // Profits page doesn't use. Skip shards whose path loops anyway, rather than mispricing them.
+  // With a Crocodile pet, reptile recipes can make fusing loops cheaper on every lap; the
+  // calculator's cycle nodes keep such a loop finite, exactly as in its own trees.
+  const cycleNodes = findCycleNodesIfNeeded(choices, params, []);
+  const inCycle = new Set(cycleNodes.flat());
   // The top fusion is built here rather than from `choices`, so a shard the solver would rather
-  // buy is still fused at the top; below it, every shard follows the solver.
+  // buy is still fused at the top; below it, every shard follows the solver. A shard inside a
+  // loop is the loop's own cycle node.
   const treeFor = (outputId: string): RecipeTree => {
-    const recipe = best.get(outputId)!.recipe;
-    const [input1, input2] = recipe.inputs;
-    const tree: RecipeTree = {
-      shard: outputId,
-      method: "recipe",
-      recipe,
-      inputs: [buildRecipeTree(pricedData, input1, choices, [], params), buildRecipeTree(pricedData, input2, choices, [], params)],
-      quantity: 0,
-      craftsNeeded: 0,
-    };
+    let tree: RecipeTree;
+    if (inCycle.has(outputId)) {
+      tree = buildRecipeTree(pricedData, outputId, choices, cycleNodes, params);
+    } else {
+      const recipe = best.get(outputId)!.recipe;
+      const [input1, input2] = recipe.inputs;
+      tree = {
+        shard: outputId,
+        method: "recipe",
+        recipe,
+        inputs: [buildRecipeTree(pricedData, input1, choices, cycleNodes, params), buildRecipeTree(pricedData, input2, choices, cycleNodes, params)],
+        quantity: 0,
+        craftsNeeded: 0,
+      };
+    }
     assignQuantities(tree, CHAIN_BATCH_SIZE, pricedData, { total: 0 }, crocodileMultiplier);
     return tree;
   };
@@ -142,12 +150,7 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
     const price = market.sellPrices[outputId];
     if (price === undefined || !Number.isFinite(costPerShard)) continue;
 
-    let tree: RecipeTree;
-    try {
-      tree = treeFor(outputId);
-    } catch {
-      continue;
-    }
+    const tree = treeFor(outputId);
     const stats = collectTreeStats(tree, params);
     const materials = stats.totalQuantities;
     const profit = price * keep - costPerShard;
