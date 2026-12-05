@@ -71,12 +71,21 @@ const redirectRoutes: RouteObject[] = [
   },
 ];
 
+// Local-only dev pages (e.g. the /design gallery): files in src/dev-local/ (not in git) that export
+// `path` and a default component. Dev builds only; production never bundles them. Not in PAGES.
+const devLocalRoutes: RouteObject[] = import.meta.env.DEV
+  ? Object.values(import.meta.glob<{ path: string; default: ComponentType }>("./dev-local/*.tsx", { eager: true })).map((m) => ({
+      path: m.path,
+      element: <m.default />,
+    }))
+  : [];
+
 // "/" normally; "/SkyShards/" for the GitHub Pages build (see vite.config.ts).
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 const router = createBrowserRouter(
   [
-    { path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes] },
+    { path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes, ...devLocalRoutes] },
     { path: "*", element: <Navigate to="/" replace /> },
   ],
   { basename },
