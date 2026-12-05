@@ -1,38 +1,52 @@
 import { optimizeAttributes } from "../services/attributeOptimizer";
 import { calculatePath, emptyCalculationResult } from "../services/recipeTree";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../types/types";
-import type { CalculationTarget, EngineJob, EngineResult, EngineStats, WorkerProgress } from "../workers/workerProtocol";
+import type { EngineJob, EngineResult, EngineStats, InventoryValuation, WorkerProgress } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
-import { planTargets, projectTree } from "./plan";
+import { keepValues, planTargets, projectTree, type Plan } from "./plan";
+
+/** λ per owned shard for a job (decision D5): see engine/plan/keepValue.ts. */
+const keepValueFor = (context: EngineContext, { ownedAttributes, keepValueShare, sellPrices }: InventoryValuation) =>
+  keepValues({
+    minCosts: context.minCosts,
+    freelyUsable: context.freelyUsable(ownedAttributes),
+    share: keepValueShare,
+    coinMode: context.params.rateAsCoinValue,
+    sellPrices,
+  });
+
+/** One target's share of a plan as the result the calculator shows, with its projected tree. */
+const targetResult = (context: EngineContext, plan: Plan, t: number, remainingInventory: Map<string, number>): InventoryCalculationResult => {
+  const { shard } = plan.targets[t];
+  if (!context.data.shards[shard]) return { ...emptyCalculationResult(shard), remainingInventory };
+  const totals = plan.perTarget[t];
+  return {
+    timePerShard: totals.produced > 0 ? totals.cost / totals.produced : 0,
+    totalTime: totals.cost,
+    totalShardsProduced: totals.produced,
+    craftsNeeded: totals.crafts,
+    totalQuantities: new Map(totals.farmed),
+    craftTime: totals.craftCost,
+    tree: projectTree(plan, context, t),
+    remainingInventory,
+  };
+};
 
 /**
- * Several targets on one shared inventory ledger (engine/plan, Stage A): the plan's own
- * per-target shares as results the calculator can show, each with its projected tree.
+ * Several targets on one shared inventory ledger (engine/plan): the plan's own per-target
+ * shares as results the calculator can show, each with its projected tree.
  */
 const planWithInventory = (
   context: EngineContext,
-  targets: CalculationTarget[],
-  inventory: Map<string, number>,
+  job: Extract<EngineJob, { kind: "plan" }>,
 ): Omit<Extract<EngineResult, { kind: "plan" }>, "kind" | "shards" | "dataKey"> => {
-  const plan = planTargets(context, targets, inventory);
+  const { targets } = job;
+  const plan = planTargets(context, targets, job.inventory, { keepValue: keepValueFor(context, job) });
   const remainingInventory = new Map(plan.totals.leftover);
-
-  const results = targets.map(({ shard }, t): InventoryCalculationResult => {
-    const totals = plan.perTarget[t];
-    return {
-      timePerShard: totals.produced > 0 ? totals.cost / totals.produced : 0,
-      totalTime: totals.cost,
-      totalShardsProduced: totals.produced,
-      craftsNeeded: totals.crafts,
-      totalQuantities: new Map(totals.farmed),
-      craftTime: totals.craftCost,
-      tree: context.data.shards[shard] ? projectTree(plan, context, t) : { shard, method: "direct", quantity: 0 },
-      remainingInventory,
-    };
-  });
+  const results = targets.map((_, t) => targetResult(context, plan, t, remainingInventory));
 
   const materialBreakdown = new Map<string, Map<string, number>>();
   targets.forEach(({ shard }, t) => {
@@ -57,7 +71,6 @@ const planWithInventory = (
     remainingInventory,
   };
 };
-
 /** Contexts kept: the current settings, plus a few recent ones to flip back to (profile switch, undoing an override). */
 export const MAX_CONTEXTS = 4;
 
@@ -146,13 +159,14 @@ export class Engine {
 
         case "inventory": {
           onProgress?.({ phase: "building", progress: 0.4, message: "Planning with your inventory..." });
-          const result = context.planner(job.ownedAttributes).plan(job.target, job.quantity, job.inventory);
-          return { kind: "inventory", result, ...table };
+          if (!data.shards[job.target]) return { kind: "inventory", result: emptyCalculationResult(job.target), ...table };
+          const plan = planTargets(context, [{ shard: job.target, quantity: job.quantity }], job.inventory, { keepValue: keepValueFor(context, job) });
+          return { kind: "inventory", result: targetResult(context, plan, 0, new Map(plan.totals.leftover)), ...table };
         }
 
         case "plan": {
           onProgress?.({ phase: "building", progress: 0.4, message: "Planning with your inventory..." });
-          return { kind: "plan", ...planWithInventory(context, job.targets, job.inventory), ...table };
+          return { kind: "plan", ...planWithInventory(context, job), ...table };
         }
 
         case "alternatives":

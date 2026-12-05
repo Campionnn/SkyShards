@@ -37,18 +37,28 @@ interface JobBase {
   overrides: RecipeOverride[];
 }
 
+/**
+ * What an owned shard is worth kept (engine/plan/keepValue.ts, decision D5): nothing once its
+ * fusion line is maxed in `ownedAttributes`; else `keepValueShare` of its min cost (time
+ * mode) or its instant-sell price after tax (coin mode: `sellPrices`, the highest buy order).
+ */
+export interface InventoryValuation {
+  ownedAttributes: Map<string, number>;
+  /** 0–1. */
+  keepValueShare: number;
+  /** Coin mode only. */
+  sellPrices?: Record<string, number>;
+}
+
 export type EngineJob =
   /** One target, the standard (no inventory) calculation. */
   | (JobBase & { kind: "single"; target: string; quantity: number })
   /** Multi-shard ("materials only"): every target against one solve, results in target order. */
   | (JobBase & { kind: "multi"; targets: CalculationTarget[] })
-  /** "Use Inventory": one target, owned shards substitute for gathering. `inventory` excludes disabled shards. */
-  | (JobBase & { kind: "inventory"; target: string; quantity: number; inventory: Map<string, number>; ownedAttributes: Map<string, number> })
-  /**
-   * Multi-shard with "Use Inventory": every target on one shared inventory ledger (engine/plan,
-   * Stage A). `inventory` excludes disabled shards.
-   */
-  | (JobBase & { kind: "plan"; targets: CalculationTarget[]; inventory: Map<string, number> })
+  /** "Use Inventory": one target planned with the inventory (engine/plan). `inventory` excludes disabled shards. */
+  | (JobBase & InventoryValuation & { kind: "inventory"; target: string; quantity: number; inventory: Map<string, number> })
+  /** Multi-shard with "Use Inventory": every target on one shared inventory ledger (engine/plan). `inventory` excludes disabled shards. */
+  | (JobBase & InventoryValuation & { kind: "plan"; targets: CalculationTarget[]; inventory: Map<string, number> })
   /** Options for the recipe-override modal. */
   | (JobBase & { kind: "alternatives"; shardId: string; context: AlternativeSelectionContext })
   /** "Optimize Inventory" (services/attributeOptimizer). Long: reports progress and stops when cancelled. */

@@ -1,5 +1,6 @@
 import type { CalculationFormData } from "../../schemas";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../../types/types";
+import { DEFAULT_KEEP_VALUE_SHARE } from "../../engine/plan/keepValue";
 import { DataService, buildCalculationParams, engineClient, type AttributeOptimization, type WorkerProgress } from "../../services";
 import type { OptimizerSettings } from "../../utilities";
 
@@ -124,7 +125,14 @@ const calculateMaterials = async (
   if (inventoryInputs) {
     const { inventory, disabledShards } = inventoryInputs;
     const plan = await engineClient.request(
-      { kind: "plan", params, overrides: recipeOverrides, targets, inventory: usableInventory(inventory, disabledShards) },
+      {
+        kind: "plan",
+        params,
+        overrides: recipeOverrides,
+        targets,
+        inventory: usableInventory(inventory, disabledShards),
+        ...(await valuation(params, inventoryInputs)),
+      },
       requestOptions,
     );
     const { totalTime, craftTime, craftsNeeded, totalQuantities } = plan.totals;
@@ -186,19 +194,33 @@ export interface InventoryInputs {
   inventory: Map<string, number>;
   disabledShards: Set<string>;
   ownedAttributes: Map<string, number>;
+  /** How much a spare shard is worth kept, as a share of its min cost (time mode, decision D5). Default 25 %. */
+  keepValueShare?: number;
 }
+
+/**
+ * What owned shards are worth kept, for the planner: their fusion lines (owned attributes),
+ * the share in time mode, and in coin mode what they sell for instantly (the highest buy
+ * order, whichever price the costs use).
+ */
+const valuation = async (params: CalculationParams, { ownedAttributes, keepValueShare = DEFAULT_KEEP_VALUE_SHARE }: InventoryInputs) => ({
+  ownedAttributes,
+  keepValueShare,
+  sellPrices: params.rateAsCoinValue ? await DataService.getInstance().loadShardCosts(false) : undefined,
+});
 
 /** The inventory minus the shards marked "don't use". */
 const usableInventory = (inventory: Map<string, number>, disabledShards: Set<string>) => new Map([...inventory].filter(([id]) => !disabledShards.has(id)));
 
-/** Inventory-aware calculation: owned shards substitute for gathering. */
+/** Inventory-aware calculation (engine/plan): owned shards substitute for gathering or change how shards are made, by what they are worth kept. */
 export const calculateInventory = async (
   formData: CalculationFormData,
   customRates: CustomRates,
   recipeOverrides: RecipeOverride[],
-  { inventory, disabledShards, ownedAttributes }: InventoryInputs,
+  inventoryInputs: InventoryInputs,
   run: RunCallbacks,
 ): Promise<InventoryOutcome | null> => {
+  const { inventory, disabledShards } = inventoryInputs;
   const shardKey = await resolveShardKey(formData.shard);
   if (!shardKey) return null;
 
@@ -214,7 +236,7 @@ export const calculateInventory = async (
       target: shardKey,
       quantity: formData.quantity,
       inventory: usableInventory(inventory, disabledShards),
-      ownedAttributes,
+      ...(await valuation(params, inventoryInputs)),
     },
     { signal: run.signal, onProgress: run.onProgress },
   );

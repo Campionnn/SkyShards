@@ -61,10 +61,12 @@ export const planTargets = (
   const ignoring = allocate(ctx, targets, inventory, policy, keepValue, (key) => ({ takeInventory: false, primary: standard.get(key) }), "none").plan;
   let best = better(substitution, ignoring);
 
+  const ownedUsable = (shard: ShardId) =>
+    (inventory.get(shard) ?? 0) > 0 && !policy.disabled.has(shard) && Boolean(ctx.data.shards[shard]) && worthUsing(shard);
   // The price of each owned shard in the re-solve: its keep value to start with.
   const prices = new Map(
     [...inventory.keys()]
-      .filter((shard) => (inventory.get(shard) ?? 0) > 0 && !policy.disabled.has(shard) && ctx.data.shards[shard] && worthUsing(shard))
+      .filter(ownedUsable)
       .sort(compareIds)
       .map((shard): [ShardId, number] => [shard, keepValue(shard)]),
   );
@@ -81,12 +83,15 @@ export const planTargets = (
       if (primary.regime !== "main" || primary.method === "cycle" || usual.method === "cycle") return { takeInventory: worthUsing(primary.shard), primary };
       // Owning it is the cheapest way to get it: take it, and make any shortfall the standard way.
       if (fromInventory(primary.shard)) return { takeInventory: true, inventoryPriced: true, primary: usual, primaryIsFallback: true };
+      // Owned units are still taken first wherever keeping them is worth less than making one now
+      // (a shard that ran short is re-priced at a blend, but its owned units cost only their keep value).
+      const takeInventory = ownedUsable(primary.shard) && keepValue(primary.shard) < (repriced.minCosts.get(primary.shard) ?? Infinity);
       const cheapInputs = [...new Set(primary.inputs.filter((input) => cheapened(shardOfKey(input))))];
       // A recipe owned shards make cheap: as far as they go, the standard way for the rest.
       if (primary.method === "recipe" && cheapInputs.length > 0 && !areRecipesEqual(primary.recipe, usual.recipe)) {
-        return { takeInventory: false, primary, cheapInputs, fallback: usual };
+        return { takeInventory, primary, cheapInputs, fallback: usual };
       }
-      return { takeInventory: false, primary, cheapInputs };
+      return { takeInventory, primary, cheapInputs };
     };
 
     const { plan, shortfall } = allocate(ctx, targets, inventory, policy, keepValue, rule, "repriced");

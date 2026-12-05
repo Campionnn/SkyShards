@@ -11,11 +11,15 @@ import type { EngineJob, EngineResult } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
 import { Engine, MAX_CONTEXTS } from "./engine";
+import { keepValues, planTargets, projectTree, type PlanContext } from "./plan";
+import { computeFreelyUsableShards } from "../utilities";
+import type { Data } from "../types/types";
 
 /**
  * The persistent engine (P3.1) against today's services: for the same inputs it must
- * produce exactly what the old per-run worker, InvCalculationService, the alternatives
- * modal and the optimizer produce, while solving each (params, overrides) only once.
+ * produce exactly what the old per-run worker, the alternatives modal and the optimizer
+ * produce, and what engine/plan plans for Use Inventory (P3.5), while solving each
+ * (params, overrides) only once.
  */
 
 /** JSON with Map/Set entries in insertion order and non-finite numbers spelled out: byte-for-byte comparison. */
@@ -63,6 +67,27 @@ beforeAll(async () => {
   ];
 });
 
+/** The plan module's context for `data`: the solve the engine context makes. */
+const planContextFor = (data: Data, params: CalculationParams, overrides: RecipeOverride[]): PlanContext => {
+  const { minCosts, choices } = computeMinCosts(data, params, overrides);
+  return { data, params, overrides, minCosts, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
+};
+
+/** Keep values as the engine builds them for a job with share 0.25 (decision D5). */
+const keepValuesFor = (ctx: PlanContext, ownedAttributes: Map<string, number>, sellPrices?: Record<string, number>) =>
+  keepValues({
+    minCosts: ctx.minCosts,
+    freelyUsable: computeFreelyUsableShards(
+      ctx.data,
+      ownedAttributes,
+      (id) => (loadDefaultRates()[id] ?? 0) > 0,
+      (id) => ctx.minCosts.get(id) ?? Infinity,
+    ),
+    share: 0.25,
+    coinMode: ctx.params.rateAsCoinValue,
+    sellPrices,
+  });
+
 const run = async <K extends EngineJob["kind"]>(engine: Engine, job: Extract<EngineJob, { kind: K }>) => {
   const { result, stats } = await engine.run(job);
   return { result: result as Extract<EngineResult, { kind: K }>, stats };
@@ -106,11 +131,14 @@ describe("parity with today's services", () => {
       expect(exact(context.minCosts)).toBe(exact(computeMinCosts(data, params, []).minCosts));
     });
 
-    it(`inventory, with and without owned attributes — ${profile}`, async () => {
+    it(`inventory is the plan (engine/plan, keep values per D5), with and without owned attributes — ${profile}`, async () => {
       const engine = new Engine(engineData);
       const data = await svc.parseData(params);
+      const ctx = planContextFor(data, params, []);
       const maxedAll = new Map(Object.keys(data.shards).map((id) => [id, maxQuantityForRarity(data.shards[id].rarity)]));
+      const sellPrices = params.rateAsCoinValue ? params.customRates : undefined;
       for (const ownedAttributes of [new Map<string, number>(), maxedAll]) {
+        const keepValue = keepValuesFor(ctx, ownedAttributes, sellPrices);
         for (const [target, quantity] of [
           ["C4", 56],
           ["R13", 35],
@@ -118,9 +146,31 @@ describe("parity with today's services", () => {
           ["L6", 17],
           ["C67", 10],
         ] as const) {
-          const expected = await inv.calculateOptimalPath(target, quantity, params, INVENTORY, [], ownedAttributes);
-          const { result } = await run(engine, { kind: "inventory", params, overrides: [], target, quantity, inventory: INVENTORY, ownedAttributes });
-          expect(exact(result.result), `${target} ×${quantity}`).toBe(exact(expected));
+          const plan = planTargets(ctx, [{ shard: target, quantity }], INVENTORY, { keepValue });
+          const { result } = await run(engine, {
+            kind: "inventory",
+            params,
+            overrides: [],
+            target,
+            quantity,
+            inventory: INVENTORY,
+            ownedAttributes,
+            keepValueShare: 0.25,
+            sellPrices,
+          });
+          const { remainingInventory, tree, ...totals } = result.result;
+          expect(exact(totals), `${target} ×${quantity}`).toBe(
+            exact({
+              timePerShard: plan.totals.cost / plan.totals.produced,
+              totalTime: plan.totals.cost,
+              totalShardsProduced: plan.totals.produced,
+              craftsNeeded: plan.totals.crafts,
+              totalQuantities: plan.totals.farmed,
+              craftTime: plan.totals.craftCost,
+            }),
+          );
+          expect(exact(tree)).toBe(exact(projectTree(plan, ctx, 0)));
+          expect(exact(remainingInventory)).toBe(exact(plan.totals.leftover));
         }
       }
     });
@@ -150,8 +200,12 @@ describe("parity with today's services", () => {
       quantity: 100,
       inventory,
       ownedAttributes: new Map(),
+      keepValueShare: 0.25,
     });
-    expect(exact(invResult.result.result)).toBe(exact(await inv.calculateOptimalPath("C1", 100, params, inventory, cycleOverrides)));
+    const ctx = planContextFor(data, params, cycleOverrides);
+    const plan = planTargets(ctx, [{ shard: "C1", quantity: 100 }], inventory, { keepValue: keepValuesFor(ctx, new Map()) });
+    expect(exact(invResult.result.result.tree)).toBe(exact(projectTree(plan, ctx, 0)));
+    expect(invResult.result.result.totalTime).toBe(plan.totals.cost);
     expect(invResult.stats.contextCreated).toBe(false);
   });
 
@@ -276,8 +330,18 @@ describe("contexts", () => {
     expect((await single(params, "L6", 24)).stats.contextCreated).toBe(false);
     expect((await single(params, "L6", 7)).stats.contextCreated).toBe(false);
     expect(
-      (await run(engine, { kind: "inventory", params, overrides: [], target: "L6", quantity: 7, inventory: INVENTORY, ownedAttributes: new Map() })).stats
-        .contextCreated,
+      (
+        await run(engine, {
+          kind: "inventory",
+          params,
+          overrides: [],
+          target: "L6",
+          quantity: 7,
+          inventory: INVENTORY,
+          ownedAttributes: new Map(),
+          keepValueShare: 0.25,
+        })
+      ).stats.contextCreated,
     ).toBe(false);
     // Equal settings built separately (a fresh object, custom rates in another order) are the same context.
     expect((await single({ ...params, customRates: {} }, "R13", 1)).stats.contextCreated).toBe(false);
@@ -337,7 +401,17 @@ describe("contexts", () => {
   it("is deterministic: a warm engine answers exactly like a fresh one", async () => {
     const jobs: EngineJob[] = [
       { kind: "single", params: PROFILES.maxed, overrides: [], target: "L6", quantity: 24 },
-      { kind: "inventory", params: PROFILES.coin, overrides: [], target: "R13", quantity: 35, inventory: INVENTORY, ownedAttributes: new Map() },
+      {
+        kind: "inventory",
+        params: PROFILES.coin,
+        overrides: [],
+        target: "R13",
+        quantity: 35,
+        inventory: INVENTORY,
+        ownedAttributes: new Map(),
+        keepValueShare: 0.25,
+        sellPrices: coinValueRates(),
+      },
       {
         kind: "multi",
         params,
@@ -357,6 +431,8 @@ describe("contexts", () => {
           { shard: "L6", quantity: 24 },
         ],
         inventory: INVENTORY,
+        ownedAttributes: new Map([["C4", 96]]),
+        keepValueShare: 0.25,
       },
     ];
     const warm = new Engine(engineData);

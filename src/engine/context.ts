@@ -2,6 +2,7 @@ import { calculateMultipliers } from "../services/fusionMath";
 import { InventoryPlanner } from "../services/invCalculationService";
 import { computeExclusivityScores, computeMinCosts, findCycleNodesIfNeeded } from "../services/minCostSolver";
 import type { CalculationParams, Data, RecipeChoice, RecipeOverride } from "../types/types";
+import { computeFreelyUsableShards } from "../utilities";
 import { dataKey, stableStringify, type EngineData } from "./data/engineData";
 
 /** Inventory planners kept per context, one per owned-attributes set (they decide which shards are freely usable). */
@@ -35,6 +36,7 @@ export class EngineContext {
   private readonly defaultRates: Record<string, number>;
   private exclusivity: Map<string, number> | null = null;
   private readonly planners = new Map<string, InventoryPlanner>();
+  private readonly freelyUsableSets = new Map<string, Set<string>>();
 
   constructor(
     engineData: EngineData,
@@ -59,6 +61,28 @@ export class EngineContext {
   /** How irreplaceable each shard is as an input (inventory pricing); solved on first use. */
   exclusivityScores(): Map<string, number> {
     return (this.exclusivity ??= computeExclusivityScores(this.data, this.minCosts));
+  }
+
+  /**
+   * Shards whose whole fusion line is maxed in `ownedAttributes`: nothing left to keep
+   * them for, so their keep value is 0. Cached per attributes set (it walks the fusion graph).
+   */
+  freelyUsable(ownedAttributes: ReadonlyMap<string, number>): Set<string> {
+    const key = attributesKey(ownedAttributes);
+    let shards = this.freelyUsableSets.get(key);
+    if (shards) {
+      this.freelyUsableSets.delete(key);
+    } else {
+      shards = computeFreelyUsableShards(
+        this.data,
+        new Map(ownedAttributes),
+        (id) => (this.defaultRates[id] ?? 0) > 0,
+        (id) => this.minCosts.get(id) ?? Infinity,
+      );
+      if (this.freelyUsableSets.size >= PLANNERS_PER_CONTEXT) this.freelyUsableSets.delete(this.freelyUsableSets.keys().next().value!);
+    }
+    this.freelyUsableSets.set(key, shards);
+    return shards;
   }
 
   /**
