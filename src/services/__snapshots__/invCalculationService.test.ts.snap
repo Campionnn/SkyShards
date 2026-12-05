@@ -59,7 +59,7 @@ exports[`calculateOptimalPath > pins the substituted tree and totals — U57 1`]
   "totalQuantities": {
     "U57": 6,
   },
-  "totalTime": "0.476190",
+  "totalTime": "2.00000",
   "tree": [
     "split:",
     "  U57 inventory qty=6",

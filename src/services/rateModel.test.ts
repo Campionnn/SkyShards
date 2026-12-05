@@ -204,7 +204,6 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
   it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
-  it.todo("C1: no shop, collection, dungeon, slayer, boss, crafted or Crop Analyzer shard gets Hunting Fortune (Crocodile, Scarf, Thorn, Inferno Demonlord…)");
   it.todo("C3: black-hole shards get King Cobra (the Tikis; Inkling, whose C8 entry drifted to Dumpster Diver)");
   it.todo("C4: Dumpster Diver, Titanoboa and Thyst get no King Cobra, Thyst no Python");
   it.todo("C5: Hivethief gets Hunting Fortune; Hummingbird (a Tree-Gift item) doesn't");
@@ -224,5 +223,22 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
   it("C11: the Frog pet no longer multiplies any rate (perk reworked 2026-08-11)", () => {
     expect(ratesWith({ ...MAXED, frogBonus: true })).toEqual(ratesWith(MAXED));
     expect(ratesWith({ frogBonus: true })).toEqual(ratesWith({}));
+  });
+
+  it("C1: no shop, collection, dungeon, slayer, boss, crafted or Crop Analyzer shard gets Hunting Fortune (Eel counts as shop)", () => {
+    const NOT_HUNTED = new Set(["shop", "collection", "dungeon", "slayer", "boss", "crafted", "crop_analyzer"]);
+    const notHunted = SHARD_IDS.filter((id) => NOT_HUNTED.has(shardSource(fusionJson.shards[id].internal_id)?.rateMethod ?? "") && defaultRates[id] > 0);
+    const names = notHunted.map((id) => fusionJson.shards[id].name);
+    expect(names).toEqual(
+      expect.arrayContaining(["Crocodile", "Eel", "Scarf", "Thorn", "Inferno Demonlord", "Crow", "Flora", "Cocoaleech", "End Stone Protector"]),
+    );
+    const maxed = { ...MAXED, kuudraTier: "t5" as const };
+    for (const id of notHunted) {
+      const shard = { id, internal_id: fusionJson.shards[id].internal_id, rarity: fusionJson.shards[id].rarity };
+      expect(effectiveRate(shard, defaultRates[id], makeParams(maxed)).rate, id).toBe(defaultRates[id]);
+    }
+    // The multi-method picks the owner kept as they were (D6): XYZ and Beeheemoth still count as lasso.
+    expect(rateOf("SHARD_XYZ", MAXED).rate).toBeCloseTo(baseOf("SHARD_XYZ") * 2.91, 9);
+    expect(rateOf("SHARD_BEEHEEMOTH", MAXED).rate).toBeCloseTo(baseOf("SHARD_BEEHEEMOTH") * 2.91, 9);
   });
 });
