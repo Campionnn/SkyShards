@@ -1,0 +1,616 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Bazaar Flipper II: 1 % tax > chains (top 10) 1`] = `
+[
+  "chains: 108 rows, 16 shown, sorted by profit desc (tax 1 %, share 0.1)",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 115429.22, x10 1154292.2, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 51317.405, x10 513174.05, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50998.862, x10 509988.62, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20615.426, x10 206154.26, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18501.984, x10 185019.84, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17928.806, x10 179288.06, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16635.48, x10 166354.8, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6971.349, x10 69713.49, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6414.796, x10 64147.96, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 6370.693, x10 63706.93, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
+]
+`;
+
+exports[`Bazaar Flipper II: 1 % tax > farmFusions (top 10) 1`] = `
+[
+  "farmFusions: 188576 rows, 474 shown, sorted by gainPerHour desc (tax 1 %, share 0.1)",
+  "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 13722.5, value 497937.13, gain 137677.41, vol 30.065476, fusions/h 3.0065476, gain/h 413933.68, spread 0.51637767",
+  "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 14032.5, value 497937.13, gain 137367.41, vol 30.065476, fusions/h 3.0065476, gain/h 413001.65, spread 0.51637767",
+  "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 16487.5, value 497937.13, gain 134912.41, vol 30.065476, fusions/h 3.0065476, gain/h 405620.58, spread 0.91425752",
+  "5 Foxtrot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 21728, value 497937.13, gain 129671.91, vol 30.065476, fusions/h 3.0065476, gain/h 389864.77, spread 0.51637767",
+  "5 Salmon + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 173272.27, buyCost 16487.5, value 334858.99, gain 145099.21, vol 52.755952, fusions/h 2.6377976, gain/h 382742.35, spread 0.91425752",
+  "5 Chill + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 25010, value 497937.13, gain 126389.91, vol 30.065476, fusions/h 3.0065476, gain/h 379997.28, spread 0.59329808",
+  "5 Lotusfish + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 33400.5, value 497937.13, gain 117999.41, vol 30.065476, fusions/h 3.0065476, gain/h 354770.84, spread 0.52252991",
+  "5 Miner Zombie + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 34959, value 497937.13, gain 116440.91, vol 30.065476, fusions/h 3.0065476, gain/h 350085.13, spread 0.51637767",
+  "5 Zealot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 34989, value 497937.13, gain 116410.91, vol 30.065476, fusions/h 3.0065476, gain/h 349994.94, spread 0.55492845",
+  "5 Shyworm + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 35189, value 497937.13, gain 116210.91, vol 30.065476, fusions/h 3.0065476, gain/h 349393.63, spread 0.51637767",
+]
+`;
+
+exports[`Bazaar Flipper II: 1 % tax > flips (top 10) 1`] = `
+[
+  "flips: 323 rows, 225 shown, sorted by profitPerHour desc (tax 1 %, share 0.1)",
+  "Bonzo (E51): buy 622002.7, sell 861130.6, profit 230516.59, vol 74.261905, flips/h 7.4261905, profit/h 1711860.1, profit10% 206842.93, orders 5/5, fillH 0.37281385",
+  "Thorn (E57): buy 326779.2, sell 574564.8, profit 242039.95, vol 66.928571, flips/h 6.6928571, profit/h 1619938.8, profit10% 217509.18, orders 5/6, fillH 1.2472331",
+  "Power Dragon (L30): buy 500004, sell 583409.9, profit 77571.801, vol 190.97024, flips/h 19.097024, profit/h 1481390.5, profit10% 69314.617, orders 5/5, fillH 0.23657021",
+  "Hideonfloor (R76): buy 80009.4, sell 155552.7, profit 73987.773, vol 176.7619, flips/h 17.67619, profit/h 1307822, profit10% 66508.986, orders 5/7, fillH 0.28228849",
+  "Primordial (L45): buy 1108918.9, sell 1460881.4, profit 337353.69, vol 35.642857, flips/h 3.5642857, profit/h 1202424.9, profit10% 302509.4, orders 5/5, fillH 0.36148449",
+  "Ghost (E33): buy 4501.4, sell 8521, profit 3934.39, vol 2915.4881, flips/h 291.54881, profit/h 1147066.7, profit10% 3536.4496, orders 5/5, fillH 1.8460099",
+  "Apex Dragon (L33): buy 329714.4, sell 393996.8, profit 60342.432, vol 166.13095, flips/h 16.613095, profit/h 1002474.6, profit10% 53978.474, orders 6/6, fillH 0.48914159",
+  "Kraken (L15): buy 180108.7, sell 203125.6, profit 20985.644, vol 476.60119, flips/h 47.660119, profit/h 1000178.3, profit10% 18706.971, orders 5/5, fillH 0.46573121",
+  "Locust (C28): buy 71896.7, sell 128829, profit 55644.01, vol 173.30952, flips/h 17.330952, profit/h 964363.69, profit10% 50007.712, orders 5/5, fillH 0.56583281",
+  "Bitbug (R25): buy 4110003.2, sell 6249994.3, profit 2077491.2, vol 4.3690476, flips/h 0.43690476, profit/h 907665.78, profit10% 1865632, orders 5/5, fillH 2.973911",
+]
+`;
+
+exports[`Bazaar Flipper II: 1 % tax > fusions (top 10) 1`] = `
+[
+  "fusions: 130362 rows, 18 shown, sorted by realProfitPerHour desc (tax 1 %, share 0.1)",
+  "5 Chill + 5 Salmon -> 2 Flash (C3): cost 41497.5, value 55440.198, profit 13942.698, vol 234.375, max/h 11.71875, realProfit 13942.698, realMax/h 11.71875, realProfit/h 163390.99, fillH 0, spread 0.91425752, instant 13942.698, patient 44983.07",
+  "5 Lapis Zombie + 5 Salmon -> 2 Flash (C3): cost 49692.5, value 55440.198, profit 5747.698, vol 234.375, max/h 11.71875, realProfit 5747.698, realMax/h 11.71875, realProfit/h 67355.836, fillH 0, spread 0.98529192, instant 5747.698, patient 43954.57",
+  "5 Miner Zombie + 5 Salmon -> 2 Flash (C3): cost 51446.5, value 55440.198, profit 3993.698, vol 234.375, max/h 11.71875, realProfit 3993.698, realMax/h 11.71875, realProfit/h 46801.148, fillH 0, spread 0.91425752, instant 3993.698, patient 29671.57",
+  "5 Zealot + 5 Salmon -> 2 Flash (C3): cost 51476.5, value 55440.198, profit 3963.698, vol 234.375, max/h 11.71875, realProfit 3963.698, realMax/h 11.71875, realProfit/h 46449.586, fillH 0, spread 0.91425752, instant 3963.698, patient 38178.07",
+  "5 Foxtrot + 5 Salmon -> 2 Grove (C1): cost 38215.5, value 45952.038, profit 7736.538, vol 98.619048, max/h 4.9309524, realProfit 7736.538, realMax/h 4.9309524, realProfit/h 38148.5, fillH 0, spread 0.91425752, instant 7736.538, patient 38589.922",
+  "5 Howling Spirit + 5 Salmon -> 2 Flash (C3): cost 52696, value 55440.198, profit 2744.198, vol 234.375, max/h 11.71875, realProfit 2744.198, realMax/h 11.71875, realProfit/h 32158.57, fillH 0, spread 0.91425752, instant 2744.198, patient 32180.07",
+  "5 Verdant + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86069, value 94570.542, profit 8501.542, vol 41.517857, max/h 2.0758929, realProfit 8501.542, realMax/h 2.0758929, realProfit/h 17648.29, fillH 0, spread 0.49871344, instant 8501.542, patient 73142.642",
+  "5 Cod + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86379, value 94570.542, profit 8191.542, vol 41.517857, max/h 2.0758929, realProfit 8191.542, realMax/h 2.0758929, realProfit/h 17004.764, fillH 0, spread 0.49871344, instant 8191.542, patient 73550.142",
+  "5 Hideonsun + 5 Gazer -> 2 Hideondra (R22): cost 241755.5, value 282986.35, profit 41230.852, vol 6.9880952, max/h 0.34940476, realProfit 41230.852, realMax/h 0.34940476, realProfit/h 14406.256, fillH 0, spread 0.59839769, instant 41230.852, patient 154125",
+  "5 Salmon + 5 Bambuleaf -> 2 Bambloom (R4): cost 329845.5, value 334858.99, profit 5013.486, vol 52.755952, max/h 2.6377976, realProfit 5013.486, realMax/h 2.6377976, realProfit/h 13224.561, fillH 0, spread 0.91425752, instant 5013.486, patient 215737.23",
+]
+`;
+
+exports[`Crocodile 10 (reptile output x1.2) > chains (top 10) 1`] = `
+[
+  "chains: 120 rows, 32 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "Dodo (L34) <- 2 Tortoise + 5 Condor x2.4: steps 4, cost/shard 333594.56, price 457796.2, profit 118479.18, x10 1184791.8, shoppingList 4609637.2, fusions 45, materials 2, vol 49.47619, spread 0.31057204, override false",
+  "Starborn (L44) <- 2 Blizzard + 5 Galaxy Fish x2: steps 5, cost/shard 3880895, price 4039050.9, profit 107667.74, x10 1076677.4, shoppingList 41709026, fusions 114, materials 4, vol 2.1369048, spread 0.35874069, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
+  "Wyvern (L7) <- 2 Fenlord + 2 Komodo Dragon x2.4: steps 5, cost/shard 547697.13, price 603850.2, profit 48604.947, x10 486049.47, shoppingList 8229005.2, fusions 47, materials 3, vol 5.9761905, spread 0.39422612, override false",
+  "Mimic (E24) <- 5 Prince + 2 Shellwise x1.2: steps 2, cost/shard 690290.75, price 747446.8, profit 47812.965, x10 478129.65, shoppingList 7455140.1, fusions 54, materials 3, vol 12.410714, spread 0.3712901, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1.2: steps 2, cost/shard 868001.21, price 907729.3, profit 28381.475, x10 283814.75, shoppingList 9462245.8, fusions 32, materials 3, vol 27.875, spread 0.91931194, override false",
+  "Hideonring (R34) <- 5 Hideondra + 2 Shellwise x2.4: steps 2, cost/shard 275179.23, price 300000.5, profit 21071.265, x10 210712.65, shoppingList 3423028.5, fusions 18, materials 3, vol 32.130952, spread 0.59839769, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 112058.25, price 133111.6, profit 19389.455, x10 193894.55, shoppingList 1199251.1, fusions 19, materials 3, vol 26.839286, spread 0.45031688, override false",
+]
+`;
+
+exports[`Crocodile 10 (reptile output x1.2) > reptile fusions (top 10) 1`] = `
+[
+  "fusions: 130362 rows, 17 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Bambuleaf + 2 Shellwise -> 2.4 Bambloom (R4): cost 369399.4, value 400816.06, profit 31416.659, vol 52.755952, max/h 2.1981647, realProfit 31416.659, realMax/h 2.1981647, realProfit/h 69058.99, fillH 0, spread 0.79038695, instant 31416.659, patient 255537.76",
+  "5 Fluffling + 2 Shellwise -> 2.4 Bambloom (R4): cost 376197.9, value 400816.06, profit 24618.159, vol 52.755952, max/h 2.1981647, realProfit 24618.159, realMax/h 2.1981647, realProfit/h 54114.768, fillH 0, spread 0.19265944, instant 24618.159, patient 158257.76",
+  "2 Chuckwalla + 2 Shellwise -> 2.4 Leviathan (E5): cost 135980.6, value 165901.18, profit 29920.585, vol 24.22619, max/h 1.0094246, realProfit 29920.585, realMax/h 1.0094246, realProfit/h 30202.575, fillH 0, spread 0.57702111, instant 29920.585, patient 111762.35",
+  "5 Thunder + 2 Chuckwalla -> 2.4 Leviathan (E5): cost 136429.7, value 165901.18, profit 29471.485, vol 24.22619, max/h 1.0094246, realProfit 29471.485, realMax/h 1.0094246, realProfit/h 29749.242, fillH 0, spread 0.87888312, instant 29471.485, patient 129173.15",
+  "5 Prince + 2 Shellwise -> 1.2 Mimic (E24): cost 864271.9, value 885724.46, profit 21452.558, vol 12.410714, max/h 1.0342262, realProfit 21452.558, realMax/h 1.0342262, realProfit/h 22186.797, fillH 0, spread 0.2260462, instant 21452.558, patient 258607.44",
+  "5 Invisibug + 1 Chameleon -> 1.2 Hideongeon (R13): cost 664399.2, value 677116.94, profit 12717.74, vol 15.660714, max/h 1.3050595, realProfit 12717.74, realMax/h 1.3050595, realProfit/h 16597.407, fillH 0, spread 0.39422612, instant 12717.74, patient 227505.71",
+  "5 Bambuleaf + 2 Chuckwalla -> 2.4 Bambloom (R4): cost 393297.2, value 400816.06, profit 7518.859, vol 52.755952, max/h 2.1981647, realProfit 7518.859, realMax/h 2.1981647, realProfit/h 16527.69, fillH 0, spread 0.79038695, instant 7518.859, patient 252324.56",
+  "5 Gemzie + 1 Chameleon -> 1.2 Rabbit Godmother (E46): cost 700278.2, value 711002.49, profit 10724.289, vol 14.702381, max/h 1.2251984, realProfit 10724.289, realMax/h 1.2251984, realProfit/h 13139.381, fillH 0, spread 0.88562756, instant 10724.289, patient 286837.78",
+  "5 Invisibug + 2 Shellwise -> 2.4 Sylvan (R1): cost 118002.9, value 134522.15, profit 16519.248, vol 17.404762, max/h 0.72519841, realProfit 16519.248, realMax/h 0.72519841, realProfit/h 11979.732, fillH 0, spread 0.63940881, instant 16519.248, patient 128618.5",
+  "5 Soul of the Alpha + 2 Shellwise -> 2.4 Folf (R28): cost 269566.4, value 276528.76, profit 6962.356, vol 27.089286, max/h 1.1287202, realProfit 6962.356, realMax/h 1.1287202, realProfit/h 7858.5521, fillH 0, spread 0.90263613, instant 6962.356, patient 349754.8",
+]
+`;
+
+exports[`Derpy's QUAD TAXES switched off > flips (top 3) 1`] = `
+[
+  "flips: 323 rows, 225 shown, sorted by profitPerHour desc (tax 1.25 %, share 0.1)",
+  "Bonzo (E51): buy 622002.7, sell 861130.6, profit 228363.77, vol 74.261905, flips/h 7.4261905, profit/h 1695872.8, profit10% 204749.89, orders 5/5, fillH 0.37281385",
+  "Thorn (E57): buy 326779.2, sell 574564.8, profit 240603.54, vol 66.928571, flips/h 6.6928571, profit/h 1610325.1, profit10% 216134.71, orders 5/6, fillH 1.2472331",
+  "Power Dragon (L30): buy 500004, sell 583409.9, profit 76113.276, vol 190.97024, flips/h 19.097024, profit/h 1453537, profit10% 67876.944, orders 5/5, fillH 0.23657021",
+]
+`;
+
+exports[`Derpy's QUAD TAXES: 1.25 % × 4 > chains (top 10) 1`] = `
+[
+  "chains: 108 rows, 11 shown, sorted by profit desc (tax 5 %, share 0.1)",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 38894.61, x10 388946.1, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 34437.025, x10 344370.25, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 14898.53, x10 148985.3, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 13469.43, x10 134694.3, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 13177.52, x10 131775.2, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 11526.9, x10 115269, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 5851.345, x10 58513.45, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 4144.38, x10 41443.8, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
+  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 2939.945, x10 29399.45, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, spread 0.91425752, override false",
+  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 2340.255, x10 23402.55, shoppingList 430345, fusions 5, materials 2, vol 41.517857, spread 0.49871344, override false",
+]
+`;
+
+exports[`Derpy's QUAD TAXES: 1.25 % × 4 > farmFusions (top 10) 1`] = `
+[
+  "farmFusions: 188576 rows, 428 shown, sorted by gainPerHour desc (tax 5 %, share 0.1)",
+  "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 13722.5, value 477818.46, gain 131560.24, vol 30.065476, fusions/h 3.0065476, gain/h 395542.13, spread 0.51637767",
+  "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 14032.5, value 477818.46, gain 131250.24, vol 30.065476, fusions/h 3.0065476, gain/h 394610.1, spread 0.51637767",
+  "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 16487.5, value 477818.46, gain 128795.24, vol 30.065476, fusions/h 3.0065476, gain/h 387229.02, spread 0.91425752",
+  "5 Foxtrot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 21728, value 477818.46, gain 123554.74, vol 30.065476, fusions/h 3.0065476, gain/h 371473.21, spread 0.51637767",
+  "5 Salmon + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 166271.38, buyCost 16487.5, value 321329.33, gain 138570.46, vol 52.755952, fusions/h 2.6377976, gain/h 365520.82, spread 0.91425752",
+  "5 Chill + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 25010, value 477818.46, gain 120272.74, vol 30.065476, fusions/h 3.0065476, gain/h 361605.72, spread 0.59329808",
+  "5 Lotusfish + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 33400.5, value 477818.46, gain 111882.24, vol 30.065476, fusions/h 3.0065476, gain/h 336379.28, spread 0.52252991",
+  "5 Miner Zombie + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 34959, value 477818.46, gain 110323.74, vol 30.065476, fusions/h 3.0065476, gain/h 331693.58, spread 0.51637767",
+  "5 Zealot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 34989, value 477818.46, gain 110293.74, vol 30.065476, fusions/h 3.0065476, gain/h 331603.38, spread 0.55492845",
+  "5 Shyworm + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 35189, value 477818.46, gain 110093.74, vol 30.065476, fusions/h 3.0065476, gain/h 331002.07, spread 0.51637767",
+]
+`;
+
+exports[`Derpy's QUAD TAXES: 1.25 % × 4 > flips (top 10) 1`] = `
+[
+  "flips: 323 rows, 224 shown, sorted by profitPerHour desc (tax 5 %, share 0.1)",
+  "Thorn (E57): buy 326779.2, sell 574564.8, profit 219057.36, vol 66.928571, flips/h 6.6928571, profit/h 1466119.6, profit10% 195517.73, orders 5/6, fillH 1.2472331",
+  "Bonzo (E51): buy 622002.7, sell 861130.6, profit 196071.37, vol 74.261905, flips/h 7.4261905, profit/h 1456063.3, profit10% 173354.22, orders 5/5, fillH 0.37281385",
+  "Hideonfloor (R76): buy 80009.4, sell 155552.7, profit 67765.665, vol 176.7619, flips/h 17.67619, profit/h 1197838.8, profit10% 60589.052, orders 5/7, fillH 0.28228849",
+  "Ghost (E33): buy 4501.4, sell 8521, profit 3593.55, vol 2915.4881, flips/h 291.54881, profit/h 1047695.2, profit10% 3211.688, orders 5/5, fillH 1.8460099",
+  "Power Dragon (L30): buy 500004, sell 583409.9, profit 54235.405, vol 190.97024, flips/h 19.097024, profit/h 1035734.8, profit10% 46311.845, orders 5/5, fillH 0.23657021",
+  "Primordial (L45): buy 1108918.9, sell 1460881.4, profit 278918.43, vol 35.642857, flips/h 3.5642857, profit/h 994144.98, profit10% 245481.99, orders 5/5, fillH 0.36148449",
+  "Locust (C28): buy 71896.7, sell 128829, profit 50490.85, vol 173.30952, flips/h 17.330952, profit/h 875054.52, profit10% 45082.281, orders 5/5, fillH 0.56583281",
+  "Bitbug (R25): buy 4110003.2, sell 6249994.3, profit 1827491.4, vol 4.3690476, flips/h 0.43690476, profit/h 798439.69, profit10% 1624192.2, orders 5/5, fillH 2.973911",
+  "Titanoboa (L47): buy 47202.7, sell 78798.2, profit 27655.59, vol 288.65476, flips/h 28.865476, profit/h 798291.77, profit10% 24654.017, orders 6/5, fillH 1.7289059",
+  "Apex Dragon (L33): buy 329714.4, sell 393996.8, profit 44582.56, vol 166.13095, flips/h 16.613095, profit/h 740654.32, profit10% 38475.732, orders 6/6, fillH 0.48914159",
+]
+`;
+
+exports[`Derpy's QUAD TAXES: 1.25 % × 4 > fusions (top 10) 1`] = `
+[
+  "fusions: 130362 rows, 12 shown, sorted by realProfitPerHour desc (tax 5 %, share 0.1)",
+  "5 Chill + 5 Salmon -> 2 Flash (C3): cost 41497.5, value 53200.19, profit 11702.69, vol 234.375, max/h 11.71875, realProfit 11702.69, realMax/h 11.71875, realProfit/h 137140.9, fillH 0, spread 0.91425752, instant 11702.69, patient 42183.35",
+  "5 Lapis Zombie + 5 Salmon -> 2 Flash (C3): cost 49692.5, value 53200.19, profit 3507.69, vol 234.375, max/h 11.71875, realProfit 3507.69, realMax/h 11.71875, realProfit/h 41105.742, fillH 0, spread 0.98529192, instant 3507.69, patient 41154.85",
+  "5 Foxtrot + 5 Salmon -> 2 Grove (C1): cost 38215.5, value 44095.39, profit 5879.89, vol 98.619048, max/h 4.9309524, realProfit 5879.89, realMax/h 4.9309524, realProfit/h 28993.458, fillH 0, spread 0.91425752, instant 5879.89, patient 36030.41",
+  "5 Miner Zombie + 5 Salmon -> 2 Flash (C3): cost 51446.5, value 53200.19, profit 1753.69, vol 234.375, max/h 11.71875, realProfit 1753.69, realMax/h 11.71875, realProfit/h 20551.055, fillH 0, spread 0.91425752, instant 1753.69, patient 26871.85",
+  "5 Zealot + 5 Salmon -> 2 Flash (C3): cost 51476.5, value 53200.19, profit 1723.69, vol 234.375, max/h 11.71875, realProfit 1723.69, realMax/h 11.71875, realProfit/h 20199.492, fillH 0, spread 0.91425752, instant 1723.69, patient 35378.35",
+  "5 Hideonsun + 5 Gazer -> 2 Hideondra (R22): cost 241755.5, value 271552.56, profit 29797.06, vol 6.9880952, max/h 0.34940476, realProfit 29797.06, realMax/h 0.34940476, realProfit/h 10411.235, fillH 0, spread 0.59839769, instant 29797.06, patient 139085",
+  "5 Verdant + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86069, value 90749.51, profit 4680.51, vol 41.517857, max/h 2.0758929, realProfit 4680.51, realMax/h 2.0758929, realProfit/h 9716.2373, fillH 0, spread 0.49871344, instant 4680.51, patient 67416.01",
+  "5 Cod + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86379, value 90749.51, profit 4370.51, vol 41.517857, max/h 2.0758929, realProfit 4370.51, realMax/h 2.0758929, realProfit/h 9072.7105, fillH 0, spread 0.49871344, instant 4370.51, patient 67823.51",
+  "5 Invisibug + 5 Sphinx -> 2 Sylvan (R1): cost 99556, value 107844.76, profit 8288.76, vol 17.404762, max/h 0.8702381, realProfit 8288.76, realMax/h 0.8702381, realProfit/h 7213.1947, fillH 0, spread 0.63940881, instant 8288.76, patient 104503.15",
+  "5 Howling Spirit + 5 Salmon -> 2 Flash (C3): cost 52696, value 53200.19, profit 504.19, vol 234.375, max/h 11.71875, realProfit 504.19, realMax/h 11.71875, realProfit/h 5908.4766, fillH 0, spread 0.91425752, instant 504.19, patient 29380.35",
+]
+`;
+
+exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row 1`] = `
+[
+  "farming: 236 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+  "Kraken (L15): rate 43.2, price 180108.7, vol 476.60119, realistic/h 7683437.1, realPrice 180108.7, real/h 7683437.1, max/h 7683437.1, competitors 5, sellH 0",
+]
+`;
+
+exports[`buy order, instant sell > chains (top 10) 1`] = `
+[
+  "chains: 109 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 8288796.5, profit 748087.79, x10 7480877.9, shoppingList 77345827, fusions 31, materials 3, vol 5.1130952, spread 0.19496388, override false",
+  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1551559.9, profit 129888.4, x10 1298884, shoppingList 14022770, fusions 5, materials 2, vol 0.17261905, spread 0.58958417, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1379457.4, profit 87656.432, x10 876564.32, shoppingList 12745578, fusions 5, materials 2, vol 2.2857143, spread 0.2324427, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 380000.7, profit 86087.191, x10 860871.91, shoppingList 2891635, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
+  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 1786059.6, profit 63452.105, x10 634521.05, shoppingList 17002818, fusions 5, materials 2, vol 2.5, spread 0.16681047, override false",
+  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 225464.9, profit 50189.714, x10 501897.14, shoppingList 1782551.5, fusions 18, materials 3, vol 7.2797619, spread 0.91931194, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 907729.3, profit 48921.834, x10 489218.34, shoppingList 8474608.5, fusions 35, materials 3, vol 27.875, spread 0.91931194, override false",
+  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 116678.8, profit 39515.815, x10 395158.15, shoppingList 757045, fusions 5, materials 2, vol 27.089286, spread 0.90263613, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 142922.4, profit 32078.37, x10 320783.7, shoppingList 1090575, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
+  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 131149, profit 28254.138, x10 282541.38, shoppingList 1012555, fusions 5, materials 2, vol 27.809524, spread 0.89296663, override false",
+]
+`;
+
+exports[`buy order, instant sell > fusions (top 10) 1`] = `
+[
+  "fusions: 131149 rows, 855 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Salmon + 5 Bambuleaf -> 2 Bambloom (R4): cost 183635.5, value 334013.38, profit 150377.88, vol 52.755952, max/h 2.6377976, realProfit 150377.88, realMax/h 2.6377976, realProfit/h 396666.42, fillH 1.5868235, spread 0.91425752, instant 4167.8825, patient 214728.72",
+  "5 Salmon + 5 Draconic -> 1 Wither (R60): cost 180434, value 266625.2, profit 86191.198, vol 43.464286, max/h 4.3464286, realProfit 86191.198, realMax/h 4.3464286, realProfit/h 374623.88, fillH 1.5913226, spread 0.91425752, instant -17292.802, patient 160727.2",
+  "5 Cod + 5 Draconic -> 1 Wither (R60): cost 181420.5, value 266625.2, profit 85204.698, vol 43.464286, max/h 4.3464286, realProfit 85204.698, realMax/h 4.3464286, realProfit/h 370336.13, fillH 1.590324, spread 0.55644828, instant -14837.802, patient 159740.7",
+  "5 Verdant + 5 Draconic -> 1 Wither (R60): cost 181828, value 266625.2, profit 84797.198, vol 43.464286, max/h 4.3464286, realProfit 84797.198, realMax/h 4.3464286, realProfit/h 368564.96, fillH 0.88254662, spread 0.55644828, instant -14527.802, patient 159333.2",
+  "5 Bambuleaf + 5 Ent -> 2 Bambloom (R4): cost 195039, value 334013.38, profit 138974.38, vol 52.755952, max/h 2.6377976, realProfit 138974.38, realMax/h 2.6377976, realProfit/h 366586.3, fillH 0.31492702, spread 0.79038695, instant -14647.617, patient 203325.22",
+  "5 Chill + 5 Salmon -> 2 Flash (C3): cost 24310, value 55300.198, profit 30990.198, vol 234.375, max/h 11.71875, realProfit 30990.198, realMax/h 11.71875, realProfit/h 363166.38, fillH 1.6107349, spread 0.91425752, instant 13802.698, patient 44808.088",
+  "5 Zombie Soldier + 5 Bambuleaf -> 2 Bambloom (R4): cost 197108.5, value 334013.38, profit 136904.88, vol 52.755952, max/h 2.6377976, realProfit 136904.88, realMax/h 2.6377976, realProfit/h 361127.37, fillH 7.9157717, spread 0.90242688, instant -21361.617, patient 201255.72",
+  "5 Bambuleaf + 5 Ghost -> 2 Bambloom (R4): cost 197529.5, value 334013.38, profit 136483.88, vol 52.755952, max/h 2.6377976, realProfit 136483.88, realMax/h 2.6377976, realProfit/h 360016.86, fillH 1.6570772, spread 0.89296663, instant -21949.617, patient 200834.72",
+  "5 Bambuleaf + 5 Treasure Hoarder -> 2 Bambloom (R4): cost 199484, value 334013.38, profit 134529.38, vol 52.755952, max/h 2.6377976, realProfit 134529.38, realMax/h 2.6377976, realProfit/h 354861.28, fillH 1.2626728, spread 0.79038695, instant -21965.617, patient 198880.22",
+  "5 Bambuleaf + 5 Zealot Bruiser -> 2 Bambloom (R4): cost 200032.5, value 334013.38, profit 133980.88, vol 52.755952, max/h 2.6377976, realProfit 133980.88, realMax/h 2.6377976, realProfit/h 353414.45, fillH 0.31492702, spread 0.79038695, instant -21360.617, patient 198331.72",
+]
+`;
+
+exports[`chains blind spot (pages-audit A1) > buy instant, sell instant 1`] = `
+{
+  "chainRows": 108,
+  "outputs": [],
+  "outputsWithoutChainRow": 0,
+  "profitableFusionsForThem": 0,
+}
+`;
+
+exports[`chains blind spot (pages-audit A1) > buy instant, sell offer 1`] = `
+{
+  "chainRows": 107,
+  "outputs": [],
+  "outputsWithoutChainRow": 0,
+  "profitableFusionsForThem": 0,
+}
+`;
+
+exports[`chains blind spot (pages-audit A1) > buy order, sell instant 1`] = `
+{
+  "chainRows": 109,
+  "outputs": [],
+  "outputsWithoutChainRow": 0,
+  "profitableFusionsForThem": 0,
+}
+`;
+
+exports[`chains blind spot (pages-audit A1) > buy order, sell offer 1`] = `
+{
+  "chainRows": 109,
+  "outputs": [
+    "Abyssal Lanternfish",
+    "Ananke",
+    "Beetle",
+    "Black Widow",
+    "Brineling",
+    "Bullfrog",
+    "Cuboa",
+    "Groundhog",
+    "Hideongift",
+    "Inferno Koi",
+    "King Cobra",
+    "Komodo Dragon",
+    "Lotum",
+    "Moltenfish",
+    "Murkbat",
+    "Pangolin",
+    "Rabbit Godfather",
+    "Sea Witch",
+    "Stingray",
+    "Taurus",
+    "Viper",
+    "Water Hydra",
+  ],
+  "outputsWithoutChainRow": 22,
+  "profitableFusionsForThem": 1112,
+}
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > chains (top 25) 1`] = `
+[
+  "chains: 108 rows, 16 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 105331.59, x10 1053315.9, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18169.205, x10 181692.05, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17650.095, x10 176500.95, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16316.194, x10 163161.94, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6901.3488, x10 69013.488, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6272.895, x10 62728.95, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 5420.6913, x10 54206.913, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
+  "Salamander (U8) <- 5 Verdant + 2 Newt x2: steps 2, cost/shard 50723.8, price 55755.6, profit 4334.855, x10 43348.55, shoppingList 507238, fusions 10, materials 2, vol 48.77381, spread 0.66274064, override false",
+  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 4131.3638, x10 41313.638, shoppingList 430345, fusions 5, materials 2, vol 41.517857, spread 0.49871344, override false",
+  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 3810.2487, x10 38102.487, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, spread 0.91425752, override false",
+  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 374435.4, profit 2679.9575, x10 26799.575, shoppingList 3670750, fusions 60, materials 2, vol 14.565476, spread 0.62673713, override false",
+  "Bambloom (R4) <- 5 Salmon + 5 Bambuleaf x2: steps 1, cost/shard 164922.75, price 169120.7, profit 2083.9413, x10 20839.413, shoppingList 1649227.5, fusions 5, materials 2, vol 52.755952, spread 0.91425752, override false",
+  "Leviathan (E5) <- 2 Chuckwalla + 2 Shellwise x2: steps 1, cost/shard 67990.3, price 70000.5, profit 1135.1938, x10 11351.938, shoppingList 679903, fusions 5, materials 2, vol 24.22619, spread 0.57702111, override false",
+]
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > farmFusions (top 25) 1`] = `
+[
+  "farmFusions: 188576 rows, 472 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 13722.5, value 496679.72, gain 137295.09, vol 30.065476, fusions/h 3.0065476, gain/h 412784.21, spread 0.51637767",
+  "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 14032.5, value 496679.72, gain 136985.09, vol 30.065476, fusions/h 3.0065476, gain/h 411852.18, spread 0.51637767",
+  "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 16487.5, value 496679.72, gain 134530.09, vol 30.065476, fusions/h 3.0065476, gain/h 404471.11, spread 0.91425752",
+  "5 Foxtrot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 21728, value 496679.72, gain 129289.59, vol 30.065476, fusions/h 3.0065476, gain/h 388715.29, spread 0.51637767",
+  "5 Salmon + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 172834.72, buyCost 16487.5, value 334013.38, gain 144691.16, vol 52.755952, fusions/h 2.6377976, gain/h 381666.01, spread 0.91425752",
+  "5 Chill + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 25010, value 496679.72, gain 126007.59, vol 30.065476, fusions/h 3.0065476, gain/h 378847.8, spread 0.59329808",
+  "5 Lotusfish + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 33400.5, value 496679.72, gain 117617.09, vol 30.065476, fusions/h 3.0065476, gain/h 353621.37, spread 0.52252991",
+  "5 Miner Zombie + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 34959, value 496679.72, gain 116058.59, vol 30.065476, fusions/h 3.0065476, gain/h 348935.66, spread 0.51637767",
+  "5 Zealot + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 34989, value 496679.72, gain 116028.59, vol 30.065476, fusions/h 3.0065476, gain/h 348845.47, spread 0.55492845",
+  "5 Shyworm + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 35189, value 496679.72, gain 115828.59, vol 30.065476, fusions/h 3.0065476, gain/h 348244.16, spread 0.51637767",
+  "5 Ent + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 35303, value 496679.72, gain 115714.59, vol 30.065476, fusions/h 3.0065476, gain/h 347901.41, spread 0.76369495",
+  "5 Verdant + 5 Zealot Bruiser (farmed) -> 1 Minos Hunter (U60): farm/h 564, sellValue 24697.375, buyCost 13722.5, value 46232.578, gain 7812.7025, vol 442.46429, fusions/h 44.246429, gain/h 345684.18, spread 0.67996801",
+  "5 Howling Spirit + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 36208.5, value 496679.72, gain 114809.09, vol 30.065476, fusions/h 3.0065476, gain/h 345178.98, spread 0.51637767",
+  "5 Sphinx + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 37594.5, value 496679.72, gain 113423.09, vol 30.065476, fusions/h 3.0065476, gain/h 341011.91, spread 0.51637767",
+  "5 Glacite Walker + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 37777, value 496679.72, gain 113240.59, vol 30.065476, fusions/h 3.0065476, gain/h 340463.21, spread 0.51637767",
+  "5 Ent + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 172834.72, buyCost 35303, value 334013.38, gain 125875.66, vol 52.755952, fusions/h 2.6377976, gain/h 332034.53, spread 0.79038695",
+  "5 Cod + 5 Zealot Bruiser (farmed) -> 1 Minos Hunter (U60): farm/h 564, sellValue 24697.375, buyCost 14032.5, value 46232.578, gain 7502.7025, vol 442.46429, fusions/h 44.246429, gain/h 331967.79, spread 0.67996801",
+  "5 Zealot Bruiser + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 42016, value 496679.72, gain 109001.59, vol 30.065476, fusions/h 3.0065476, gain/h 327718.46, spread 0.67996801",
+  "5 Zombie Soldier + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 42017, value 496679.72, gain 109000.59, vol 30.065476, fusions/h 3.0065476, gain/h 327715.45, spread 0.90242688",
+  "5 Sphinx + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 172834.72, buyCost 37594.5, value 334013.38, gain 123584.16, vol 52.755952, fusions/h 2.6377976, gain/h 325990.01, spread 0.79038695",
+  "5 Ghost + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 42605, value 496679.72, gain 108412.59, vol 30.065476, fusions/h 3.0065476, gain/h 325947.6, spread 0.89296663",
+  "5 Treasure Hoarder + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 42621, value 496679.72, gain 108396.59, vol 30.065476, fusions/h 3.0065476, gain/h 325899.49, spread 0.74237066",
+  "5 Glacite Walker + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 172834.72, buyCost 37777, value 334013.38, gain 123401.66, vol 52.755952, fusions/h 2.6377976, gain/h 325508.61, spread 0.79038695",
+  "5 Firefox + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 45062, value 496679.72, gain 105955.59, vol 30.065476, fusions/h 3.0065476, gain/h 318560.51, spread 0.67451367",
+  "5 Zealot Bruiser + 5 Bambuleaf (farmed) -> 2 Bambloom (R4): farm/h 132, sellValue 172834.72, buyCost 42016, value 334013.38, gain 119162.66, vol 52.755952, fusions/h 2.6377976, gain/h 314326.99, spread 0.79038695",
+]
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > farming (top 25) 1`] = `
+[
+  "farming: 235 rows, 235 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+  "Bonzo (E51): rate 24, price 622002.7, vol 74.261905, realistic/h 4561371.6, realPrice 622002.7, real/h 4561371.6, max/h 14741464, competitors 5, sellH 0",
+  "Shellwise (E26): rate 120, price 23738.4, vol 1198.506, realistic/h 2809498.1, realPrice 23738.4, real/h 2809498.1, max/h 2813000.4, competitors 7, sellH 0",
+  "Hideonleaf (C10): rate 168, price 38214, vol 673.97024, realistic/h 2543316, realPrice 38214, real/h 2543316, max/h 6339702.6, competitors 5, sellH 0",
+  "Power Dragon (L30): rate 5, price 500004, vol 190.97024, realistic/h 2468769.8, realPrice 500004, real/h 2468769.8, max/h 2468769.8, competitors 5, sellH 0",
+  "Thorn (E57): rate 17.14, price 326779.2, vol 66.928571, realistic/h 2159747.9, realPrice 326779.2, real/h 2159747.9, max/h 5530983, competitors 6, sellH 0",
+  "Minos Hunter (U60): rate 64.0125, price 46817.8, vol 442.46429, realistic/h 2045626.4, realPrice 46817.8, real/h 2045626.4, max/h 2959462.9, competitors 6, sellH 0",
+  "Bluebird (U46): rate 100, price 32162.1, vol 636.68452, realistic/h 2022114.7, realPrice 32162.1, real/h 2022114.7, max/h 3176007.4, competitors 5, sellH 0",
+  "Bitbug (R25): rate 6, price 4110003.2, vol 4.3690476, realistic/h 1773234, realPrice 4110003.2, real/h 1773234, max/h 24351769, competitors 5, sellH 0",
+  "Apex Dragon (L33): rate 5, price 329714.4, vol 166.13095, realistic/h 1627964.9, realPrice 329714.4, real/h 1627964.9, max/h 1627964.9, competitors 6, sellH 0",
+  "Scarf (E54): rate 24, price 498564.8, vol 31.732143, realistic/h 1562277.3, realPrice 498564.8, real/h 1562277.3, max/h 11815986, competitors 5, sellH 0",
+  "Hideonwall (R79): rate 52.5, price 81221.6, vol 194.32143, realistic/h 1558580.9, realPrice 81221.572, real/h 1558580.3, max/h 4210832.3, competitors 6, sellH 0",
+  "Paragon (L54): rate 0.9, price 1727405.8, vol 21.494048, realistic/h 1535231.9, realPrice 1727405.8, real/h 1535231.9, max/h 1535231.9, competitors 5, sellH 0",
+  "Barbarian Duke X (E27): rate 85, price 155955.9, vol 98.291667, realistic/h 1513755.1, realPrice 155955.9, real/h 1513755.1, max/h 13090548, competitors 5, sellH 0",
+  "Torrid (R95): rate 60, price 502966.8, vol 30.065476, realistic/h 1493291.2, realPrice 502966.8, real/h 1493291.2, max/h 29800783, competitors 6, sellH 0",
+  "Mochibear (U31): rate 132, price 67080.8, vol 221.53571, realistic/h 1467503.3, realPrice 67080.8, real/h 1467503.3, max/h 8743982.3, competitors 5, sellH 0",
+  "Shinyfish (L23): rate 112, price 90001.4, vol 163.22619, realistic/h 1450695.3, realPrice 90001.4, real/h 1450695.3, max/h 9954154.8, competitors 7, sellH 0",
+  "Hideonfloor (R76): rate 24, price 80009.4, vol 176.7619, realistic/h 1396583.1, realPrice 80009.4, real/h 1396583.1, max/h 1896222.8, competitors 7, sellH 0",
+  "Vulture (R19): rate 5.4, price 492201.4, vol 27.779762, realistic/h 1350232.2, realPrice 492201.37, real/h 1350232.1, max/h 2624664, competitors 5, sellH 0",
+  "Cretan Bull (C39): rate 36.707, price 43440.2, vol 307.60714, realistic/h 1319548.4, realPrice 43440.2, real/h 1319548.4, max/h 1574627.4, competitors 6, sellH 0",
+  "Ghost (E33): rate 850, price 4501.4, vol 2915.4881, realistic/h 1295973.1, realPrice 4501.4, real/h 1295973.1, max/h 3778362.6, competitors 5, sellH 0",
+  "Fluffling (R82): rate 60, price 54460.5, vol 238.3631, realistic/h 1281910.6, realPrice 54460.5, real/h 1281910.6, max/h 3226784.6, competitors 5, sellH 0",
+  "Groundhog (C55): rate 120, price 25006.1, vol 507.58929, realistic/h 1253416.8, realPrice 25006.1, real/h 1253416.8, max/h 2963222.9, competitors 5, sellH 0",
+  "Locust (C28): rate 48.6, price 71896.7, vol 173.30952, realistic/h 1230462.8, realPrice 71896.7, real/h 1230462.8, max/h 3450502.4, competitors 5, sellH 0",
+  "Inferno Demonlord (E48): rate 96, price 100000.5, vol 112.75595, realistic/h 1113470.6, realPrice 100000.5, real/h 1113470.6, max/h 9480047.4, competitors 6, sellH 0",
+  "Miner Zombie (C36): rate 768, price 6201.7, vol 1735.4524, realistic/h 1062822.1, realPrice 6201.7, real/h 1062822.1, max/h 4703369.3, competitors 5, sellH 0",
+]
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > flips (top 25) 1`] = `
+[
+  "flips: 323 rows, 225 shown, sorted by profitPerHour desc (tax 1.25 %, share 0.1)",
+  "Bonzo (E51): buy 622002.7, sell 861130.6, profit 228363.77, vol 74.261905, flips/h 7.4261905, profit/h 1695872.8, profit10% 204749.89, orders 5/5, fillH 0.37281385",
+  "Thorn (E57): buy 326779.2, sell 574564.8, profit 240603.54, vol 66.928571, flips/h 6.6928571, profit/h 1610325.1, profit10% 216134.71, orders 5/6, fillH 1.2472331",
+  "Power Dragon (L30): buy 500004, sell 583409.9, profit 76113.276, vol 190.97024, flips/h 19.097024, profit/h 1453537, profit10% 67876.944, orders 5/5, fillH 0.23657021",
+  "Hideonfloor (R76): buy 80009.4, sell 155552.7, profit 73598.891, vol 176.7619, flips/h 17.67619, profit/h 1300948, profit10% 66138.99, orders 5/7, fillH 0.28228849",
+  "Primordial (L45): buy 1108918.9, sell 1460881.4, profit 333701.48, vol 35.642857, flips/h 3.5642857, profit/h 1189407.4, profit10% 298945.19, orders 5/5, fillH 0.36148449",
+  "Ghost (E33): buy 4501.4, sell 8521, profit 3913.0875, vol 2915.4881, flips/h 291.54881, profit/h 1140856, profit10% 3516.152, orders 5/5, fillH 1.8460099",
+  "Apex Dragon (L33): buy 329714.4, sell 393996.8, profit 59357.44, vol 166.13095, flips/h 16.613095, profit/h 986110.8, profit10% 53009.553, orders 6/6, fillH 0.48914159",
+  "Kraken (L15): buy 180108.7, sell 203125.6, profit 20477.83, vol 476.60119, flips/h 47.660119, profit/h 975975.82, profit10% 18204.911, orders 5/5, fillH 0.46573121",
+  "Locust (C28): buy 71896.7, sell 128829, profit 55321.938, vol 173.30952, flips/h 17.330952, profit/h 958781.86, profit10% 49699.873, orders 5/5, fillH 0.56583281",
+  "Bitbug (R25): buy 4110003.2, sell 6249994.3, profit 2061866.2, vol 4.3690476, flips/h 0.43690476, profit/h 900839.15, profit10% 1850542.1, orders 5/5, fillH 2.973911",
+  "Titanoboa (L47): buy 47202.7, sell 78798.2, profit 30610.523, vol 288.65476, flips/h 28.865476, profit/h 883587.31, profit10% 27490.467, orders 6/5, fillH 1.7289059",
+  "Paragon (L54): buy 1727405.8, sell 2145415.4, profit 391191.91, vol 21.494048, flips/h 2.1494048, profit/h 840829.75, profit10% 349913.46, orders 5/5, fillH 1.1419344",
+  "Skeletor (R30): buy 81216.4, sell 133447.2, profit 50562.71, vol 149.73214, flips/h 14.973214, profit/h 757086.29, profit10% 45404.919, orders 5/5, fillH 0.31949404",
+  "Rabbit Godfather (L10): buy 621492.5, sell 1199999.9, profit 563507.4, vol 11.880952, flips/h 1.1880952, profit/h 669500.46, profit10% 506379.8, orders 5/2, fillH 4.4428446",
+  "Dodo (L34): buy 457796.2, sell 599974.9, profit 134679.01, vol 49.47619, flips/h 4.947619, profit/h 666340.45, profit10% 120638.87, orders 5/6, fillH 1.3228208",
+  "Bambuleaf (U25): buy 35004.5, sell 62671.6, profit 26883.705, vol 245.10119, flips/h 24.510119, profit/h 658922.81, profit10% 24151.579, orders 5/5, fillH 0.51496612",
+  "Queen Bee (E49): buy 494581, sell 717142.1, profit 213596.82, vol 30.035714, flips/h 3.0035714, profit/h 641553.32, profit10% 191618.92, orders 5/4, fillH 1.1043522",
+  "Snoozle (R66): buy 41634.6, sell 78034.8, profit 35424.765, vol 180.64286, flips/h 18.064286, profit/h 639923.08, profit10% 31830.245, orders 5/5, fillH 0.34588143",
+  "Gecko (R61): buy 715750.2, sell 844555.9, profit 118248.75, vol 51.714286, flips/h 5.1714286, profit/h 611514.97, profit10% 105529.19, orders 5/5, fillH 0.34003303",
+  "Scarf (E54): buy 498564.8, sell 699991.8, profit 192677.1, vol 31.732143, flips/h 3.1732143, profit/h 611405.73, profit10% 172786.19, orders 5/5, fillH 2.2853636",
+  "Groundhog (C55): buy 25006.1, sell 37077.3, profit 11607.734, vol 507.58929, flips/h 50.758929, profit/h 589196.13, profit10% 10415.703, orders 6/5, fillH 1.1408564",
+  "Molthorn (L42): buy 8288796.5, sell 9499997, profit 1092450.5, vol 5.1130952, flips/h 0.51130952, profit/h 558580.36, profit10% 972844.49, orders 5/5, fillH 5.6328322",
+  "Doomspiral (L21): buy 55839.4, sell 110521.8, profit 53300.878, vol 100.45833, flips/h 10.045833, profit/h 535451.73, profit10% 47900.991, orders 6/6, fillH 2.8039221",
+  "Ananke (L24): buy 420371.3, sell 631993.8, profit 203722.58, vol 26.22619, flips/h 2.622619, profit/h 534286.71, profit10% 182824.86, orders 5/5, fillH 10.610474",
+  "Hideonleaf (C10): buy 38214, sell 46534, profit 7738.325, vol 673.97024, flips/h 67.397024, profit/h 521540.07, profit10% 6916.725, orders 6/5, fillH 0.90927443",
+]
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > fusions (top 25) 1`] = `
+[
+  "fusions: 130362 rows, 17 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Chill + 5 Salmon -> 2 Flash (C3): cost 41497.5, value 55300.198, profit 13802.698, vol 234.375, max/h 11.71875, realProfit 13802.698, realMax/h 11.71875, realProfit/h 161750.36, fillH 0, spread 0.91425752, instant 13802.698, patient 44808.088",
+  "5 Lapis Zombie + 5 Salmon -> 2 Flash (C3): cost 49692.5, value 55300.198, profit 5607.6975, vol 234.375, max/h 11.71875, realProfit 5607.6975, realMax/h 11.71875, realProfit/h 65715.205, fillH 0, spread 0.98529192, instant 5607.6975, patient 43779.588",
+  "5 Miner Zombie + 5 Salmon -> 2 Flash (C3): cost 51446.5, value 55300.198, profit 3853.6975, vol 234.375, max/h 11.71875, realProfit 3853.6975, realMax/h 11.71875, realProfit/h 45160.518, fillH 0, spread 0.91425752, instant 3853.6975, patient 29496.588",
+  "5 Zealot + 5 Salmon -> 2 Flash (C3): cost 51476.5, value 55300.198, profit 3823.6975, vol 234.375, max/h 11.71875, realProfit 3823.6975, realMax/h 11.71875, realProfit/h 44808.955, fillH 0, spread 0.91425752, instant 3823.6975, patient 38003.088",
+  "5 Foxtrot + 5 Salmon -> 2 Grove (C1): cost 38215.5, value 45835.997, profit 7620.4975, vol 98.619048, max/h 4.9309524, realProfit 7620.4975, realMax/h 4.9309524, realProfit/h 37576.31, fillH 0, spread 0.91425752, instant 7620.4975, patient 38429.953",
+  "5 Howling Spirit + 5 Salmon -> 2 Flash (C3): cost 52696, value 55300.198, profit 2604.1975, vol 234.375, max/h 11.71875, realProfit 2604.1975, realMax/h 11.71875, realProfit/h 30517.939, fillH 0, spread 0.91425752, instant 2604.1975, patient 32005.088",
+  "5 Verdant + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86069, value 94331.728, profit 8262.7275, vol 41.517857, max/h 2.0758929, realProfit 8262.7275, realMax/h 2.0758929, realProfit/h 17152.537, fillH 0, spread 0.49871344, instant 8262.7275, patient 72784.728",
+  "5 Cod + 5 Golden Ghoul -> 2 Goldfin (U5): cost 86379, value 94331.728, profit 7952.7275, vol 41.517857, max/h 2.0758929, realProfit 7952.7275, realMax/h 2.0758929, realProfit/h 16509.01, fillH 0, spread 0.49871344, instant 7952.7275, patient 73192.228",
+  "5 Hideonsun + 5 Gazer -> 2 Hideondra (R22): cost 241755.5, value 282271.74, profit 40516.24, vol 6.9880952, max/h 0.34940476, realProfit 40516.24, realMax/h 0.34940476, realProfit/h 14156.567, fillH 0, spread 0.59839769, instant 40516.24, patient 153185",
+  "5 Golden Ghoul + 5 Salmon -> 2 Goldfin (U5): cost 88834, value 94331.728, profit 5497.7275, vol 41.517857, max/h 2.0758929, realProfit 5497.7275, realMax/h 2.0758929, realProfit/h 11412.693, fillH 0, spread 0.91425752, instant 5497.7275, patient 74178.728",
+  "5 Salmon + 5 Bambuleaf -> 2 Bambloom (R4): cost 329845.5, value 334013.38, profit 4167.8825, vol 52.755952, max/h 2.6377976, realProfit 4167.8825, realMax/h 2.6377976, realProfit/h 10994.031, fillH 0, spread 0.91425752, instant 4167.8825, patient 214728.72",
+  "5 Invisibug + 5 Sphinx -> 2 Sylvan (R1): cost 99556, value 112101.79, profit 12545.79, vol 17.404762, max/h 0.8702381, realProfit 12545.79, realMax/h 0.8702381, realProfit/h 10917.824, fillH 0, spread 0.63940881, instant 12545.79, patient 111482.16",
+  "5 Invisibug + 5 Ghost -> 2 Sylvan (R1): cost 104566.5, value 112101.79, profit 7535.29, vol 17.404762, max/h 0.8702381, realProfit 7535.29, realMax/h 0.8702381, realProfit/h 6557.4964, fillH 0, spread 0.89296663, instant 7535.29, patient 116832.16",
+  "5 Rabbit Mafioso + 5 Bunbun -> 2 Chocobun (C48): cost 739660, value 750501.38, profit 10841.383, vol 10.821429, max/h 0.54107143, realProfit 10841.383, realMax/h 0.54107143, realProfit/h 5865.9623, fillH 0, spread 0.91792778, instant 10841.383, patient 256139.14",
+  "5 Puck + 5 Sphinx -> 2 Sylvan (R1): cost 108441.5, value 112101.79, profit 3660.29, vol 17.404762, max/h 0.8702381, realProfit 3660.29, realMax/h 0.8702381, realProfit/h 3185.3238, fillH 0, spread 0.63940881, instant 3660.29, patient 100923.66",
+  "2 Chuckwalla + 2 Shellwise -> 2 Leviathan (E5): cost 135980.6, value 138250.99, profit 2270.3875, vol 24.22619, max/h 1.2113095, realProfit 2270.3875, realMax/h 1.2113095, realProfit/h 2750.142, fillH 0, spread 0.57702111, instant 2270.3875, patient 76774.157",
+  "5 Thunder + 2 Chuckwalla -> 2 Leviathan (E5): cost 136429.7, value 138250.99, profit 1821.2875, vol 24.22619, max/h 1.2113095, realProfit 1821.2875, realMax/h 1.2113095, realProfit/h 2206.1429, fillH 0, spread 0.87888312, instant 1821.2875, patient 94184.957",
+]
+`;
+
+exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > inventory (top 25) 1`] = `
+[
+  "inventory: 7 rows, 7 shown, sorted by realValue desc (tax 1.25 %, share 0.1)",
+  "Bambuleaf (U25): owned 64, price 35004.5, value 2212284.4, realPrice 35004.5, realValue 2212284.4, vol 245.10119, sellH 0",
+  "Bambloom (R4): owned 10, price 169120.7, value 1670066.9, realPrice 169120.7, realValue 1670066.9, vol 52.755952, sellH 0",
+  "Salmon (U20): owned 640, price 1722.6, value 1088683.2, realPrice 1722.6, realValue 1088683.2, vol 1898.881, sellH 0",
+  "Kraken (L15): owned 1, price 180108.7, value 177857.34, realPrice 180108.7, realValue 177857.34, vol 476.60119, sellH 0",
+  "Wiki Tiki (R62): owned 3, price 12388, value 36699.45, realPrice 12388, realValue 36699.45, vol 174.125, sellH 0",
+  "Abyssal Lanternfish (R23): owned 2, price 14267.5, value 28178.313, realPrice 14267.5, realValue 28178.313, vol 19.535714, sellH 0",
+  "Rainbug (L49): owned 5, price null, value 0, realPrice null, realValue 0, vol 0, sellH 0",
+]
+`;
+
+exports[`fixture > is the trimmed 2026-12-05 snapshot, read through DataService 1`] = `
+{
+  "books": 324,
+  "buyOrderPrices": 324,
+  "sellOfferPrices": 323,
+  "volumes": 324,
+}
+`;
+
+exports[`instant buy, sell offer > chains (top 10) 1`] = `
+[
+  "chains: 107 rows, 63 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4799983.5, profit 856752.53, x10 8567525.3, shoppingList 40945029, fusions 84, materials 3, vol 22.35119, spread 0.97927986, override false",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 8647861.9, price 9499997, profit 733385.16, x10 7333851.6, shoppingList 89937764, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
+  "Rabbit Godfather (L10) <- 1 Chameleon + 2 Tortoise x1: steps 3, cost/shard 770561.9, price 1199999.9, profit 414438, x10 4144380, shoppingList 7705619, fusions 30, materials 2, vol 32.690476, spread 0.93083569, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 600242.9, profit 226267.86, x10 2262678.6, shoppingList 3664720, fusions 30, materials 3, vol 113.5119, spread 0.48273021, override false",
+  "Galaxy Fish (L41) <- 5 Sun Fish + 5 Sun Fish x2: steps 2, cost/shard 1509083.8, price 1753629.6, profit 222625.48, x10 2226254.8, shoppingList 15694471, fusions 31, materials 2, vol 64.279762, spread 0.35874069, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1492806, price 1700102.2, profit 186044.92, x10 1860449.2, shoppingList 14928060, fusions 5, materials 2, vol 45.52381, spread 0.2324427, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 399986.8, profit 146405.59, x10 1464055.9, shoppingList 2608239, fusions 51, materials 2, vol 141.82738, spread 0.59329808, override false",
+  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 497996.3, profit 124696.35, x10 1246963.5, shoppingList 3670750, fusions 60, materials 2, vol 35.89881, spread 0.62673713, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 234777.7, profit 122041.1, x10 1220411, shoppingList 1133418.5, fusions 18, materials 3, vol 32.875, spread 0.98529192, override false",
+  "Toucan (E28) <- 5 Bluebird + 5 Sphinx x2: steps 1, cost/shard 118790.75, price 229999.4, profit 108333.66, x10 1083336.6, shoppingList 1187907.5, fusions 5, materials 2, vol 75.934524, spread 0.98422793, override false",
+]
+`;
+
+exports[`instant buy, sell offer > fusions (top 10) 1`] = `
+[
+  "fusions: 130358 rows, 837 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Soul of the Alpha + 5 Sphinx -> 2 Folf (R28): cost 251119.5, value 438444.67, profit 187325.17, vol 170.03571, max/h 8.5017857, realProfit 187325.15, realMax/h 8.5017857, realProfit/h 1592598.3, fillH 3.7404117, spread 0.90263613, instant -20678.87, patient 281685.67",
+  "5 Honeyhog + 5 Groundhog -> 2 Wild Hog (R46): cost 833653.5, value 1185479.7, profit 351826.23, vol 113.5119, max/h 4.4429762, realProfit 351826.23, realMax/h 4.4429762, realProfit/h 1563155.6, fillH 1.6287803, spread 0.48273021, instant -184.7375, patient 553612.73",
+  "5 Soul of the Alpha + 5 Ghost -> 2 Folf (R28): cost 256130, value 438444.67, profit 182314.67, vol 170.03571, max/h 8.5017857, realProfit 182313.94, realMax/h 8.5017857, realProfit/h 1549994.1, fillH 3.7404117, spread 0.90263613, instant -25689.37, patient 287035.67",
+  "5 Miner Zombie + 5 Hideonsun -> 2 Hideoncave (U7): cost 213569, value 310178.49, profit 96609.49, vol 341.02381, max/h 15.555595, realProfit 96609.49, realMax/h 15.555595, realProfit/h 1502818.1, fillH 1.2729645, spread 0.50108099, instant -6932.255, patient 100560.49",
+  "5 Hideonsun + 5 Shyworm -> 2 Hideoncave (U7): cost 213799, value 310178.49, profit 96379.49, vol 341.02381, max/h 15.555595, realProfit 96379.029, realMax/h 15.555595, realProfit/h 1499233.2, fillH 1.2729645, spread 0.50108099, instant -7162.255, patient 105406.99",
+  "5 Howling Spirit + 5 Hideonsun -> 2 Hideoncave (U7): cost 214818.5, value 310178.49, profit 95359.99, vol 341.02381, max/h 15.555595, realProfit 95359.99, realMax/h 15.555595, realProfit/h 1483381.4, fillH 1.2729645, spread 0.50108099, instant -8181.755, patient 103068.99",
+  "5 Soul of the Alpha + 2 Shellwise -> 2 Folf (R28): cost 269566.4, value 438444.67, profit 168878.27, vol 170.03571, max/h 8.5017857, realProfit 168878.25, realMax/h 8.5017857, realProfit/h 1435766.7, fillH 3.7404117, spread 0.90263613, instant -39125.77, patient 262065.87",
+  "5 Soul of the Alpha + 5 Scatha -> 2 Folf (R28): cost 273426.5, value 438444.67, profit 165018.17, vol 170.03571, max/h 8.5017857, realProfit 165018.15, realMax/h 8.5017857, realProfit/h 1402948.9, fillH 3.7404117, spread 0.90263613, instant -42985.87, patient 272034.17",
+  "5 Hideonsun + 5 Ghost -> 2 Hideoncave (U7): cost 221215, value 310178.49, profit 88963.49, vol 341.02381, max/h 15.555595, realProfit 88962.651, realMax/h 15.555595, realProfit/h 1383867, fillH 1.2729645, spread 0.89296663, instant -14578.255, patient 109061.99",
+  "5 Hideonsun + 5 Treasure Hoarder -> 2 Hideoncave (U7): cost 221231, value 310178.49, profit 88947.49, vol 341.02381, max/h 15.555595, realProfit 88947.49, realMax/h 15.555595, realProfit/h 1383631.2, fillH 1.2729645, spread 0.74237066, instant -14594.255, patient 107107.49",
+]
+`;
+
+exports[`patient: buy order, sell offer > chains (top 25) 1`] = `
+[
+  "chains: 109 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 9499997, profit 1944148.3, x10 19441483, shoppingList 77345827, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
+  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1909554, profit 483407.58, x10 4834075.8, shoppingList 14022770, fusions 5, materials 2, vol 12.5, spread 0.58958417, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1700102.2, profit 404293.17, x10 4042931.7, shoppingList 12745578, fusions 5, materials 2, vol 45.52381, spread 0.2324427, override false",
+  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 2023551.3, profit 297975.16, x10 2979751.6, shoppingList 17002818, fusions 5, materials 2, vol 40.547619, spread 0.16681047, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 1018975.2, profit 158777.16, x10 1587771.6, shoppingList 8474608.5, fusions 35, materials 3, vol 55.75, spread 0.91931194, override false",
+  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 325000, profit 148480.63, x10 1484806.3, shoppingList 1782551.5, fusions 18, materials 3, vol 56.077381, spread 0.91931194, override false",
+  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 221997.3, profit 143517.83, x10 1435178.3, shoppingList 757045, fusions 5, materials 2, vol 170.03571, spread 0.90263613, override false",
+  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 234316.2, profit 130131.75, x10 1301317.5, shoppingList 1012555, fusions 5, materials 2, vol 42.761905, spread 0.89296663, override false",
+  "Hideonsack (E16) <- 5 Hideonfloor + 5 Ghost x2: steps 1, cost/shard 211277, price 344000, profit 128423, x10 1284230, shoppingList 2112770, fusions 5, materials 2, vol 73.464286, spread 0.94418031, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 422514.5, profit 128069.57, x10 1280695.7, shoppingList 2891635, fusions 5, materials 2, vol 70.821429, spread 0.91792778, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 188000, profit 76592.5, x10 765925, shoppingList 1090575, fusions 5, materials 2, vol 32.880952, spread 0.59839769, override false",
+  "Blue Crab (E23) <- 5 Mantis Shrimp + 5 Gimmiegold x2: steps 1, cost/shard 57982.75, price 132566.1, profit 72926.274, x10 729262.74, shoppingList 579827.5, fusions 5, materials 2, vol 82.97619, spread 0.91931194, override false",
+]
+`;
+
+exports[`patient: buy order, sell offer > farmFusions (top 10) 1`] = `
+[
+  "farmFusions: 189137 rows, 2713 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Ghost + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 22507, value 310178.49, gain 111294.11, vol 341.02381, fusions/h 17.05119, gain/h 1897697.2, spread 0.89296663",
+  "5 Howling Spirit + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 28500, value 310178.49, gain 105301.11, vol 341.02381, fusions/h 17.05119, gain/h 1795509.4, spread 0.50108099",
+  "5 Miner Zombie + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 31008.5, value 310178.49, gain 102792.61, vol 341.02381, fusions/h 17.05119, gain/h 1752736.5, spread 0.50108099",
+  "5 Ghost + 5 Soul of the Alpha (farmed) -> 2 Folf (R28): farm/h 480, sellValue 210855.94, buyCost 22507, value 438444.67, gain 205081.73, vol 170.03571, fusions/h 8.5017857, gain/h 1743560.9, spread 0.90263613",
+  "5 Sphinx + 5 Soul of the Alpha (farmed) -> 2 Folf (R28): farm/h 480, sellValue 210855.94, buyCost 27857, value 438444.67, gain 199731.73, vol 170.03571, fusions/h 8.5017857, gain/h 1698076.4, spread 0.90263613",
+  "2 Shellwise + 5 Soul of the Alpha (farmed) -> 2 Folf (R28): farm/h 480, sellValue 210855.94, buyCost 47476.8, value 438444.67, gain 180111.93, vol 170.03571, fusions/h 8.5017857, gain/h 1531273, spread 0.90263613",
+  "5 Chill + 5 Salmon (farmed) -> 2 Flash (C3): farm/h 1050, sellValue 16281.406, buyCost 15697, value 69118.088, gain 37139.681, vol 637.15476, fusions/h 31.857738, gain/h 1183186.2, spread 0.91425752",
+  "2 Shellwise + 5 Hideonsun (farmed) -> 2 Cuboa (U9): farm/h 168, sellValue 176377.38, buyCost 47476.8, value 309058.66, gain 85204.49, vol 277.14881, fusions/h 13.85744, gain/h 1180716.1, spread 0.57848421",
+  "5 Gemzie + 5 Soul of the Alpha (farmed) -> 2 Folf (R28): farm/h 480, sellValue 210855.94, buyCost 51887.5, value 438444.67, gain 175701.23, vol 170.03571, fusions/h 6.6553571, gain/h 1169354.4, spread 0.90263613",
+  "5 Salmon + 5 Chill (farmed) -> 2 Flash (C3): farm/h 696, sellValue 24697.375, buyCost 8613, value 69118.088, gain 35807.713, vol 637.15476, fusions/h 31.857738, gain/h 1140752.7, spread 0.91425752",
+]
+`;
+
+exports[`patient: buy order, sell offer > farming (top 10) 1`] = `
+[
+  "farming: 235 rows, 235 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+  "Packrat (U73): rate 60, price 1838500, vol 74.946429, realistic/h 13606665, realPrice 1838500, real/h 13606665, max/h 108931130, competitors 5, sellH 0.74045747",
+  "Bonzo (E51): rate 24, price 861130.6, vol 118.97024, realistic/h 10116830, realPrice 861130.6, real/h 10116830, max/h 20408795, competitors 5, sellH 0.10840546",
+  "Parakeet (R67): rate 60, price 149999.8, vol 703.38095, realistic/h 8887488.2, realPrice 149999.8, real/h 8887488.2, max/h 8887488.2, competitors 2, sellH 0.11942319",
+  "Hideonleaf (C10): rate 168, price 46534, vol 1927.9643, realistic/h 7719990.6, realPrice 46534, real/h 7719990.6, max/h 7719990.6, competitors 5, sellH 0.18931886",
+  "Hideonwall (R79): rate 52.5, price 177775.4, vol 399.35714, realistic/h 7010842.7, realPrice 177775.4, real/h 7010842.7, max/h 9216543.4, competitors 6, sellH 0.10500805",
+  "Thorn (E57): rate 17.14, price 574564.8, vol 116.19643, realistic/h 6592784.8, realPrice 574564.8, real/h 6592784.8, max/h 9724940.2, competitors 6, sellH 0.77127709",
+  "Torrid (R95): rate 60, price 619652.3, vol 99.095238, realistic/h 6063703.5, realPrice 619652.3, real/h 6063703.5, max/h 36714399, competitors 6, sellH 0.15045651",
+  "Bitbug (R25): rate 6, price 6249994.3, vol 9.6488095, realistic/h 5955119.2, realPrice 6249994.3, real/h 5955119.2, max/h 37031216, competitors 5, sellH 0.41091919",
+  "Shinyfish (L23): rate 112, price 104102.1, vol 552.92262, realistic/h 5684090.1, realPrice 104102.1, real/h 5684090.1, max/h 11513692, competitors 7, sellH 1.2972742",
+  "Miner Zombie (C36): rate 768, price 6991.8, vol 7673.5893, realistic/h 5298154.9, realPrice 6991.8, real/h 5298154.9, max/h 5302581.1, competitors 5, sellH 0.36688945",
+]
+`;
+
+exports[`patient: buy order, sell offer > fusions (top 25) 1`] = `
+[
+  "fusions: 131145 rows, 2617 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+  "5 Kraken + 5 Apex Dragon -> 2 Etherdrake (L39): cost 2549115.5, value 3357701.8, profit 808586.35, vol 45.52381, max/h 2.2761905, realProfit 808586.35, realMax/h 2.2761905, realProfit/h 1840496.5, fillH 0.28195681, spread 0.2324427, instant -261183.64, patient 808586.35",
+  "5 Chill + 5 Salmon -> 2 Flash (C3): cost 24310, value 69118.088, profit 44808.088, vol 637.15476, max/h 31.857738, realProfit 44808.088, realMax/h 31.857738, realProfit/h 1427484.3, fillH 1.6637634, spread 0.91425752, instant 13802.698, patient 44808.088",
+  "5 Kraken + 5 Kraken -> 2 Daemon (L18): cost 1801087, value 2077061.3, profit 275974.29, vol 124.6369, max/h 4.7660119, realProfit 275974.29, realMax/h 4.7660119, realProfit/h 1315296.7, fillH 1.6329997, spread 0.13500871, instant -201260.1, patient 275974.29",
+  "5 Hideonleaf + 5 Ghost -> 2 Hideoncave (U7): cost 213577, value 310178.49, profit 96601.49, vol 341.02381, max/h 13.479405, realProfit 96601.49, realMax/h 13.479405, realProfit/h 1302130.6, fillH 1.6756704, spread 0.89296663, instant -68638.255, patient 96601.49",
+  "5 Howling Spirit + 5 Hideonleaf -> 2 Hideoncave (U7): cost 219570, value 310178.49, profit 90608.49, vol 341.02381, max/h 13.479405, realProfit 90608.49, realMax/h 13.479405, realProfit/h 1221348.5, fillH 8.2346137, spread 0.50108099, instant -62241.755, patient 90608.49",
+  "5 Kraken + 5 Power Dragon -> 2 Jormung (L36): cost 3400563.5, value 3996513.8, profit 595950.32, vol 40.547619, max/h 2.027381, realProfit 595950.32, realMax/h 2.027381, realProfit/h 1208218.3, fillH 0.39594833, spread 0.16681047, instant -405209.79, patient 595950.32",
+  "5 Lapis Zombie + 5 Ghost -> 2 Lapis Skeleton (R15): cost 39232.5, value 100228.49, profit 60995.985, vol 393.9881, max/h 19.699405, realProfit 60995.985, realMax/h 19.699405, realProfit/h 1201584.6, fillH 2.1051367, spread 0.98529192, instant -19710.717, patient 60995.985",
+  "5 Hideonleaf + 5 Miner Zombie -> 2 Hideoncave (U7): cost 222078.5, value 310178.49, profit 88099.99, vol 341.02381, max/h 13.479405, realProfit 88099.99, realMax/h 13.479405, realProfit/h 1187535.4, fillH 1.2607882, spread 0.50108099, instant -60992.255, patient 88099.99",
+  "5 Gimmiegold + 2 Titanoboa -> 2 Nilbog (E63): cost 141029.4, value 335718.99, profit 194689.59, vol 118.63095, max/h 5.9315476, realProfit 194689.59, realMax/h 5.9315476, realProfit/h 1154810.6, fillH 2.3253889, spread 0.91931194, instant -49118.473, patient 194689.59",
+  "5 Lapis Zombie + 5 Sphinx -> 2 Lapis Skeleton (R15): cost 44582.5, value 100228.49, profit 55645.985, vol 393.9881, max/h 19.699405, realProfit 55645.985, realMax/h 19.699405, realProfit/h 1096192.8, fillH 2.8496462, spread 0.98529192, instant -14700.217, patient 55645.985",
+  "5 Hummingbird + 5 Ghost -> 2 Toucan (E28): cost 170044, value 454248.82, profit 284204.82, vol 75.934524, max/h 3.7967262, realProfit 284204.82, realMax/h 3.7967262, realProfit/h 1079047.9, fillH 1.6590648, spread 0.98422793, instant -35874.245, patient 284204.82",
+  "5 Lapis Zombie + 5 Salmon -> 2 Flash (C3): cost 25338.5, value 69118.088, profit 43779.588, vol 637.15476, max/h 24.199762, realProfit 43779.588, realMax/h 24.199762, realProfit/h 1059455.6, fillH 1.643599, spread 0.98529192, instant 5607.6975, patient 43779.588",
+  "5 Hummingbird + 5 Sphinx -> 2 Toucan (E28): cost 175394, value 454248.82, profit 278854.82, vol 75.934524, max/h 3.7967262, realProfit 278854.82, realMax/h 3.7967262, realProfit/h 1058735.4, fillH 2.8132791, spread 0.98422793, instant -30863.745, patient 278854.82",
+  "5 Salmon + 5 Bambuleaf -> 2 Bambloom (R4): cost 183635.5, value 398364.22, profit 214728.72, vol 213.36905, max/h 4.9020238, realProfit 214728.72, realMax/h 4.9020238, realProfit/h 1052605.3, fillH 1.5927855, spread 0.91425752, instant 4167.8825, patient 214728.72",
+  "5 Bluebird + 5 Ghost -> 2 Toucan (E28): cost 183317.5, value 454248.82, profit 270931.32, vol 75.934524, max/h 3.7967262, realProfit 270931.32, realMax/h 3.7967262, realProfit/h 1028652, fillH 1.9192922, spread 0.98422793, instant -13662.245, patient 270931.32",
+  "5 Hummingbird + 5 Scatha -> 2 Toucan (E28): cost 185045.5, value 454248.82, profit 269203.32, vol 75.934524, max/h 3.7967262, realProfit 269203.32, realMax/h 3.7967262, realProfit/h 1022091.3, fillH 1.1812016, spread 0.98422793, instant -53170.745, patient 269203.32",
+  "5 Bluebird + 5 Sphinx -> 2 Toucan (E28): cost 188667.5, value 454248.82, profit 265581.32, vol 75.934524, max/h 3.7967262, realProfit 265581.32, realMax/h 3.7967262, realProfit/h 1008339.5, fillH 2.8132791, spread 0.98422793, instant -8651.745, patient 265581.32",
+  "5 Lapis Zombie + 5 Glacite Walker -> 2 Lapis Skeleton (R15): cost 49230, value 100228.49, profit 50998.485, vol 393.9881, max/h 19.699405, realProfit 50998.485, realMax/h 19.699405, realProfit/h 1004639.8, fillH 24.530651, spread 0.98529192, instant -14882.717, patient 50998.485",
+  "5 Zombie Soldier + 5 Bambuleaf -> 2 Bambloom (R4): cost 197108.5, value 398364.22, profit 201255.72, vol 213.36905, max/h 4.9020238, realProfit 201255.72, realMax/h 4.9020238, realProfit/h 986560.31, fillH 7.9269274, spread 0.90242688, instant -21361.617, patient 201255.72",
+  "5 Chill + 5 Ghost -> 2 Flash (C3): cost 38204, value 69118.088, profit 30914.088, vol 637.15476, max/h 31.857738, realProfit 30914.088, realMax/h 31.857738, realProfit/h 984852.9, fillH 1.7071888, spread 0.89296663, instant -12314.802, patient 30914.088",
+  "5 Bambuleaf + 5 Ghost -> 2 Bambloom (R4): cost 197529.5, value 398364.22, profit 200834.72, vol 213.36905, max/h 4.9020238, realProfit 200834.72, realMax/h 4.9020238, realProfit/h 984496.55, fillH 1.6609603, spread 0.89296663, instant -21949.617, patient 200834.72",
+  "5 Hummingbird + 2 Shellwise -> 2 Toucan (E28): cost 195013.8, value 454248.82, profit 259235.02, vol 75.934524, max/h 3.7967262, realProfit 259235.02, realMax/h 3.7967262, realProfit/h 984244.37, fillH 1.1812016, spread 0.98422793, instant -49310.645, patient 259235.02",
+  "5 Bambuleaf + 5 Treasure Hoarder -> 2 Bambloom (R4): cost 199484, value 398364.22, profit 198880.22, vol 213.36905, max/h 4.9020238, realProfit 198880.22, realMax/h 4.9020238, realProfit/h 974915.55, fillH 1.2848978, spread 0.79038695, instant -21965.617, patient 198880.22",
+  "5 Bambuleaf + 5 Zealot Bruiser -> 2 Bambloom (R4): cost 200032.5, value 398364.22, profit 198331.72, vol 213.36905, max/h 4.9020238, realProfit 198331.72, realMax/h 4.9020238, realProfit/h 972226.79, fillH 0.89424427, spread 0.79038695, instant -21360.617, patient 198331.72",
+  "5 Bluebird + 5 Scatha -> 2 Toucan (E28): cost 198319, value 454248.82, profit 255929.82, vol 75.934524, max/h 3.7967262, realProfit 255929.82, realMax/h 3.7967262, realProfit/h 971695.43, fillH 1.9192922, spread 0.98422793, instant -30958.745, patient 255929.82",
+]
+`;
+
+exports[`patient: buy order, sell offer > inventory (top 25) 1`] = `
+[
+  "inventory: 7 rows, 7 shown, sorted by realValue desc (tax 1.25 %, share 0.1)",
+  "Bambuleaf (U25): owned 64, price 62671.6, value 3960845.1, realPrice 62671.6, realValue 3960845.1, vol 289.30952, sellH 0.29034647",
+  "Salmon (U20): owned 640, price 3297.5, value 2084020, realPrice 3297.5, realValue 2084020, vol 3089.2738, sellH 0.26931896",
+  "Bambloom (R4): owned 10, price 201703.4, value 1991821.1, realPrice 201703.4, realValue 1991821.1, vol 213.36905, sellH 0.89516264",
+  "Abyssal Lanternfish (R23): owned 2, price 117498.8, value 232060.13, realPrice 117498.8, realValue 232060.13, vol 44.875, sellH 2.2061281",
+  "Kraken (L15): owned 1, price 203125.6, value 200586.53, realPrice 203125.6, realValue 200586.53, vol 702.80952, sellH 0.041262958",
+  "Wiki Tiki (R62): owned 3, price 33705.9, value 99853.729, realPrice 33705.9, realValue 99853.729, vol 319.2619, sellH 0.64523827",
+  "Rainbug (L49): owned 5, price null, value 0, realPrice null, realValue 0, vol 0, sellH Infinity",
+]
+`;
+
+exports[`price overrides (pages-audit B1) > buy instant, sell instant 1`] = `
+{
+  "buyOverrides": [
+    "Bambuleaf",
+  ],
+  "chain": [
+    "chains: 139 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+    "Bambloom (R4) <- 5 Bambuleaf + 5 Bambuleaf x2: steps 1, cost/shard 5, price 1000000, profit 987495, x10 9874950, shoppingList 50, fusions 5, materials 1, vol 52.755952, spread 0.79038695, override true",
+  ],
+  "farming": [
+    "farming: 235 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+    "Bambuleaf (U25): rate 132, price 35004.5, vol 245.10119, realistic/h 847239.91, realPrice 35004.5, real/h 847239.91, max/h 4562836.6, competitors 5, sellH 0",
+  ],
+  "flip": [
+    "flips: 323 rows, 1 shown, sorted by profitPerHour desc (tax 1.25 %, share 0.1)",
+    "Bambloom (R4): buy 169120.7, sell 201703.4, profit 30061.408, vol 52.755952, flips/h 5.2755952, profit/h 158591.82, profit10% 26843.866, orders 5/5, fillH 1.8639154",
+  ],
+  "fusions": [
+    "fusions: 130362 rows, 1967 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+    "5 Bambuleaf + 5 Bambuleaf -> 2 Bambloom (R4): cost 10, value 1975000, profit 1974990, vol 52.755952, max/h 2.6377976, realProfit 1974990, realMax/h 2.6377976, realProfit/h 5209623.9, fillH 0, spread 0.79038695, instant 1974990, patient 48319.215",
+    "5 Salmon + 5 Bambuleaf -> 2 Bambloom (R4): cost 16492.5, value 1975000, profit 1958507.5, vol 52.755952, max/h 2.6377976, realProfit 1958507.5, realMax/h 2.6377976, realProfit/h 5166146.4, fillH 0, spread 0.91425752, instant 1958507.5, patient 214728.72",
+    "5 Bambuleaf + 5 Solar -> 2 Bambloom (R4): cost 17458, value 1975000, profit 1957542, vol 52.755952, max/h 2.6377976, realProfit 1957542, realMax/h 2.6377976, realProfit/h 5163599.6, fillH 0, spread 1.1412097, instant 1957542, patient 215190.72",
+    "5 Bambuleaf + 5 Magma Slug -> 2 Bambloom (R4): cost 22009.5, value 1975000, profit 1952990.5, vol 52.755952, max/h 2.6377976, realProfit 1952990, realMax/h 2.6377976, realProfit/h 5151592.5, fillH 0, spread 2.0593674, instant 1952990.5, patient 216149.22",
+    "5 Bambuleaf + 5 Shuddersquid -> 2 Bambloom (R4): cost 31264, value 1975000, profit 1943736, vol 52.755952, max/h 2.6377976, realProfit 1943736, realMax/h 2.6377976, realProfit/h 5127182.2, fillH 0, spread 2.0120447, instant 1943736, patient 212963.72",
+  ],
+  "sellOverrides": [
+    "Bambloom",
+  ],
+}
+`;
+
+exports[`price overrides (pages-audit B1) > buy order, sell offer 1`] = `
+{
+  "buyOverrides": [
+    "Bambloom",
+  ],
+  "chain": [
+    "chains: 109 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+    "Bambloom (R4) <- 5 Bambuleaf + 5 Magma Slug x2: steps 1, cost/shard 91107.5, price 201703.4, profit 108074.61, x10 1080746.1, shoppingList 911075, fusions 5, materials 2, vol 213.36905, spread 2.0593674, override false",
+  ],
+  "farming": [
+    "farming: 235 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+    "Bambuleaf (U25): rate 132, price 1, vol 289.30952, realistic/h 28.569315, realPrice 1, real/h 28.569315, max/h 130.35, competitors 5, sellH 0.16913011",
+  ],
+  "flip": [
+    "flips: 323 rows, 1 shown, sorted by profitPerHour desc (tax 1.25 %, share 0.1)",
+    "Bambloom (R4): buy 169120.7, sell 201703.4, profit 30061.408, vol 52.755952, flips/h 5.2755952, profit/h 158591.82, profit10% 26843.866, orders 5/5, fillH 1.8639154",
+  ],
+  "fusions": [
+    "fusions: 131145 rows, 1974 shown, sorted by realProfitPerHour desc (tax 1.25 %, share 0.1)",
+    "5 Bambuleaf + 2 Treefrog -> 2 Toad (R5): cost 196810.3, value 987499.41, profit 790689.11, vol 57.994048, max/h 2.8997024, realProfit 790689.11, realMax/h 2.8997024, realProfit/h 2292763.1, fillH 2.6002566, spread 7.6077432, instant 59099.82, patient 790689.11",
+    "2 Tadgang + 5 Bambuleaf -> 2 Toad (R5): cost 215026.9, value 987499.41, profit 772472.51, vol 57.994048, max/h 2.8997024, realProfit 772472.51, realMax/h 2.8997024, realProfit/h 2239940.4, fillH 2.6002566, spread 7.6077432, instant 60264.62, patient 772472.51",
+    "2 Mossybit + 5 Bambuleaf -> 2 Toad (R5): cost 213082.7, value 987499.41, profit 774416.71, vol 45.559524, max/h 2.2779762, realProfit 774416.71, realMax/h 2.2779762, realProfit/h 1764102.8, fillH 2.5788156, spread 7.6077432, instant 32803.82, patient 774416.71",
+    "2 Lotum + 5 Bambuleaf -> 2 Toad (R5): cost 198799.3, value 987499.41, profit 788700.11, vol 39.160714, max/h 1.9580357, realProfit 788700.11, realMax/h 1.9580357, realProfit/h 1544303, fillH 2.567782, spread 7.6077432, instant -85282.78, patient 788700.11",
+    "5 Bambuleaf + 2 Rana -> 2 Toad (R5): cost 223971.5, value 987499.41, profit 763527.91, vol 39.5, max/h 1.975, realProfit 763527.91, realMax/h 1.975, realProfit/h 1507967.6, fillH 2.568367, spread 7.6077432, instant 980.82, patient 763527.91",
+  ],
+  "sellOverrides": [
+    "Bambuleaf",
+  ],
+}
+`;
