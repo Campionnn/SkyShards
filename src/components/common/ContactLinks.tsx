@@ -1,23 +1,34 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Check, Copy, Mail } from "lucide-react";
 import { DiscordIcon } from "../ui/BrandIcons";
 import { copyText } from "../../utilities";
 
 const DISCORD_TAGS = ["campionn", "xkapy"];
 
+/** How long "Copied!" stays, and its fade + slide in and out (ms). */
+const SHOWN_MS = 1200;
+const FADE_MS = 200;
+
+// "Copied!" drops in from above and leaves downwards. Always mounted, so each phase change is a CSS
+// transition (opacity + translate); reduced motion keeps only the fade.
+const COPIED_PHASE = {
+  idle: "opacity-0 -translate-y-2.5",
+  in: "opacity-100 translate-y-0",
+  out: "opacity-0 translate-y-2.5",
+} as const;
+
 /** A Discord username that copies itself on click and briefly shows "Copied!". */
 const CopyableTag = ({ tag }: { tag: string }) => {
-  const [copied, setCopied] = useState(false);
-  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [phase, setPhase] = useState<keyof typeof COPIED_PHASE>("idle");
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  useEffect(() => () => clearTimeout(timeout.current), []);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const handleCopy = () => {
     void copyText(tag).catch((err) => console.error("Failed to copy:", err));
-    setCopied(true);
-    clearTimeout(timeout.current);
-    timeout.current = setTimeout(() => setCopied(false), 1200);
+    timers.current.forEach(clearTimeout);
+    setPhase("in");
+    timers.current = [setTimeout(() => setPhase("out"), SHOWN_MS), setTimeout(() => setPhase("idle"), SHOWN_MS + FADE_MS)];
   };
 
   return (
@@ -29,19 +40,16 @@ const CopyableTag = ({ tag }: { tag: string }) => {
         {tag}
         <Copy className="w-4 h-4 text-white" />
       </button>
-      <AnimatePresence>
-        {copied && (
-          <motion.span
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute left-1/2 -translate-x-1/2 top-full mt-1 text-green-500 text-xs flex items-center gap-1 pointer-events-none"
-          >
+      <span
+        role="status"
+        className={`absolute left-1/2 -translate-x-1/2 top-full mt-1 text-green-500 text-xs flex items-center gap-1 pointer-events-none transition-[opacity,translate] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:translate-y-0 ${COPIED_PHASE[phase]}`}
+      >
+        {phase !== "idle" && (
+          <>
             <Check className="w-3 h-3" /> Copied!
-          </motion.span>
+          </>
         )}
-      </AnimatePresence>
+      </span>
     </div>
   );
 };
