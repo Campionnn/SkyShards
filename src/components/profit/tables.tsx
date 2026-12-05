@@ -378,7 +378,7 @@ const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: O
   priceColumn(
     "costPerShard",
     "Cost/shard",
-    "Coins per shard made the cheapest way: buying raw shards instantly and fusing up",
+    "Coins per shard made the cheapest way: buying raw shards (Instant buy or Buy order, as set above) and fusing up",
     (row) => row.costPerShard,
     (row) => [...row.materials.keys()].some((id) => buyOverrides.has(id)),
   ),
@@ -421,7 +421,7 @@ export const chainTable: TableConfig<ChainRow> = {
   id: "chains",
   label: "Fusion chains",
   icon: GitFork,
-  description: `Multi-step fusions: buy the raw shards, fuse up the cheapest way (inputs may be fused themselves), sell the result. The same solver as the calculator, with instant-buy prices as costs. Open a row to see the tree and the shopping list for ${CHAIN_BATCH_SIZE} shards.`,
+  description: `Multi-step fusions: buy the raw shards, fuse up the cheapest way (inputs may be fused themselves), sell the result. The same solver as the calculator, with your "Buy inputs via" prices as costs. Open a row to see the tree and the shopping list for ${CHAIN_BATCH_SIZE} shards.`,
   rows: (loaded, settings) => chainsFor(loaded, settings).rows,
   columns: chainColumns,
   initialSort: "profit",

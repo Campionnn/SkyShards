@@ -19,7 +19,8 @@ export const ChainDetails = ({ row, chains, data, buyPrices }: { row: ChainRow; 
     <div className="grid gap-4 lg:grid-cols-[1fr_auto] whitespace-normal">
       <div className="min-w-0 space-y-2">
         <div className="text-xs text-slate-400">
-          Cheapest way to make {CHAIN_BATCH_SIZE} with your Crocodile level, buying every raw shard instantly. Click a step to expand it.
+          Cheapest way to make {CHAIN_BATCH_SIZE} with your Crocodile level, buying every raw shard as set in &quot;Buy inputs via&quot;. Click a step to expand
+          it.
         </div>
         {/* The tree's coin labels read rate as a price here: chains price every shard at its buy price. */}
         <RecipeTreeNode
