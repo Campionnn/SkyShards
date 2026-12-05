@@ -1251,7 +1251,7 @@ R33 0.00124281 <- U6+E33 x2
 R34 0.0106449 <- R22+E26 x2 reptile
 R35 0.0522741 <- U59+R32 x1 reptile
 R36 0.000141186 <- direct
-R37 0.0813008 <- direct
+R37 0.333333 <- direct
 R38 0.00263838 <- direct
 R39 0.000108986 <- direct
 R4 0.00448835 <- U25+U59 x2 reptile

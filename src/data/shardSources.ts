@@ -186,15 +186,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   // Seashine
   SHARD_SEA_SHINE: { rateMethod: "net" },
   SHARD_KADA_KNIGHT: { rateMethod: "black_hole", alsoFrom: ["charm", "kuudra"], captureLimited: true },
-  SHARD_HUMMINGBIRD: {
-    rateMethod: "critter",
-    alsoFrom: ["tree_gift_item"],
-    review: {
-      fix: "C5",
-      proposed: ["tree_gift_item"],
-      note: "Took over from Hivethief: the no-fortune entry was meant for it (was R64). Tree-Gift shard item, probably no Hunting Fortune.",
-    },
-  },
+  SHARD_HUMMINGBIRD: { rateMethod: "tree_gift_item" },
   SHARD_CARROT_KING: { rateMethod: "black_hole", alsoFrom: ["charm"] },
   // Wither Spectre
   SHARD_WITHER_SPECTER: { rateMethod: "black_hole", alsoFrom: ["charm", "kuudra"], captureLimited: true },
@@ -217,15 +209,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_GECKO: { rateMethod: "shop" },
   SHARD_WIKI_TIKI: { rateMethod: "charm", charmGuaranteed: true },
   SHARD_MINOTAUR: { rateMethod: "charm", alsoFrom: ["black_hole"] },
-  SHARD_HIVETHIEF: {
-    rateMethod: "tree_gift_item",
-    alsoFrom: ["lasso", "critter"],
-    review: {
-      fix: "C5",
-      proposed: ["lasso", "critter"],
-      note: "R64 was Hummingbird (SHARD_HUMMINGBIRD) when it went on the no-fortune list (9c1648a); Hivethief is a lasso critter.",
-    },
-  },
+  SHARD_HIVETHIEF: { rateMethod: "lasso", alsoFrom: ["critter"] },
   SHARD_SNOOZLE: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },
   SHARD_PARAKEET: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },
   SHARD_THUNDER: { rateMethod: "charm", charmGuaranteed: true },
