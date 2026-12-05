@@ -13,7 +13,6 @@ export const ChainDetails = ({ row, chains, data, buyPrices }: { row: ChainRow; 
   const tree = useMemo(() => chains.treeFor(row.outputId), [chains, row.outputId]);
   const { expandedStates, toggle } = useTreeExpansion(row.outputId);
   const materials = [...row.materials].sort(([, a], [, b]) => b - a);
-  const materialCost = materials.reduce((sum, [shardId, amount]) => sum + amount * (buyPrices[shardId] ?? 0), 0);
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_auto] whitespace-normal">
@@ -52,7 +51,7 @@ export const ChainDetails = ({ row, chains, data, buyPrices }: { row: ChainRow; 
           <span className="text-slate-400">
             {row.fusionsPerBatch} fusion{row.fusionsPerBatch === 1 ? "" : "s"}, total
           </span>
-          <span className="font-medium text-white">{formatLargeNumber(materialCost)}</span>
+          <span className="font-medium text-white">{formatLargeNumber(row.batchCost)}</span>
         </div>
       </div>
     </div>

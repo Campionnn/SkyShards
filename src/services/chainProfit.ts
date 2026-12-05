@@ -1,6 +1,6 @@
 import { DEFAULT_CALCULATION_PARAMS } from "../constants";
 import type { CalculationParams, Data, Recipe } from "../types/types";
-import { getEffectiveOutputQuantity } from "./fusionMath";
+import { getEffectiveOutputQuantity, snapToInteger } from "./fusionMath";
 import { computeMinCosts, findCycleNodesIfNeeded } from "./minCostSolver";
 import { afterTax, buyOrderHours, buyVolume, sellOfferHours, sellVolume, worstSpread, type MarketData, type MarketSettings } from "./profitCalculator";
 import { assignQuantities, buildRecipeTree, collectTreeStats } from "./recipeTree";
@@ -36,10 +36,18 @@ export interface ChainRow {
   margin: number;
   /** Fusion steps in the cheapest path: 1 = the inputs are bought, more = some inputs are fused first. */
   depth: number;
-  /** Fusions needed for one batch (`batchSize` output shards), counting every step. */
+  /** Fusions needed for one batch (CHAIN_BATCH_SIZE output shards), counting every step. */
   fusionsPerBatch: number;
-  /** profit × batchSize. */
+  /**
+   * One batch with whole fusions: the shards its fusions make (CHAIN_BATCH_SIZE, or a little more
+   * when the last fusion over-produces, e.g. reptile recipes) sold after tax, minus `batchCost`.
+   * Shards left over from intermediate fusions are not counted.
+   */
   batchProfit: number;
+  /** Coins to buy `materials`: the batch's shopping list. */
+  batchCost: number;
+  /** Shards of the result one batch makes (expected value for reptile recipes). */
+  batchShards: number;
   /** Raw shards bought for one batch. */
   materials: Map<string, number>;
   /**
@@ -197,17 +205,25 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
     const materials = stats.totalQuantities;
     const profit = price * keep - costPerShard;
     const { volume, shardsPerHour, fillHours } = chainLiquidity(outputId, materials, market, settings);
+    const outputQuantity = getEffectiveOutputQuantity(recipe, crocodileMultiplier);
+    // Whole fusions: the last one can make more than the batch needs (2 at a time, or 2.4 with a
+    // Crocodile). A loop at the top is run for the batch itself.
+    const batchShards = tree.method === "recipe" ? snapToInteger(tree.craftsNeeded * outputQuantity) : CHAIN_BATCH_SIZE;
+    let batchCost = 0;
+    for (const [shardId, amount] of materials) batchCost += amount * (market.buyPrices[shardId] ?? 0);
     rows.push({
       outputId,
       recipe,
-      outputQuantity: getEffectiveOutputQuantity(recipe, crocodileMultiplier),
+      outputQuantity,
       costPerShard,
       price,
       profit,
       margin: costPerShard > 0 ? profit / costPerShard : 0,
       depth: treeDepth(tree),
       fusionsPerBatch: stats.craftsNeeded,
-      batchProfit: profit * CHAIN_BATCH_SIZE,
+      batchProfit: batchShards * price * keep - batchCost,
+      batchCost,
+      batchShards,
       materials,
       volume,
       shardsPerHour,

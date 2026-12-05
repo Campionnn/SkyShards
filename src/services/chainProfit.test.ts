@@ -92,6 +92,38 @@ describe("getChainRows", () => {
     expect(row("T").fillHours).toBe(Infinity);
   });
 
+  it("prices a batch with whole fusions, like its shopping list (pages-audit A5)", () => {
+    // E = F + C makes 2, F = A + B makes 2. Per shard: F 15, E (15 + 30) / 2 = 22.5. A batch of
+    // 10 E takes 5 E fusions, so 5 F, so 3 F fusions (one F left over): 3 A, 3 B and 5 C.
+    const two = (input1: string, input2: string) => ({ inputs: [input1, input2] as [string, string], outputQuantity: 2, isReptile: false });
+    const batchData: Data = {
+      shards: Object.fromEntries(["A", "B", "C", "E", "F"].map((id) => [id, shard(id)])),
+      recipes: { E: [two("F", "C")], F: [two("A", "B")] },
+    };
+    const prices = { A: 10, B: 20, C: 30, E: 1000, F: 1000 };
+    const batchMarket: MarketData = { ...market, buyPrices: prices, sellPrices: { ...prices, E: 40 }, sellOverrides: new Set() };
+    const e = getChainRows(batchData, batchMarket, SETTINGS, 0).rows.find((r) => r.outputId === "E")!;
+    expect(e.costPerShard).toBeCloseTo(22.5);
+    expect(Object.fromEntries(e.materials)).toEqual({ A: 3, B: 3, C: 5 });
+    expect(e.batchCost).toBeCloseTo(3 * 10 + 3 * 20 + 5 * 30);
+    expect(e.batchShards).toBe(10);
+    // 10 × 40 − 240, not 10 × (40 − 22.5).
+    expect(e.batchProfit).toBeCloseTo(400 - 240);
+  });
+
+  it("sells every shard a batch's last fusion makes", () => {
+    // Reptile, 1 × 1.2 with Crocodile 10: 9 fusions for 10 shards make 10.8.
+    const reptileData: Data = {
+      shards: Object.fromEntries(["A", "B", "R"].map((id) => [id, shard(id)])),
+      recipes: { R: [{ inputs: ["A", "B"], outputQuantity: 1, isReptile: true }] },
+    };
+    const prices = { A: 10, B: 20, R: 1000 };
+    const r = getChainRows(reptileData, { ...market, buyPrices: prices, sellPrices: { ...prices, R: 50 }, sellOverrides: new Set() }, SETTINGS, 10).rows[0];
+    expect(r.batchShards).toBeCloseTo(10.8);
+    expect(r.batchCost).toBeCloseTo(9 * 30);
+    expect(r.batchProfit).toBeCloseTo(10.8 * 50 - 9 * 30);
+  });
+
   it("applies tax to the sale", () => {
     const taxed = getChainRows(data, market, { ...SETTINGS, taxPercent: 10 }, 0).rows.find((r) => r.outputId === "T")!;
     expect(taxed.profit).toBeCloseTo(120 * 0.9 - 60);

@@ -28,10 +28,10 @@ import type { FarmFusionRow, FarmingRow, FlipRow, FusionRow, InventoryRow, Marke
  * The snapshots are the first page (PAGE_SIZE rows) a player sees with the default filters.
  *
  * These pin TODAY's numbers, including behaviour the review in
- * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (A5 batch vs
- * shopping list, B1 override semantics, B3 fill time, B5 Kraken key cost). P6 fixes are expected
- * to change those snapshots: review the diff, then update it in the same commit as the fix.
- * Fixed so far: A1 (chains blind spot).
+ * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (B1 override
+ * semantics, B3 fill time, B5 Kraken key cost). P6 fixes are expected to change those snapshots:
+ * review the diff, then update it in the same commit as the fix. Fixed so far: A1 (chains blind
+ * spot), A3 (chain liquidity), A4 (chain loops), A5 (one batch model).
  * Like the engine goldens they also move with public/fusion-data.json (update-fusions.yml
  * refreshes every __snapshots__ folder under src/ on a data sync).
  */
@@ -181,16 +181,18 @@ const fusionLine = (data: Data, r: FusionRow) =>
   `spread ${n(r.maxSpread)}, instant ${n(r.instantProfit)}, patient ${n(r.patientProfit)}`;
 
 /**
- * `shoppingList` is what ChainDetails.tsx:16 totals for the batch; `x10` is profit × 10 from the
- * continuous cost. They disagree for 2-output and reptile recipes (pages-audit A5).
+ * `shoppingList` is the batch's materials at the buy prices (what the shopping list in a row's
+ * details totals); `x10` sells what the batch's whole fusions make (`made` when that isn't 10)
+ * and pays the shopping list (pages-audit A5).
  */
 const chainLine = (loaded: Loaded) => (r: ChainRow) => {
   const { data } = loaded;
   const [a, b] = r.recipe.inputs;
   const shoppingList = [...r.materials].reduce((sum, [id, amount]) => sum + amount * (loaded.buyPrices[id] ?? 0), 0);
+  const made = r.batchShards === 10 ? "" : ` (made ${n(r.batchShards)})`;
   return (
     `${subject(data, r.outputId)} <- ${data.shards[a]?.fuse_amount} ${name(data, a)} + ${data.shards[b]?.fuse_amount} ${name(data, b)} x${n(r.outputQuantity)}: ` +
-    `steps ${r.depth}, cost/shard ${n(r.costPerShard)}, price ${n(r.price)}, profit ${n(r.profit)}, x10 ${n(r.batchProfit)}, shoppingList ${n(shoppingList)}, ` +
+    `steps ${r.depth}, cost/shard ${n(r.costPerShard)}, price ${n(r.price)}, profit ${n(r.profit)}, x10 ${n(r.batchProfit)}${made}, shoppingList ${n(shoppingList)}, ` +
     `fusions ${r.fusionsPerBatch}, materials ${r.materials.size}, vol ${n(r.volume)}, max/h ${n(r.shardsPerHour)}, profit/h ${n(r.profitPerHour)}, ` +
     `fillH ${n(r.fillHours)}, spread ${n(r.maxSpread)}, override ${r.usesOverride}`
   );

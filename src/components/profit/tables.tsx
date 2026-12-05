@@ -411,7 +411,13 @@ const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: O
     sortValue: (row) => row.margin,
     render: (row) => <span className={coinClass(row.margin)}>{(row.margin * 100).toFixed(1)}%</span>,
   },
-  numberColumn("batchProfit", `Profit ×${CHAIN_BATCH_SIZE}`, `Profit for a batch of ${CHAIN_BATCH_SIZE} shards`, (row) => row.batchProfit, show.best),
+  numberColumn(
+    "batchProfit",
+    `Profit ×${CHAIN_BATCH_SIZE}`,
+    `Profit from buying the shopping list for ${CHAIN_BATCH_SIZE} and selling the batch, after tax (whole fusions; leftover intermediate shards not counted)`,
+    (row) => row.batchProfit,
+    show.best,
+  ),
   numberColumn("fusionsPerBatch", "Fusions", `Fusions for a batch of ${CHAIN_BATCH_SIZE}, counting every step`, (row) => row.fusionsPerBatch, show.count),
   numberColumn("volume", "Volume/h", "Hourly Bazaar volume of the least traded shard in this chain (result and materials)", (row) => row.volume, show.volume),
   numberColumn(
