@@ -1,18 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`buildData base rates > documents hand-list entries that are not shards in fusion-data.json 1`] = `
-{
-  "BLACK_HOLE_SHARD": [
-    "E29",
-  ],
-  "NO_FORTUNE_SHARDS": [
-    "L48",
-    "L51",
-  ],
-  "WOODEN_BAIT_SHARDS": [],
-}
-`;
-
 exports[`which shards each modifier touches > Exclude Chameleon 1`] = `
 {
   "→ 0": "1: L4",

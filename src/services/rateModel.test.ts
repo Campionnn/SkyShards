@@ -1,0 +1,215 @@
+import { describe, expect, it } from "vitest";
+import {
+  KARMA,
+  MAX_HUNTING_FORTUNE,
+  MAX_KARMA_FORTUNE,
+  MODIFIERS,
+  effectiveRate,
+  getsHuntingFortune,
+  huntingFortune,
+  shardSource,
+  type RateResult,
+  type RateShard,
+} from "./rateModel";
+import { loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
+import type { CalculationParams } from "../types/types";
+
+/**
+ * The rate model (revamp PLAN P3.3, audit §D.6), with the Hunting Fortune wiki page's
+ * maxima as test vectors. Vectors that need a correction the model doesn't have yet are
+ * `it.todo` with their correction class (research/revamp-audit/import-and-fortune.md §C.4).
+ */
+
+const fusionJson = loadFusionJson();
+const defaultRates = loadDefaultRates();
+const SHARD_IDS = Object.keys(fusionJson.shards);
+
+const shardOf = (internalId: string): RateShard => {
+  const id = SHARD_IDS.find((shardId) => fusionJson.shards[shardId].internal_id === internalId);
+  if (!id) throw new Error(`no shard ${internalId}`);
+  return { id, internal_id: internalId, rarity: fusionJson.shards[id].rarity };
+};
+const rateOf = (internalId: string, overrides: Partial<CalculationParams> = {}): RateResult => {
+  const shard = shardOf(internalId);
+  return effectiveRate(shard, defaultRates[shard.id], makeParams(overrides));
+};
+const baseOf = (internalId: string) => defaultRates[shardOf(internalId).id];
+
+/** Every universal source, every attribute at 10, both Echoes. */
+const MAXED: Partial<CalculationParams> = {
+  hunterFortune: MAX_HUNTING_FORTUNE,
+  newtLevel: 10,
+  salamanderLevel: 10,
+  lizardKingLevel: 10,
+  leviathanLevel: 10,
+  pythonLevel: 10,
+  kingCobraLevel: 10,
+  seaSerpentLevel: 10,
+  tiamatLevel: 10,
+  crocodileLevel: 10,
+};
+
+/** Hunted, not black hole: a Legendary charm shard (no karma), a Common lasso shard. */
+const NESSIE = "SHARD_NESSIE";
+const PHANPYRE = "SHARD_PHANPYRE";
+/** Common black-hole shards, with and without Python (captureLimited). */
+const LAPIS_ZOMBIE = "SHARD_LAPIS_ZOMBIE";
+const BOGGED = "SHARD_SEA_ARCHER";
+
+/**
+ * The breakdown on its own, folded the way the model documents it:
+ * rate = override ?? base × Π(rate) × (1 + Σ(fortuneAdd) × Π(fortuneMult) / 100).
+ */
+const recompose = ({ breakdown }: RateResult): { rate: number; fortune: number } => {
+  let rate = 0;
+  let fortune = 0;
+  let fortuneApplies = false;
+  let override: number | null = null;
+  for (const step of breakdown) {
+    if (step.stage === "base") rate = step.value;
+    else if (step.stage === "rate") rate *= step.value;
+    else if (step.stage === "fortuneAdd") {
+      fortune += step.value;
+      fortuneApplies = true;
+    } else if (step.stage === "fortuneMult") fortune *= step.value;
+    else override = step.value;
+  }
+  if (fortuneApplies) rate = rate * (1 + fortune / 100);
+  return { rate: override ?? rate, fortune };
+};
+
+describe("the wiki's Hunting Fortune maxima (vectors that hold for today's model)", () => {
+  it("181 universal Hunting Fortune: a Legendary hunted shard (no karma) × 2.81", () => {
+    expect(MAX_HUNTING_FORTUNE).toBe(181);
+    const result = rateOf(NESSIE, MAXED);
+    expect(result.fortune).toBe(181);
+    expect(result.rate).toBeCloseTo(baseOf(NESSIE) * 2.81, 9);
+  });
+
+  it("karma at 10 is +20 / +20 / +10 / +10 / 0 by rarity, and Echo doesn't scale it", () => {
+    expect(MAX_KARMA_FORTUNE).toEqual({ common: 20, uncommon: 20, rare: 10, epic: 10, legendary: 0 });
+    expect(rateOf(PHANPYRE, { newtLevel: 10 }).fortune).toBe(20);
+    expect(rateOf(PHANPYRE, { newtLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 }).fortune).toBe(20);
+  });
+
+  it("King Cobra X with both Echoes is +13%, of the whole sum, karma included: (181 + 20) × 1.13", () => {
+    const result = rateOf(BOGGED, MAXED);
+    expect(result.fortune).toBeCloseTo((181 + 20) * 1.13, 9);
+    expect(result.rate).toBeCloseTo(baseOf(BOGGED) * (1 + ((181 + 20) * 1.13) / 100), 9);
+    // King Cobra alone (no Echo): +10%.
+    expect(rateOf(BOGGED, { hunterFortune: 100, kingCobraLevel: 10 }).fortune).toBeCloseTo(110, 9);
+  });
+
+  it("Python X with both Echoes: ×1.65 on capture-limited black-hole shards only (≈)", () => {
+    const python = { pythonLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 };
+    expect(rateOf(LAPIS_ZOMBIE, python).rate).toBeCloseTo(baseOf(LAPIS_ZOMBIE) * 1.65, 9);
+    expect(rateOf(BOGGED, python).rate).toBe(baseOf(BOGGED));
+    expect(rateOf(PHANPYRE, python).rate).toBe(baseOf(PHANPYRE));
+    expect(rateOf(LAPIS_ZOMBIE, python).breakdown.find((step) => step.id === "python")?.label).toContain("≈");
+  });
+
+  it("a shop shard is unaffected by any profile", () => {
+    expect(shardSource("SHARD_CROW")?.rateMethod).toBe("shop");
+    const everything = { ...MAXED, frogBonus: true, noWoodenBait: true, excludeChameleon: true, kuudraTier: "t5" as const };
+    expect(rateOf("SHARD_CROW", everything).rate).toBe(baseOf("SHARD_CROW"));
+    expect(rateOf("SHARD_CROW", everything).fortune).toBe(0);
+  });
+
+  it("Kraken comes from Kuudra (T5: 1.5 shards per 125 s) and gets no fortune", () => {
+    const result = rateOf("SHARD_KRAKEN", { ...MAXED, kuudraTier: "t5", moneyPerHour: Infinity });
+    expect(result.base).toBeCloseTo(43.2, 9);
+    expect(result.rate).toBeCloseTo(43.2, 9);
+    expect(result.breakdown.map((step) => step.id)).toEqual(["baseRate", "kraken"]);
+  });
+
+  it("No Wooden Bait keeps 5% (Shinyfish 10%) of the bait shards, before fortune", () => {
+    expect(rateOf("SHARD_SILENTDEPTH", { noWoodenBait: true, hunterFortune: 100 }).rate).toBeCloseTo(baseOf("SHARD_SILENTDEPTH") * 0.05 * 2, 9);
+    expect(rateOf("SHARD_SHINYFISH", { noWoodenBait: true, hunterFortune: 100 }).rate).toBeCloseTo(baseOf("SHARD_SHINYFISH") * 0.1 * 2, 9);
+  });
+
+  it("Exclude Chameleon makes it unfarmable, even with a custom rate", () => {
+    const chameleon = shardOf("SHARD_CHAMELEON");
+    expect(rateOf("SHARD_CHAMELEON", { excludeChameleon: true }).rate).toBe(0);
+    expect(rateOf("SHARD_CHAMELEON", { excludeChameleon: true, customRates: { [chameleon.id]: 50 } }).rate).toBe(0);
+  });
+
+  it("a custom rate replaces the base and still gets every modifier; a fusion-only shard's custom rate counts as hunted", () => {
+    const phanpyre = shardOf(PHANPYRE);
+    const result = rateOf(PHANPYRE, { hunterFortune: 100, customRates: { [phanpyre.id]: 500 } });
+    expect(result.breakdown[0]).toMatchObject({ id: "customRate", value: 500 });
+    expect(result.rate).toBe(1000);
+    // Grove (C1) is fusion only: no table entry.
+    expect(shardSource("SHARD_GROVE")).toBeUndefined();
+    expect(getsHuntingFortune(null)).toBe(true);
+    expect(rateOf("SHARD_GROVE", { hunterFortune: 100, customRates: { C1: 3 } })).toMatchObject({ rate: 6, method: null });
+  });
+});
+
+describe("the breakdown", () => {
+  const PROFILES: Partial<CalculationParams>[] = [
+    {},
+    MAXED,
+    { ...MAXED, frogBonus: true, kingCobraLevel: 100, hunterFortune: 300 },
+    { ...MAXED, noWoodenBait: true, excludeChameleon: true, kuudraTier: "t5", moneyPerHour: 50_000_000 },
+    { hunterFortune: 37.5, salamanderLevel: 3, pythonLevel: 7, seaSerpentLevel: 4, customRates: { C1: 12, R49: 7, L4: 2, C4: 0, R24: 5 } },
+  ];
+
+  it("recomposes every shard's rate and fortune exactly", () => {
+    const wrong: string[] = [];
+    for (const profile of PROFILES) {
+      const params = makeParams(profile);
+      for (const id of SHARD_IDS) {
+        const shard = fusionJson.shards[id];
+        const result = effectiveRate({ id, internal_id: shard.internal_id, rarity: shard.rarity }, defaultRates[id], params);
+        const again = recompose(result);
+        if (!Object.is(again.rate, result.rate) || !Object.is(again.fortune, result.fortune)) wrong.push(`${id}: ${result.rate} vs ${again.rate}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("lists only steps that change something, each with a label", () => {
+    const params = makeParams(MAXED);
+    for (const id of SHARD_IDS) {
+      const shard = fusionJson.shards[id];
+      const { breakdown } = effectiveRate({ id, internal_id: shard.internal_id, rarity: shard.rarity }, defaultRates[id], params);
+      for (const step of breakdown) {
+        expect(step.label, `${id} ${step.id}`).not.toBe("");
+        if (step.stage === "rate" || step.stage === "fortuneMult") expect(step.value, `${id} ${step.id}`).not.toBe(1);
+        if (step.stage === "fortuneAdd") expect(step.value, `${id} ${step.id}`).not.toBe(0);
+      }
+    }
+  });
+
+  it("huntingFortune() is the fortune effectiveRate applies, whatever the rate", () => {
+    const params = makeParams(MAXED);
+    for (const id of SHARD_IDS) {
+      const shard = { id, internal_id: fusionJson.shards[id].internal_id, rarity: fusionJson.shards[id].rarity };
+      const result = effectiveRate(shard, defaultRates[id], params);
+      if (result.rate > 0 && result.base > 0) expect(huntingFortune(shard, params), id).toBe(result.fortune);
+    }
+    // Silentdepth with no rate at all still has its bait fortune (Materials Needed's Forest Essence estimate).
+    expect(huntingFortune(shardOf("SHARD_SILENTDEPTH"), makeParams({ ...MAXED, customRates: { R29: 0 } }))).toBe(181 + 10);
+  });
+
+  it("names every rule once; legendaries have no karma", () => {
+    const ids = MODIFIERS.map((modifier) => modifier.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(KARMA.legendary).toBeNull();
+  });
+});
+
+describe("corrections the model doesn't make yet (owner decision D6, one commit per class)", () => {
+  it.todo("C10: 244.08 = (181 + 10 bestiary + 5 Large Pocket Black Hole + 20 karma) × 1.13 on a Common Combat black-hole shard");
+  it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
+  it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
+  it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
+  it.todo("C1: no shop, collection, dungeon, slayer, boss, crafted or Crop Analyzer shard gets Hunting Fortune (Crocodile, Scarf, Thorn, Inferno Demonlord…)");
+  it.todo("C3: black-hole shards get King Cobra (the Tikis; Inkling, whose C8 entry drifted to Dumpster Diver)");
+  it.todo("C4: Dumpster Diver, Titanoboa and Thyst get no King Cobra, Thyst no Python");
+  it.todo("C5: Hivethief gets Hunting Fortune; Hummingbird (a Tree-Gift item) doesn't");
+  it.todo("C7: Queen Bee (Honeyhives, since 2026-08-24) gets no Hunting Fortune");
+  it.todo("C8: No Wooden Bait leaves Dreadwing alone and cuts Piranha and Stingray (if their rate is the fishing one)");
+  it.todo("C9: Python shortens only the capture animation: rate × 1 / (1 − animation share × 65%), not × 1.65");
+  it.todo("C11: the Frog pet no longer multiplies any rate");
+});

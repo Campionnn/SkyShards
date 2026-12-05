@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildData } from "./shardData";
-import { BLACK_HOLE_SHARD, NO_FORTUNE_SHARDS, WOODEN_BAIT_SHARDS } from "../constants";
+import { getsHuntingFortune, shardSource } from "./rateModel";
 import { compareShardKeys } from "../utilities/shardKeys";
 import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams, roundSig } from "../test/fixtures";
 import type { CalculationParams } from "../types/types";
@@ -8,16 +8,22 @@ import type { CalculationParams } from "../types/types";
 /**
  * Each rate modifier in `buildData`, one at a time against the base (revamp plan P1.4).
  *
- * The snapshots list exactly which shards a modifier touches and by what factor. Several
- * of those lists are hand-maintained today (NO_FORTUNE_SHARDS, BLACK_HOLE_SHARD,
- * WOODEN_BAIT_SHARDS) and known to be partly wrong; the shard-source/fortune standard
- * will correct them in reviewed snapshot changes. The explicit assertions pin the
- * formulas, relative to rates.json so a rate update doesn't break them.
+ * The snapshots list exactly which shards a modifier touches and by what factor. Which
+ * shards get Hunting Fortune, King Cobra, Python and the wooden-bait cut comes from the
+ * shard-source table (data/shardSources.ts), seeded from the old hand lists
+ * (NO_FORTUNE_SHARDS, BLACK_HOLE_SHARD, WOODEN_BAIT_SHARDS), which are known to be partly
+ * wrong; the fortune corrections change them in reviewed snapshot changes. The explicit
+ * assertions pin the formulas, relative to rates.json so a rate update doesn't break them.
  */
 
 const fusionJson = loadFusionJson();
 const defaultRates = loadDefaultRates();
 const SHARD_IDS = Object.keys(fusionJson.shards).sort(compareShardKeys);
+
+/** The shard's entry in the shard-source table (undefined: fusion only). */
+const sourceOf = (shardId: string) => shardSource(fusionJson.shards[shardId].internal_id);
+const getsFortune = (shardId: string) => getsHuntingFortune(sourceOf(shardId)?.rateMethod ?? null);
+const isBlackHole = (shardId: string) => sourceOf(shardId)?.rateMethod === "black_hole";
 
 /** Effective rate of every shard for these params. */
 const ratesFor = (overrides: Partial<CalculationParams> = {}): Record<string, number> => {
@@ -61,17 +67,6 @@ describe("buildData base rates", () => {
     }
     // Ids in rates.json that aren't shards don't create shards.
     expect(Object.keys(BASE).sort(compareShardKeys)).toEqual(SHARD_IDS);
-  });
-
-  // Today: E29 in BLACK_HOLE_SHARD, L48 and L51 in NO_FORTUNE_SHARDS. Harmless (they match
-  // nothing), but a sign the lists drifted from the data; the shard-source table replaces them.
-  it("documents hand-list entries that are not shards in fusion-data.json", () => {
-    const unknown = (ids: readonly string[]) => ids.filter((shardId) => !fusionJson.shards[shardId]);
-    expect({
-      BLACK_HOLE_SHARD: unknown(Object.keys(BLACK_HOLE_SHARD)),
-      NO_FORTUNE_SHARDS: unknown(NO_FORTUNE_SHARDS),
-      WOODEN_BAIT_SHARDS: unknown(WOODEN_BAIT_SHARDS),
-    }).toMatchSnapshot();
   });
 });
 
@@ -127,8 +122,7 @@ describe("which shards each modifier touches", () => {
 });
 
 describe("fortune formulas", () => {
-  const farmable = (rarity: string) =>
-    SHARD_IDS.find((id) => fusionJson.shards[id].rarity === rarity && BASE[id] > 0 && !NO_FORTUNE_SHARDS.includes(id) && !(id in BLACK_HOLE_SHARD))!;
+  const farmable = (rarity: string) => SHARD_IDS.find((id) => fusionJson.shards[id].rarity === rarity && BASE[id] > 0 && getsFortune(id) && !isBlackHole(id))!;
   const common = farmable("common");
   const epic = farmable("epic");
   const legendary = farmable("legendary");
@@ -147,7 +141,14 @@ describe("fortune formulas", () => {
 
   it("black-hole shards: Python adds 5% rate per level, King Cobra 1% fortune per level, both scaled by Sea Serpent and Tiamat", () => {
     const farmableBlackHole = (python: boolean) =>
-      SHARD_IDS.find((id) => BLACK_HOLE_SHARD[id] === python && BASE[id] > 0 && !NO_FORTUNE_SHARDS.includes(id) && fusionJson.shards[id].rarity in RARITY_PET)!;
+      SHARD_IDS.find(
+        (id) =>
+          isBlackHole(id) &&
+          (sourceOf(id)?.captureLimited === true) === python &&
+          BASE[id] > 0 &&
+          getsFortune(id) &&
+          fusionJson.shards[id].rarity in RARITY_PET,
+      )!;
     const withPython = farmableBlackHole(true);
     const withoutPython = farmableBlackHole(false);
 
@@ -165,7 +166,7 @@ describe("fortune formulas", () => {
   });
 
   it("custom rates replace rates.json and still get fortune; 0 makes a shard unfarmable", () => {
-    const crafted = SHARD_IDS.find((id) => BASE[id] === 0 && !NO_FORTUNE_SHARDS.includes(id) && !(id in BLACK_HOLE_SHARD))!;
+    const crafted = SHARD_IDS.find((id) => BASE[id] === 0 && getsFortune(id) && !isBlackHole(id))!;
     const customRates = { [common]: 500, [epic]: 0, [crafted]: 3, NOT_A_SHARD: 9 };
 
     // Only the listed shards change; an id that isn't a shard is ignored.
@@ -179,9 +180,11 @@ describe("fortune formulas", () => {
 describe("wooden bait", () => {
   it("keeps 10% of Shinyfish and 5% of the other wooden-bait shards, before fortune", () => {
     const rates = ratesFor({ noWoodenBait: true, hunterFortune: 100 });
-    for (const shardId of WOODEN_BAIT_SHARDS.filter((id) => BASE[id] > 0)) {
+    const baitShards = SHARD_IDS.filter((id) => sourceOf(id)?.bait && BASE[id] > 0);
+    expect(baitShards.length).toBeGreaterThan(0);
+    for (const shardId of baitShards) {
       const kept = shardId === "L23" ? 0.1 : 0.05;
-      const fortune = NO_FORTUNE_SHARDS.includes(shardId) ? 1 : 2;
+      const fortune = getsFortune(shardId) ? 2 : 1;
       expect(rates[shardId], shardId).toBeCloseTo(BASE[shardId] * kept * fortune, 9);
     }
   });
