@@ -4,19 +4,16 @@ import type {
   AlternativeSelectionContext,
   CalculationParams,
   CalculationResult,
-  Data,
   InventoryCalculationResult,
-  RecipeChoice,
   RecipeOverride,
   Shard,
   Shards,
 } from "../types/types";
 
 /**
- * Messages between the main thread and the engine worker: `engineClient` ⇄
- * `engine.worker` (and, until it is removed, `workerCalculationService` ⇄
- * `calculationWorker`). Everything here is structured-cloned: Maps survive, class
- * instances and functions don't.
+ * Messages between the main thread (`services/engineClient`) and the persistent
+ * engine worker (`workers/engine.worker`). Everything here is structured-cloned:
+ * Maps survive, class instances and functions don't.
  */
 
 export type ProgressPhase = "parsing" | "computing" | "building" | "assigning" | "finalizing";
@@ -28,8 +25,6 @@ export type WorkerProgress = {
 };
 
 export type CalculationTarget = { shard: string; quantity: number };
-
-/* ── Persistent engine worker (engine.worker.ts) ─────────────────────────────────── */
 
 /**
  * Independent lanes of work. A new request supersedes the previous one on its channel
@@ -107,35 +102,3 @@ export type EngineResponse =
   | { type: "result"; id: number; result: EngineResult; stats: EngineStats }
   | { type: "error"; id: number; message: string }
   | { type: "cancelled"; id: number };
-
-/* ── Legacy per-run worker (calculationWorker.ts), removed once nothing uses it ──── */
-
-/** Main thread -> worker. */
-export type WorkerRequest =
-  | {
-      /** Calculate one shard from scratch. */
-      type: "start";
-      targetShard: string;
-      requiredQuantity: number;
-      params: CalculationParams;
-      recipeOverrides: RecipeOverride[];
-    }
-  | {
-      /** Calculate a chunk of shards against Data and choices already solved on the main thread. */
-      type: "batch-start-with-data";
-      targets: CalculationTarget[];
-      params: CalculationParams;
-      recipeOverrides: RecipeOverride[];
-      parsedData: Data;
-      /** Plain object rather than a Map, as solved on the main thread. */
-      choices: Record<string, RecipeChoice>;
-      cycleNodes: string[][];
-    };
-
-/** Worker -> main thread. */
-export type WorkerResponse =
-  | ({ type: "progress" } & WorkerProgress)
-  | { type: "result"; result: CalculationResult }
-  /** `materialBreakdown`: material shard -> target shard -> quantity, for this chunk. */
-  | { type: "batch-result"; results: CalculationResult[]; materialBreakdown?: Map<string, Map<string, number>> }
-  | { type: "error"; message: string };

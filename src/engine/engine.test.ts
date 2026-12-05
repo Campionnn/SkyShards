@@ -8,6 +8,7 @@ import { calculatePath } from "../services/recipeTree";
 import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
 import type { CalculationParams, RecipeOverride } from "../types/types";
 import type { EngineJob, EngineResult } from "../workers/workerProtocol";
+import { alternativesForNode } from "./alternatives";
 import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
 import { Engine, MAX_CONTEXTS } from "./engine";
 
@@ -189,17 +190,21 @@ describe("parity with today's services", () => {
     expect(exact(result.results[0].materialBreakdown)).toBe(exact(breakdown));
   });
 
-  it("alternatives for the override modal", async () => {
+  it("alternatives are priced on the cached solve, overrides included (what the modal used to solve on the main thread)", async () => {
     const engine = new Engine(engineData);
-    for (const params of Object.values(PROFILES)) {
+    const settings: [CalculationParams, RecipeOverride[]][] = [...Object.values(PROFILES).map((params): [CalculationParams, RecipeOverride[]] => [params, []])];
+    settings.push([CYCLE_PARAMS, cycleOverrides]);
+    for (const [params, overrides] of settings) {
+      const data = await svc.parseData(params);
+      const { minCosts } = computeMinCosts(data, params, overrides);
       for (const [shardId, context] of [
         ["R13", { currentRecipe: null }],
         ["L6", {}],
         ["C11", { isDirectInput: true }],
+        ["C4", { currentRecipe: cycleOverrides[1].recipe }],
       ] as const) {
-        const expected = await svc.getAlternativesForTreeNode(shardId, params, context, []);
-        const { result } = await run(engine, { kind: "alternatives", params, overrides: [], shardId, context });
-        expect(exact(result.alternatives), shardId).toBe(exact(expected));
+        const { result } = await run(engine, { kind: "alternatives", params, overrides: [...overrides], shardId, context });
+        expect(exact(result.alternatives), shardId).toBe(exact(alternativesForNode(data, params, minCosts, shardId, context)));
       }
     }
   });

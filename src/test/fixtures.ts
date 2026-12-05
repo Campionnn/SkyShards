@@ -174,83 +174,20 @@ export class FakeStorage {
 type WorkerScope = { onmessage: ((event: { data: unknown }) => unknown) | null };
 
 /**
- * Makes `new Worker(url)` work in Node by running a worker module in-process, so the
- * code that talks to workers (`workerCalculationService`) is tested as shipped rather
- * than re-implemented in the test.
+ * Makes `new Worker(url)` work in Node by running the persistent engine worker module
+ * (`workers/engine.worker.ts`) in-process, so `engineClient` is tested as shipped
+ * rather than re-implemented in the test.
  *
  * The module is imported once with `self` and `postMessage` stubbed, which is all a
- * dedicated worker uses; every `Worker` created afterwards forwards to its
- * `self.onmessage`. Requests run one at a time to completion (each awaits the
- * handler), so the shared `postMessage` always belongs to the worker being served.
- * Like the real thing, messages are structured-cloned both ways (Maps survive, class
- * instances and functions don't), replies arrive asynchronously, and a terminated
- * worker never delivers again. Undo with `vi.unstubAllGlobals()`.
- */
-export const installInProcessWorker = async (loadWorkerModule: () => Promise<unknown>): Promise<{ spawned: string[] }> => {
-  // Asserted, not annotated: the module assigns `onmessage` behind TypeScript's back.
-  const scope = { onmessage: null } as WorkerScope;
-  let deliver: (message: unknown) => void = () => {
-    throw new Error("a worker posted a message outside a request");
-  };
-  vi.stubGlobal("self", scope);
-  vi.stubGlobal("postMessage", (message: unknown) => deliver(message));
-  await loadWorkerModule();
-  const { onmessage } = scope;
-  if (!onmessage) throw new Error("the worker module did not set self.onmessage");
-  const handler = onmessage;
-
-  const spawned: string[] = [];
-  let queue = Promise.resolve();
-
-  class InProcessWorker {
-    onmessage: ((event: MessageEvent) => void) | null = null;
-    onerror: ((event: ErrorEvent) => void) | null = null;
-    private terminated = false;
-
-    constructor(url: string | URL) {
-      spawned.push(String(url));
-    }
-
-    postMessage(request: unknown): void {
-      const data = structuredClone(request);
-      queue = queue
-        .then(async () => {
-          if (this.terminated) return;
-          deliver = (response) => {
-            const cloned = structuredClone(response);
-            queueMicrotask(() => {
-              if (!this.terminated) this.onmessage?.({ data: cloned } as MessageEvent);
-            });
-          };
-          await handler({ data });
-        })
-        .catch((error: unknown) => {
-          if (!this.terminated) this.onerror?.({ message: String(error), error } as ErrorEvent);
-        });
-    }
-
-    terminate(): void {
-      this.terminated = true;
-    }
-  }
-
-  vi.stubGlobal("Worker", InProcessWorker);
-  return { spawned };
-};
-
-/**
- * `installInProcessWorker` for a persistent worker (`workers/engine.worker.ts`): the
- * module is imported once with `self` and `postMessage` stubbed, and `new Worker(url)`
- * returns a handle on it, so `engineClient` runs as shipped.
- *
- * Unlike `installInProcessWorker`, requests are not run one at a time: like a real
+ * dedicated worker uses, and `new Worker(url)` returns a handle on it. Like a real
  * worker's event loop, each message is dispatched as its own task, and a handler that
- * awaits lets the next message in. That is what cancellation and "latest request wins"
- * rely on. Messages are structured-cloned both ways and replies arrive as separate
- * tasks. There is one module instance, so only one live worker at a time (a new one
- * replaces the old, and keeps the module's caches, which a real worker would not).
- * `posted` records every message sent to the worker, `replies` every message it sent
- * back. Undo with `vi.unstubAllGlobals()`.
+ * awaits lets the next message in: cancellation and "latest request wins" rely on
+ * that. Messages are structured-cloned both ways (Maps survive, class instances and
+ * functions don't), replies arrive as separate tasks, and a terminated worker never
+ * delivers again. There is one module instance, so only one live worker at a time (a
+ * new one replaces the old, and keeps the module's caches, which a real worker would
+ * not). `posted` records every message sent to the worker, `replies` every message it
+ * sent back. Undo with `vi.unstubAllGlobals()`.
  */
 export const installInProcessEngineWorker = async (
   loadWorkerModule: () => Promise<unknown>,
