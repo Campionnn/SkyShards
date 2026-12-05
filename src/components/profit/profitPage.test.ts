@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFIT_SETTINGS, parseProfitSettings } from "./profitSettings";
 import { taxMultiplierFrom, taxMultiplierSource } from "./tax";
 import type { ElectionData } from "../../types/hypixelApiTypes";
-import { filterRows, formatHours, moveColumn, orderColumns, sortRows } from "./tableState";
+import { effectiveSort, filterRows, formatHours, moveColumn, orderColumns, sortRows, toggleSort } from "./tableState";
 import { formatAge, isStale, pricesAge } from "./freshness";
 import type { ColumnDef, TableConfig } from "./types";
 
@@ -55,6 +55,46 @@ const rows: Row[] = [
 const names = new Map(rows.map((row) => [row.id, `shard ${row.id}`]));
 const filters = { query: "", lowerNames: names, onlyProfitable: false, minVolume: 0, maxSpreadPercent: 0 };
 const ids = (list: Row[]) => list.map((row) => row.id);
+
+describe("per-tab state (pages-audit C4)", () => {
+  it("keeps each known tab's search, Only profitable and sort, dropping what isn't valid", () => {
+    const parsed = parseProfitSettings({
+      tabs: {
+        fusions: { query: "bambloom", onlyProfitable: false, sort: { column: "profit", direction: "asc" } },
+        chains: { query: 4, onlyProfitable: "no", sort: { column: "profit", direction: "sideways" } },
+        flips: { query: "x".repeat(500) },
+        removed: { query: "gone" },
+        farming: "nope",
+      },
+    });
+    expect(parsed.tabs).toEqual({
+      fusions: { query: "bambloom", onlyProfitable: false, sort: { column: "profit", direction: "asc" } },
+      chains: {},
+      flips: { query: "x".repeat(100) },
+    });
+  });
+
+  it("loads settings saved before tabs were remembered", () => {
+    expect(parseProfitSettings({ buyMode: "order", activeTab: "flips" }).tabs).toEqual({});
+  });
+
+  it("sorts by the saved column, or the tab's default when it's missing or unknown", () => {
+    const columns: ColumnDef<Row>[] = [
+      { id: "profit", label: "", sortValue: (row) => row.profit, render: () => null },
+      { id: "picture", label: "", render: () => null },
+    ];
+    expect(effectiveSort({ column: "profit", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "asc" });
+    expect(effectiveSort(undefined, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
+    expect(effectiveSort({ column: "removed", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
+    expect(effectiveSort({ column: "picture", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
+  });
+
+  it("starts a new sort column descending and flips the active one", () => {
+    expect(toggleSort({ column: "profit", direction: "desc" }, "profit")).toEqual({ column: "profit", direction: "asc" });
+    expect(toggleSort({ column: "profit", direction: "asc" }, "profit")).toEqual({ column: "profit", direction: "desc" });
+    expect(toggleSort({ column: "profit", direction: "asc" }, "volume")).toEqual({ column: "volume", direction: "desc" });
+  });
+});
 
 describe("filterRows", () => {
   it("shows everything with no filters", () => {

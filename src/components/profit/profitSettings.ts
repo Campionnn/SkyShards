@@ -1,9 +1,22 @@
 import type { BuyMode, SellMode } from "../../services";
 import { loadProfitSettings, saveProfitSettings } from "../../utilities";
+import type { SortState } from "./types";
 
 /** The Profits page tabs, in the order they are shown. */
 export const TABLE_IDS = ["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const;
 export type TableId = (typeof TABLE_IDS)[number];
+
+/** One tab's search, filter and sort, kept while switching tabs and between visits. Missing = the tab's default. */
+export interface TabState {
+  /** Search text as typed. */
+  query?: string;
+  /** "Only profitable" (default on, for tabs that have it). */
+  onlyProfitable?: boolean;
+  sort?: SortState;
+}
+
+/** Longer saved search text is cut, so a pasted wall of text can't bloat the stored settings. */
+const MAX_QUERY_LENGTH = 100;
 
 /** The Profits page settings, remembered in the browser. */
 export interface ProfitSettings {
@@ -30,6 +43,8 @@ export interface ProfitSettings {
   hiddenColumns: string[];
   /** Column order per tab, as column ids; tabs or columns missing here keep their default place. */
   columnOrder: Partial<Record<TableId, string[]>>;
+  /** Search, "Only profitable" and sort per tab (pages-audit C4). */
+  tabs: Partial<Record<TableId, TabState>>;
 }
 
 export const DEFAULT_PROFIT_SETTINGS: ProfitSettings = {
@@ -46,7 +61,10 @@ export const DEFAULT_PROFIT_SETTINGS: ProfitSettings = {
   activeTab: "farming",
   hiddenColumns: [],
   columnOrder: {},
+  tabs: {},
 };
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const oneOf = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
   typeof value === "string" && (options as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -66,13 +84,37 @@ const parseColumnOrder = (value: unknown): ProfitSettings["columnOrder"] => {
   return order;
 };
 
+/** One tab's state, keeping only the fields that are valid; a sort column is checked against the tab's columns when used. */
+const parseTabState = (value: unknown): TabState | null => {
+  if (!isPlainObject(value)) return null;
+  const state: TabState = {};
+  if (typeof value.query === "string") state.query = value.query.slice(0, MAX_QUERY_LENGTH);
+  if (typeof value.onlyProfitable === "boolean") state.onlyProfitable = value.onlyProfitable;
+  const sort = value.sort;
+  if (isPlainObject(sort) && typeof sort.column === "string" && (sort.direction === "asc" || sort.direction === "desc")) {
+    state.sort = { column: sort.column, direction: sort.direction };
+  }
+  return state;
+};
+
+/** Only known tabs, each with what's valid of its state. */
+const parseTabs = (value: unknown): ProfitSettings["tabs"] => {
+  if (!isPlainObject(value)) return {};
+  const tabs: ProfitSettings["tabs"] = {};
+  for (const [table, state] of Object.entries(value)) {
+    const parsed = (TABLE_IDS as readonly string[]).includes(table) ? parseTabState(state) : null;
+    if (parsed) tabs[table as TableId] = parsed;
+  }
+  return tabs;
+};
+
 /**
  * Settings from storage, field by field: anything missing, out of range or of the wrong type
  * (an older build, a hand-edited entry) falls back to its default instead of breaking the page.
  */
 export const parseProfitSettings = (raw: Record<string, unknown> | null): ProfitSettings => {
   const defaults = DEFAULT_PROFIT_SETTINGS;
-  if (!raw) return { ...defaults, hiddenColumns: [], columnOrder: {} };
+  if (!raw) return { ...defaults, hiddenColumns: [], columnOrder: {}, tabs: {} };
   return {
     buyMode: oneOf(raw.buyMode, ["instant", "order"], defaults.buyMode),
     sellMode: oneOf(raw.sellMode, ["instant", "offer"], defaults.sellMode),
@@ -85,6 +127,7 @@ export const parseProfitSettings = (raw: Record<string, unknown> | null): Profit
     activeTab: oneOf(raw.activeTab, TABLE_IDS, defaults.activeTab),
     hiddenColumns: stringList(raw.hiddenColumns),
     columnOrder: parseColumnOrder(raw.columnOrder),
+    tabs: parseTabs(raw.tabs),
   };
 };
 

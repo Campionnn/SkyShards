@@ -8,7 +8,7 @@ import { ActiveTable } from "../components/profit/ActiveTable";
 import { NumberSetting, Segmented } from "../components/profit/controls";
 import { isStale, pricesAge, useNow } from "../components/profit/freshness";
 import { OrderBookModal } from "../components/profit/OrderBookModal";
-import { loadSettings, saveSettings, type ProfitSettings, type TableId } from "../components/profit/profitSettings";
+import { loadSettings, saveSettings, type ProfitSettings, type TabState, type TableId } from "../components/profit/profitSettings";
 import { segmentClass } from "../components/profit/styles";
 import { chainTable, farmFusionTable, farmingTable, flipTable, fusionTable, inventoryTable } from "../components/profit/tables";
 import { TAX_PRESETS, taxMultiplierFrom, taxMultiplierSource } from "../components/profit/tax";
@@ -32,6 +32,8 @@ import type { CalculationFormData } from "../schemas";
 import type { ShardLevelKey } from "../constants";
 
 const NO_PRICE_OVERRIDES: PriceOverrides = { instantBuy: new Map(), buyOrder: new Map() };
+/** A tab nobody has searched, filtered or sorted yet: its defaults. */
+const NO_TAB_STATE: TabState = {};
 
 /** Author credit and support link shown at the top of the page. Leave SUPPORT_URL empty to hide the button. */
 const AUTHOR_NAME = "MoltenOre";
@@ -73,6 +75,13 @@ export const ProfitPage = () => {
   const update = (changes: Partial<ProfitSettings>) =>
     setSettings((current) => {
       const next = { ...current, ...changes };
+      saveSettings(next);
+      return next;
+    });
+  // One tab's search, filter or sort, merged into what's saved for that tab.
+  const updateTab = (table: TableId, changes: Partial<TabState>) =>
+    setSettings((current) => {
+      const next = { ...current, tabs: { ...current.tabs, [table]: { ...current.tabs[table], ...changes } } };
       saveSettings(next);
       return next;
     });
@@ -175,6 +184,8 @@ export const ProfitPage = () => {
     columnOrder: settings.columnOrder[tab],
     onColumnOrderChange: (order: string[] | undefined) => update({ columnOrder: { ...settings.columnOrder, [tab]: order } }),
     onTabChange: (activeTab: TableId) => update({ activeTab }),
+    tabState: settings.tabs[tab] ?? NO_TAB_STATE,
+    onTabStateChange: (changes: Partial<TabState>) => updateTab(tab, changes),
     openBook: setBookShardId,
   };
   const openInventory = () => setShowInventoryModal(true);

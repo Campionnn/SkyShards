@@ -426,6 +426,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax
   "maxSpreadPercent": 0,
   "minVolume": 0,
   "sellMode": "offer",
+  "tabs": {},
   "taxPercent": 1,
   "useOverrides": true,
 }
@@ -445,6 +446,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.js
   "maxSpreadPercent": 50,
   "minVolume": 100,
   "sellMode": "offer",
+  "tabs": {},
   "taxPercent": 1.125,
   "useOverrides": false,
 }
@@ -473,6 +475,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.jso
   "maxSpreadPercent": 100,
   "minVolume": 10,
   "sellMode": "instant",
+  "tabs": {},
   "taxPercent": 1.25,
   "useOverrides": true,
 }
@@ -489,6 +492,7 @@ exports[`saved data fixtures > profit_page_settings.wrong-types.json > survives 
   "maxSpreadPercent": 300,
   "minVolume": 0,
   "sellMode": "offer",
+  "tabs": {},
   "taxPercent": 1.25,
   "useOverrides": true,
 }

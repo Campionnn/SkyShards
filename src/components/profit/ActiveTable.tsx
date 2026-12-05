@@ -1,10 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { MarketSettings } from "../../services";
 import { ColumnPicker, DataTable, ShowMoreFooter } from "./DataTable";
 import { NumberSetting, SearchBox, Section } from "./controls";
-import type { TableId } from "./profitSettings";
+import type { TabState, TableId } from "./profitSettings";
 import { allTables } from "./tables";
-import { filterRows, moveColumn, orderColumns, sortRows, useSort, usePaging, visibleColumns } from "./tableState";
+import { effectiveSort, filterRows, moveColumn, orderColumns, sortRows, toggleSort, usePaging, visibleColumns } from "./tableState";
 import type { Loaded, OpenBook, TableConfig } from "./types";
 
 /** The tabs on the left; `extra` (the Columns menu) on the right of the same row. */
@@ -49,6 +49,8 @@ export const ActiveTable = <R extends { volume: number }>({
   columnOrder,
   onColumnOrderChange,
   onTabChange,
+  tabState,
+  onTabStateChange,
   openBook,
   notice,
   toolbar,
@@ -66,6 +68,9 @@ export const ActiveTable = <R extends { volume: number }>({
   /** Saves this tab's column order; undefined goes back to the default. */
   onColumnOrderChange: (order: string[] | undefined) => void;
   onTabChange: (tab: TableId) => void;
+  /** This tab's saved search, "Only profitable" and sort (kept per tab while switching and between visits). */
+  tabState: TabState;
+  onTabStateChange: (changes: Partial<TabState>) => void;
   openBook: OpenBook;
   /** Shown above the table, e.g. a prompt to import the inventory. */
   notice?: ReactNode;
@@ -73,18 +78,18 @@ export const ActiveTable = <R extends { volume: number }>({
   toolbar?: ReactNode;
 }) => {
   const { data } = loaded;
-  const [query, setQuery] = useState("");
-  const [onlyProfitable, setOnlyProfitable] = useState(true);
-  const { sort, toggle } = useSort(config.initialSort);
+  // Every column, so sorting keeps working when the sorted column is hidden; and the visible ones.
+  // In the player's order; sorting only needs the ids, so the order doesn't matter to it.
+  const allColumns = useMemo(() => orderColumns(config.columns(loaded, openBook), columnOrder), [config, loaded, openBook, columnOrder]);
+  const query = tabState.query ?? "";
+  const onlyProfitable = tabState.onlyProfitable ?? true;
+  const sort = useMemo(() => effectiveSort(tabState.sort, allColumns, config.initialSort), [tabState.sort, allColumns, config.initialSort]);
   const lowerQuery = query.trim().toLowerCase();
   const filterProfit = config.profitOf !== undefined && onlyProfitable;
   const spreadLimit = config.spreadOf ? maxSpreadPercent : 0;
   const { limit, showMore, showLess } = usePaging(`${lowerQuery}|${filterProfit}|${minVolume}|${spreadLimit}|${sort.column}|${sort.direction}`);
 
   const rows = useMemo(() => config.rows(loaded, marketSettings), [config, loaded, marketSettings]);
-  // Every column, so sorting keeps working when the sorted column is hidden; and the visible ones.
-  // In the player's order; sorting only needs the ids, so the order doesn't matter to it.
-  const allColumns = useMemo(() => orderColumns(config.columns(loaded, openBook), columnOrder), [config, loaded, openBook, columnOrder]);
   const columns = useMemo(() => visibleColumns(allColumns, config.id, hiddenColumns), [allColumns, config.id, hiddenColumns]);
   const moveTo = (from: string, to: string) =>
     onColumnOrderChange(
@@ -139,12 +144,17 @@ export const ActiveTable = <R extends { volume: number }>({
             )}
             {config.profitOf && (
               <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer whitespace-nowrap">
-                <input type="checkbox" checked={onlyProfitable} onChange={(e) => setOnlyProfitable(e.target.checked)} className="accent-emerald-500" />
+                <input
+                  type="checkbox"
+                  checked={onlyProfitable}
+                  onChange={(e) => onTabStateChange({ onlyProfitable: e.target.checked })}
+                  className="accent-emerald-500"
+                />
                 Only profitable
               </label>
             )}
             {toolbar}
-            <SearchBox value={query} onChange={setQuery} placeholder={config.searchPlaceholder} />
+            <SearchBox value={query} onChange={(value) => onTabStateChange({ query: value })} placeholder={config.searchPlaceholder} />
           </div>
         }
       >
@@ -155,7 +165,7 @@ export const ActiveTable = <R extends { volume: number }>({
           rows={shown}
           rowKey={config.rowKey}
           sort={sort}
-          onSort={toggle}
+          onSort={(column) => onTabStateChange({ sort: toggleSort(sort, column) })}
           emptyText={config.emptyText}
           details={config.details && ((row: R) => config.details!(row, loaded, marketSettings))}
           onMoveColumn={moveTo}

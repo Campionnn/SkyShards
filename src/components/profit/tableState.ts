@@ -4,12 +4,15 @@ import type { TableId } from "./profitSettings";
 
 export const PAGE_SIZE = 25;
 
-/** New columns start descending; clicking the active column flips the direction. */
-export const useSort = (initial: string) => {
-  const [sort, setSort] = useState<SortState>({ column: initial, direction: "desc" });
-  const toggle = (column: string) => setSort((current) => ({ column, direction: current.column === column && current.direction === "desc" ? "asc" : "desc" }));
-  return { sort, toggle };
-};
+/** Clicking a column: a new column starts descending; clicking the active column flips the direction. */
+export const toggleSort = (current: SortState, column: string): SortState => ({
+  column,
+  direction: current.column === column && current.direction === "desc" ? "asc" : "desc",
+});
+
+/** A tab's saved sort, or its default (descending by `initial`) when none is saved or the saved column can't sort (any more). */
+export const effectiveSort = <R>(saved: SortState | undefined, columns: ColumnDef<R>[], initial: string): SortState =>
+  saved && columns.some((column) => column.id === saved.column && column.sortValue) ? saved : { column: initial, direction: "desc" };
 
 /**
  * Shows PAGE_SIZE rows, plus PAGE_SIZE more per "Show more" click; "Show less" goes back to the
