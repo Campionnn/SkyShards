@@ -75,11 +75,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_TIMIL: { rateMethod: "net", alsoFrom: ["trap"] },
   SHARD_BLUE_JAY: { rateMethod: "lasso" },
   SHARD_BUNBUN: { rateMethod: "lasso", alsoFrom: ["trap"] },
-  SHARD_HONEYBUZZ: {
-    rateMethod: "lasso",
-    alsoFrom: ["honeyhive"],
-    review: { fix: "C7", proposed: ["lasso", "honeyhive"], note: "No Hunting Fortune if the rate is the Honeyhive one." },
-  },
+  SHARD_HONEYBUZZ: { rateMethod: "lasso", alsoFrom: ["honeyhive"] },
   SHARD_POLLENDART: { rateMethod: "lasso", alsoFrom: ["critter"] },
   SHARD_SPARROW: { rateMethod: "collection" },
   // Field Mouse
@@ -273,11 +269,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_GIANT_ISOPOD: { rateMethod: "charm", alsoFrom: ["trap"], charmGuaranteed: true },
   // Inferno Demonlord
   SHARD_BURNINGSOUL: { rateMethod: "slayer" },
-  SHARD_QUEEN_BEE: {
-    rateMethod: "critter",
-    alsoFrom: ["honeyhive", "collection"],
-    review: { fix: "C7", proposed: ["honeyhive", "collection"], note: "Honeyhives or Honeycomb Collection: neither gets Hunting Fortune." },
-  },
+  SHARD_QUEEN_BEE: { rateMethod: "honeyhive", alsoFrom: ["collection"] },
   SHARD_BONZO: { rateMethod: "dungeon" },
   SHARD_BEEHEEMOTH: { rateMethod: "lasso", alsoFrom: ["boss"] },
   SHARD_SCARF: { rateMethod: "dungeon" },

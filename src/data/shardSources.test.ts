@@ -68,7 +68,6 @@ const KNOWN_DIFFERENCES: Partial<Record<CorrectionClass, string[]>> = {
     "SHARD_RAINBUG",
     "SHARD_WUMPA",
   ],
-  C7: ["SHARD_QUEEN_BEE"],
 };
 
 /** Shards with Wooden Bait that aren't fishing catches (the old list's mistake, C8). */

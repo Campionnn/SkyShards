@@ -204,7 +204,6 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
   it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
-  it.todo("C7: Queen Bee (Honeyhives, since 2026-08-24) gets no Hunting Fortune");
   it.todo("C8: No Wooden Bait leaves Dreadwing alone and cuts Piranha and Stingray (if their rate is the fishing one)");
   it.todo("C9: Python shortens only the capture animation: rate × 1 / (1 − animation share × 65%), not × 1.65");
 });
@@ -272,5 +271,10 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
   it("C5: Hivethief (a lasso critter) gets Hunting Fortune; Hummingbird (a Tree-Gift shard item) doesn't (the old R64 entry)", () => {
     expect(rateOf("SHARD_HIVETHIEF", MAXED).rate).toBeCloseTo(baseOf("SHARD_HIVETHIEF") * 2.91, 9);
     expect(rateOf("SHARD_HUMMINGBIRD", MAXED).rate).toBe(baseOf("SHARD_HUMMINGBIRD"));
+  });
+
+  it("C7: Queen Bee (Honeyhives lost Hunting Fortune on 2026-08-24) gets none; Honeybuzz keeps its lasso rate (D6)", () => {
+    expect(rateOf("SHARD_QUEEN_BEE", MAXED).rate).toBe(baseOf("SHARD_QUEEN_BEE"));
+    expect(rateOf("SHARD_HONEYBUZZ", MAXED).rate).toBeCloseTo(baseOf("SHARD_HONEYBUZZ") * 3.01, 9);
   });
 });
