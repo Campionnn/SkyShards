@@ -1,9 +1,11 @@
-import type { CalculationParams, CycleStep, Data, Recipe, RecipeChoice } from "../../types/types";
+import type { CalculationParams, CycleStep, Data, Recipe, RecipeChoice, RecipeOverride } from "../../types/types";
 
 /*
- * The Plan model, Stage A (calculator-audit §2.6): one node per shard over every target,
- * one shared inventory ledger, recipe choices exactly as the standard calculator makes
- * them. The tree the UI renders is a projection of the plan (projectTree).
+ * The Plan model (calculator-audit §2.6): one node per shard over every target, one
+ * shared inventory ledger. Stage A keeps the standard calculator's recipe choices and
+ * substitutes owned shards; Stage B gives owned shards a keep value, re-solves the
+ * choices with them priced at it, and keeps the better plan. The tree the UI renders is
+ * a projection of the plan (projectTree).
  */
 
 export type ShardId = string;
@@ -14,24 +16,35 @@ export interface Target {
   quantity: number;
 }
 
-/** What planning needs from an engine context (src/engine/context.ts's EngineContext satisfies it). */
+/** What planning needs from an engine context (src/engine/context.ts's EngineContext satisfies it). Read-only. */
 export interface PlanContext {
   readonly data: Data;
   readonly params: CalculationParams;
-  /** Recipe (or null for direct) per shard, from computeMinCosts with the overrides applied. Not mutated. */
+  readonly overrides: RecipeOverride[];
+  /** Cost of one unit of each shard with nothing owned (computeMinCosts with the overrides). */
+  readonly minCosts: Map<ShardId, number>;
+  /** Recipe (or null for direct) per shard, from the same solve. */
   readonly choices: Map<ShardId, RecipeChoice>;
-  /** Recipe loops among the choices (findCycleNodesIfNeeded): the same ones the standard path builds cycle nodes for. Not mutated. */
+  /** Recipe loops among the choices (findCycleNodesIfNeeded): the same ones the standard path builds cycle nodes for. */
   readonly cycleNodes: ShardId[][];
 }
 
 export interface InventoryPolicy {
   /** "Don't use" shards: never taken, left in the leftover untouched. */
   disabled: ReadonlySet<ShardId>;
-  /** Owned copies of a target count towards that target (today's implicit behaviour, calculator-audit B10). */
+  /** Owned copies of a target count towards that target (today's implicit behaviour, calculator-audit B10); they are worth nothing kept. */
   countOwnedTargets: boolean;
+  /**
+   * λ: what keeping one owned unit is worth, in cost units (hours or coins); see
+   * keepValue.ts. Omitted: owned shards are free and only Stage A runs (substitution on
+   * the standard choices).
+   */
+  keepValue?: (shard: ShardId) => number;
+  /** With `keepValue`: also try recipe changes that owned shards make worth it (Stage B). */
+  allowRecipeChanges: boolean;
 }
 
-export const DEFAULT_POLICY: InventoryPolicy = { disabled: new Set(), countOwnedTargets: true };
+export const DEFAULT_POLICY: InventoryPolicy = { disabled: new Set(), countOwnedTargets: true, allowRecipeChanges: true };
 
 /**
  * Which recipe choices a node follows. Everything is `main` except inside a recipe loop:
@@ -48,14 +61,32 @@ export interface CycleInfo {
   inputs: ShardId[];
 }
 
+/**
+ * One way a node makes (part of) what isn't taken from the inventory. A node has one
+ * segment, or two in Stage B: a recipe from owned inputs for as many crafts as they cover
+ * (`reason: "inventory"`), then the standard way for the rest.
+ */
+export interface PlanSegment {
+  method: "direct" | "recipe" | "cycle";
+  /** The recipe crafted; for a `cycle` segment, the loop step that makes this shard. */
+  recipe: Recipe | null;
+  cycle?: CycleInfo;
+  reason: "default" | "inventory";
+  /** Farmed or bought (direct segments). */
+  farmed: number;
+  crafts: number;
+  /** What the segment yields (reptile output can over-produce, fractionally). */
+  produced: number;
+  /** Inputs in recipe order (for a cycle: the entry, then the external inputs) and how many this segment needs of each. */
+  inputs: { key: string; shard: ShardId; quantity: number }[];
+  /** Per-target integers, indexed like `Plan.targets`, each summing to the segment's total; `inputs[i][t]`. */
+  byTarget: { farmed: number[]; crafts: number[]; inputs: number[][] };
+}
+
 /** Per-target integers of one node; every array is indexed like `Plan.targets` and sums to the node's total. */
 export interface NodeShares {
   demand: number[];
   fromInventory: number[];
-  farmed: number[];
-  crafts: number[];
-  /** Demand this node puts on each of `PlanNode.inputs`, per target: `inputs[i][t]`. */
-  inputs: number[][];
 }
 
 export interface PlanNode {
@@ -63,28 +94,27 @@ export interface PlanNode {
   key: string;
   shard: ShardId;
   regime: Regime;
-  method: "direct" | "recipe" | "cycle";
-  /** The recipe a `recipe` node crafts with; for a `cycle` node, the loop step that makes this shard. */
-  recipe: Recipe | null;
-  cycle?: CycleInfo;
   /** Gross demand from every consumer and target. */
   demand: number;
   fromInventory: number;
-  /** Farmed or bought (direct nodes only). */
+  /** Sums over the segments. */
   farmed: number;
   crafts: number;
-  /** What the node yields: inventory plus farmed or crafted output (reptile output can over-produce, fractionally). */
+  /** What the node yields: inventory plus every segment's output. */
   produced: number;
-  /** Inputs in recipe order (for a cycle: the entry, then the external inputs) and how many this node needs of each. */
-  inputs: { key: string; shard: ShardId; quantity: number }[];
+  segments: PlanSegment[];
   byTarget: NodeShares;
 }
 
 export interface PlanTotals {
-  /** Farming/buying plus craft penalties (hours or coins). Shards from the inventory cost nothing. */
+  /** Farming/buying plus craft penalties (hours or coins). Shards from the inventory cost nothing here. */
   cost: number;
   craftCost: number;
   crafts: number;
+  /** Keep value (λ) of everything taken from the inventory. */
+  inventoryValue: number;
+  /** What the plan is chosen by: cost + inventoryValue. */
+  objective: number;
   /** "Shards produced": what the target nodes yield (a target's share of it, per target). */
   produced: number;
   /** Shards to farm or buy, sorted by id. */
@@ -92,6 +122,12 @@ export interface PlanTotals {
   /** Shards taken from the inventory, sorted by id. */
   usedFromInventory: ReadonlyMap<ShardId, number>;
 }
+
+/**
+ * Which candidate won: `none` ignores the inventory, `substitution` is Stage A (owned
+ * shards replace farming and crafting on the standard choices), `repriced` is Stage B.
+ */
+export type PlanStage = "none" | "substitution" | "repriced";
 
 export interface Plan {
   targets: readonly Target[];
@@ -101,6 +137,5 @@ export interface Plan {
   /** `leftover` is the inventory after the plan, per owned shard (disabled shards included, untouched). */
   totals: PlanTotals & { leftover: ReadonlyMap<ShardId, number> };
   perTarget: readonly PlanTotals[];
-  /** Stage A only: today's recipe choices, inventory substitutes for farming and crafting. */
-  stage: "substitution";
+  stage: PlanStage;
 }

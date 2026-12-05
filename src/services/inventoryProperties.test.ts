@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planTargets, projectTree, type PlanTotals as StageATotals } from "../engine/plan";
+import { DEFAULT_KEEP_VALUE_SHARE, keepValues, planTargets, projectTree, type PlanTotals as EngineTotals } from "../engine/plan";
 import { CalculationService } from "./calculationService";
 import { calculateMultipliers, craftsForQuantity, getEffectiveOutputQuantity } from "./fusionMath";
 import { computeMinCosts, findCycleNodesIfNeeded } from "./minCostSolver";
@@ -24,7 +24,7 @@ import type { CalculationParams, CalculationResult, Data, RecipeChoice, RecipeOv
  * "Validation"): what any inventory planner must guarantee, for one target or many.
  *
  * Everything goes through the adapter below. It was written (P1.5) against today's
- * InventoryPlanner and now runs engine v2's planner (P3.2, Stage A); a later stage only
+ * InventoryPlanner and now runs engine v2's planner (P3.2 Stage A, P3.5 Stage B); a later stage only
  * replaces the adapter's body and must pass this file.
  *
  * `it.fails` marks a documented bug (audit §2.5 B-ids) the current planner still has:
@@ -32,9 +32,9 @@ import type { CalculationParams, CalculationResult, Data, RecipeChoice, RecipeOv
  * the bug, never for anything else. An `it.fails` test also "passes" when it throws for an
  * unrelated reason, so each bug has a concrete anchor case whose setup a plain `it` in
  * "anchors" checks, and every it.fails was checked to fail on its own assertion.
- * Stage A fixed M2/E3 (multi-target double counting) and B7 (headline figures), and passes
- * the B1 value guard and B5/B6 monotonicity, which today's recipe-change heuristics broke
- * (Stage A has none). Still failing: B2 and B1's objective monotonicity (Stage B).
+ * Stage A fixed M2/E3 (multi-target double counting) and B7 (headline figures), and the B1
+ * value guard and B5/B6 monotonicity, which today's recipe-change heuristics broke; Stage B
+ * (keep values, re-solved choices) fixed B1's objective monotonicity and B2. None is left.
  *
  * Exact numbers live in the goldens (invCalculationService.test.ts and
  * calculationService.test.ts); this file only asserts relations (=, ≤, sums), so it
@@ -55,6 +55,8 @@ interface PlanPolicy {
   ownedAttributes?: Map<string, number>;
   /** "Don't use" shards (the inventory's eye toggle): never taken, left untouched in `leftover`. */
   disabled?: ReadonlySet<string>;
+  /** false: substitution only (Stage A), no recipe changes for owned shards. */
+  allowRecipeChanges?: boolean;
 }
 
 /** The figures the calculator shows for a plan, or for one target of it. */
@@ -75,6 +77,8 @@ interface PlanTotals {
 interface PlanOutcome extends PlanTotals {
   /** The inventory after the plan, per owned shard (the ledger); disabled shards included, untouched. */
   leftover: ReadonlyMap<string, number>;
+  /** What the plan is chosen by: cost + the keep value of everything taken from the inventory. */
+  objective: number;
   /** One entry per target, in the order given. */
   perTarget: readonly PlanTotals[];
   /** Everything the plan decided, serialised deterministically (Map order kept), for "same input → same output". */
@@ -86,47 +90,46 @@ interface PlanContext {
   readonly params: CalculationParams;
   /** Cost of one shard with nothing owned (computeMinCosts). */
   minCost(shard: string): number;
-  /** Value of keeping one owned unit under `policy`: 0 when its fusion line is maxed, otherwise KEEP_VALUE_SHARE × minCost. */
+  /** λ, the value of keeping one owned unit under `policy` (decision D5): 0 when its fusion line is maxed. */
   keepValue(shard: string, policy?: PlanPolicy): number;
   plan(targets: readonly Target[], inventory: ReadonlyMap<string, number>, policy?: PlanPolicy): PlanOutcome;
 }
 
-/**
- * α in the audit's keep-value model (§2.6 Stage B; owner gate D5, default ≈ 0.25). Neither
- * today's engine (owned shards free unless "exclusive", B1/B18) nor Stage A prices owned
- * shards. Only the value properties (6, and the objective form of 5) judge plans by it;
- * Stage B passes its policy's own `keepValue` through the adapter instead.
- */
-const KEEP_VALUE_SHARE = 0.25;
+/** α in time mode (owner decision D5, default 0.25); coin mode values spare shards at their instant-sell price after tax. */
+const KEEP_VALUE_SHARE = DEFAULT_KEEP_VALUE_SHARE;
 
 const NO_ATTRIBUTES = new Map<string, number>();
 
 /**
- * Engine v2, Stage A (src/engine/plan): every target planned at once on aggregated
- * demand, one shared inventory ledger, the standard calculator's recipe choices (no
- * recipe changes for owned shards: that is Stage B, gate D5). `ownedAttributes` only feed
- * `keepValue` here; Stage A doesn't price owned shards. P1.5 wrote this suite against
- * today's InventoryPlanner (commit 6df9fc9); P3.2 swapped this body.
+ * Engine v2 (src/engine/plan): every target planned at once on aggregated demand and one
+ * shared inventory ledger. Owned shards keep a value λ (keepValues, decision D5: α × min
+ * cost in time mode, the instant-sell price after tax in coin mode, 0 once the fusion line
+ * is maxed), and the plan is the best of Stage A (substitution on the standard choices),
+ * Stage B (choices re-solved with owned shards at λ) and ignoring the inventory, by
+ * cost + Σ λ × used. Coin mode's sell prices here are the stand-in Bazaar prices.
+ * P1.5 wrote this suite against today's InventoryPlanner (commit 6df9fc9); P3.2 swapped
+ * this body to Stage A, P3.5 to Stage B.
  */
 const createPlanContext = async (params: CalculationParams, overrides: RecipeOverride[] = []): Promise<PlanContext> => {
   const service = CalculationService.getInstance();
   const data = await service.parseData(params);
   const { minCosts, choices } = computeMinCosts(data, params, overrides);
-  const engine = { data, params, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
+  const engine = { data, params, overrides, minCosts, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
   const rates = service.getDefaultRates();
   const minCost = (shard: string) => minCosts.get(shard) ?? Infinity;
 
-  const freelyUsable = new WeakMap<Map<string, number>, Set<string>>();
-  const freelyUsableFor = (attributes: Map<string, number>) => {
-    let shards = freelyUsable.get(attributes);
-    if (!shards) {
-      shards = computeFreelyUsableShards(data, attributes, (id) => (rates[id] ?? 0) > 0, minCost);
-      freelyUsable.set(attributes, shards);
+  const values = new WeakMap<Map<string, number>, (shard: string) => number>();
+  const keepValueFor = (attributes: Map<string, number>) => {
+    let value = values.get(attributes);
+    if (!value) {
+      const freelyUsable = computeFreelyUsableShards(data, attributes, (id) => (rates[id] ?? 0) > 0, minCost);
+      value = keepValues({ minCosts, freelyUsable, share: KEEP_VALUE_SHARE, coinMode: params.rateAsCoinValue, sellPrices: params.customRates });
+      values.set(attributes, value);
     }
-    return shards;
+    return value;
   };
 
-  const figures = (totals: StageATotals): PlanTotals => ({
+  const figures = (totals: EngineTotals): PlanTotals => ({
     cost: totals.cost,
     crafts: totals.crafts,
     materials: totals.farmed,
@@ -139,16 +142,15 @@ const createPlanContext = async (params: CalculationParams, overrides: RecipeOve
     data,
     params,
     minCost,
-    keepValue: (shard, { ownedAttributes = NO_ATTRIBUTES } = {}) => (freelyUsableFor(ownedAttributes).has(shard) ? 0 : KEEP_VALUE_SHARE * minCost(shard)),
-    plan(targets, inventory, { disabled = new Set<string>() } = {}) {
-      const plan = planTargets(engine, targets, inventory, { disabled });
+    keepValue: (shard, { ownedAttributes = NO_ATTRIBUTES } = {}) => keepValueFor(ownedAttributes)(shard),
+    plan(targets, inventory, { ownedAttributes = NO_ATTRIBUTES, disabled = new Set<string>(), allowRecipeChanges = true } = {}) {
+      const plan = planTargets(engine, targets, inventory, { disabled, keepValue: keepValueFor(ownedAttributes), allowRecipeChanges });
       const trees = targets.map((_, t) => serializeTree(projectTree(plan, engine, t)));
       const fingerprint = JSON.stringify(plan, (_, value: unknown) => (value instanceof Map ? [...value] : value)) + JSON.stringify(trees);
-      return { ...figures(plan.totals), leftover: plan.totals.leftover, perTarget: plan.perTarget.map(figures), fingerprint };
+      return { ...figures(plan.totals), objective: plan.totals.objective, leftover: plan.totals.leftover, perTarget: plan.perTarget.map(figures), fingerprint };
     },
   };
 };
-
 const planContexts = new Map<string, Promise<PlanContext>>();
 
 /** The context for (params, overrides), built once per run: the min-cost solve takes ~50 ms. */
@@ -243,9 +245,12 @@ const slack = (value: number) => 1e-9 * Math.max(1, Math.abs(value));
 
 const caseLabel = ({ seed, target, quantity }: InventoryCase) => `seed ${seed}: ${target} x${quantity}`;
 
-/** Cost plus the keep value of everything taken from the inventory (audit §2.6: `objective`). */
-const objective = (ctx: PlanContext, outcome: PlanOutcome, policy: PlanPolicy = {}) =>
-  outcome.cost + [...outcome.used].reduce((sum, [shard, quantity]) => sum + quantity * ctx.keepValue(shard, policy), 0);
+/**
+ * Cost plus the keep value of everything taken from the inventory (audit §2.6: `objective`),
+ * as the plan prices it: owned copies of a target count towards it and are worth nothing kept.
+ * src/engine/plan/plan.test.ts checks that sum against keepValue.
+ */
+const objective = (outcome: PlanOutcome) => outcome.objective;
 
 /** Consecutive seeded cases as target pairs, each with the first case's profile. */
 const randomPairs = (ref: Reference, count: number, baseSeed: number) => {
@@ -306,7 +311,7 @@ const expectSameTotals = (label: string, a: PlanOutcome, b: PlanOutcome) => {
   expect(nonZeroEntries(a.leftover), `${label}: leftover`).toEqual(nonZeroEntries(b.leftover));
 };
 
-/* ── Anchor cases (the setups the it.fails tests below start from) ────────────────── */
+/* ── Anchor cases (concrete setups the bug properties below start from) ───────────── */
 
 /** E4b: Murkbat ×48 owning 80 Queen Snake (legendary). */
 const B1_ANCHOR = { target: { shard: "R91", quantity: 48 }, inventory: new Map([["L35", 80]]) };
@@ -326,7 +331,7 @@ const E3_ANCHOR = [
   { shard: "L42", quantity: 24 },
 ];
 
-/** Ids get renumbered by game updates: if one moved, re-find its case before trusting the it.fails that uses it. */
+/** Ids get renumbered by game updates: if one moved, re-find its case before trusting the property that uses it. */
 const ANCHOR_NAMES: Record<string, string> = {
   R91: "Murkbat",
   U59: "Tewtil",
@@ -490,9 +495,20 @@ describe("2. never worse", () => {
     30_000,
   );
 
-  // Audit §2.6 Validation 2, second half. Needs a substitution-only switch (P3: InventoryPolicy.allowRecipeChanges);
-  // today's planner always runs both passes and keeps the lower cost.
-  it.todo("the final objective is never above the substitution-only objective");
+  // Audit §2.6 Validation 2, second half: recipe changes (Stage B) never make the objective worse than substitution alone.
+  it.each(MODES)(
+    "the final objective is never above the substitution-only one — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 20, 131)) {
+        const targets = [{ shard: c.target, quantity: c.quantity }];
+        const policy = { ownedAttributes: c.profile.attributes };
+        const substitution = ctx.plan(targets, c.profile.inventory, { ...policy, allowRecipeChanges: false }).objective;
+        expect(ctx.plan(targets, c.profile.inventory, policy).objective, caseLabel(c)).toBeLessThanOrEqual(substitution + slack(substitution));
+      }
+    },
+    30_000,
+  );
 });
 
 describe("3. ledger conservation", () => {
@@ -702,45 +718,50 @@ describe("5. monotonicity", () => {
   }, 30_000);
 
   /**
-   * B1: owned shards count as free. Today's planner burned valuable shards through its
+   * B1: owned shards counted as free. Today's planner burnt valuable shards through its
    * recipe changes (owning 80 Queen Snake made Murkbat x48 consume them, keep value ~11.6 h,
-   * to save ~0.06 h); Stage A no longer does that (it passes the R91 case below), but it
-   * still substitutes top-down without weighing value: owning a valuable intermediate makes
-   * it take that instead of crafting it from owned inputs worth nothing kept (the anchor,
-   * findValueAnchor; seeded: R46 x48 owning 20 → 40 Wild Hog). Weighing keep values is Stage B.
+   * to save ~0.06 h). Stage A no longer did that, but substituted top-down without weighing
+   * value: owning a valuable intermediate made it take that instead of crafting it from
+   * owned inputs worth nothing kept (the anchor, findValueAnchor; seeded: R46 x48 owning
+   * 20 → 40 Wild Hog). Stage B weighs keep values (fixed in P3.5).
    */
-  it.fails(
-    "owning more never raises the objective (cost + keep value of what is used) — B1",
-    async () => {
-      const anchor = (await findValueAnchor())!;
-      const ctx = await planContext(MAXED);
-      const policy = { ownedAttributes: anchor.attributes };
-      const fromInputs = objective(ctx, ctx.plan([anchor.target], anchor.inputs, policy), policy);
-      expect(objective(ctx, ctx.plan([anchor.target], anchor.withIntermediate, policy), policy), anchor.label).toBeLessThanOrEqual(
-        fromInputs + slack(fromInputs),
-      );
+  it("owning more never raises the objective (cost + keep value of what is used) — B1", async () => {
+    const anchor = (await findValueAnchor())!;
+    const ctx = await planContext(MAXED);
+    const policy = { ownedAttributes: anchor.attributes };
+    const fromInputs = objective(ctx.plan([anchor.target], anchor.inputs, policy));
+    expect(objective(ctx.plan([anchor.target], anchor.withIntermediate, policy)), anchor.label).toBeLessThanOrEqual(fromInputs + slack(fromInputs));
 
-      const none = ctx.plan([B1_ANCHOR.target], new Map());
-      const owned = ctx.plan([B1_ANCHOR.target], B1_ANCHOR.inventory);
-      expect(objective(ctx, owned), "R91 x48").toBeLessThanOrEqual(objective(ctx, none) + slack(none.cost));
+    const none = ctx.plan([B1_ANCHOR.target], new Map());
+    const owned = ctx.plan([B1_ANCHOR.target], B1_ANCHOR.inventory);
+    expect(objective(owned), "R91 x48").toBeLessThanOrEqual(objective(none) + slack(none.cost));
 
-      for (const [, params] of MODES) {
-        const modeCtx = await planContext(params);
-        for (const c of randomCases(modeCtx.data, fusedShards(await reference(params)), 30, 1111)) {
-          const targets = [{ shard: c.target, quantity: c.quantity }];
-          const policy = { ownedAttributes: c.profile.attributes };
-          const more = new Map([...c.profile.inventory].map(([shard, owned]): [string, number] => [shard, owned * 2]));
-          const base = objective(modeCtx, modeCtx.plan(targets, c.profile.inventory, policy), policy);
-          expect(objective(modeCtx, modeCtx.plan(targets, more, policy), policy), caseLabel(c)).toBeLessThanOrEqual(base + slack(base));
-        }
+    for (const [, params] of MODES) {
+      const modeCtx = await planContext(params);
+      for (const c of randomCases(modeCtx.data, fusedShards(await reference(params)), 30, 1111)) {
+        const targets = [{ shard: c.target, quantity: c.quantity }];
+        const policy = { ownedAttributes: c.profile.attributes };
+        const more = new Map([...c.profile.inventory].map(([shard, owned]): [string, number] => [shard, owned * 2]));
+        const base = objective(modeCtx.plan(targets, c.profile.inventory, policy));
+        expect(objective(modeCtx.plan(targets, more, policy)), caseLabel(c)).toBeLessThanOrEqual(base + slack(base));
+      }
+    }
+  }, 30_000);
+
+  // Today's planner (owned shards free, B1) broke this on 1 of 60 seeded coin profiles.
+  it.each(MODES)(
+    "asking for more never lowers the objective (cost + keep value of what is used) — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 20, 1313)) {
+        const policy = { ownedAttributes: c.profile.attributes };
+        const fewer = ctx.plan([{ shard: c.target, quantity: c.quantity }], c.profile.inventory, policy).objective;
+        const more = ctx.plan([{ shard: c.target, quantity: c.quantity + 5 }], c.profile.inventory, policy).objective;
+        expect(more, caseLabel(c)).toBeGreaterThanOrEqual(fewer - slack(fewer));
       }
     },
     30_000,
   );
-
-  // Holds for an optimal planner. Neither today's planner nor Stage A prices owned shards (B1); today's broke it on
-  // some seeded profiles (1 of 60 in coin mode). No anchor case yet; add one before making this an it.fails.
-  it.todo("asking for more never lowers the objective (cost + keep value of what is used)");
 });
 
 describe("6. value guard", () => {
@@ -755,7 +776,7 @@ describe("6. value guard", () => {
     const ctx = await planContext(MAXED);
     const without = ctx.plan([B1_ANCHOR.target], new Map());
     const withInventory = await planWithInventory(MAXED, [B1_ANCHOR.target], B1_ANCHOR.inventory);
-    expect(objective(ctx, withInventory)).toBeLessThanOrEqual(without.cost + slack(without.cost));
+    expect(objective(withInventory)).toBeLessThanOrEqual(without.cost + slack(without.cost));
   });
 
   /** B1 on seeded profiles (E4: today's planner burnt more value than it saved on most). Objective with inventory ≤ cost without. */
@@ -766,7 +787,7 @@ describe("6. value guard", () => {
         const targets = [{ shard: c.target, quantity: c.quantity }];
         const policy = { ownedAttributes: c.profile.attributes };
         const without = ctx.plan(targets, new Map(), policy);
-        expect(objective(ctx, ctx.plan(targets, c.profile.inventory, policy), policy), caseLabel(c)).toBeLessThanOrEqual(without.cost + slack(without.cost));
+        expect(objective(ctx.plan(targets, c.profile.inventory, policy)), caseLabel(c)).toBeLessThanOrEqual(without.cost + slack(without.cost));
       }
     }, 30_000);
   }
@@ -774,41 +795,37 @@ describe("6. value guard", () => {
 
 describe("7. farmed shards with owned recipe inputs", () => {
   /**
-   * B2: a directly farmed shard is never re-routed through a recipe (today: processNode
-   * returns direct leaves unchanged; Stage A keeps the standard choices), so owning every
-   * input changes nothing. Every attribute is maxed, so the inputs are worth nothing kept:
-   * Hideonleaf x10 costs 10 fusions (~0.002 h) from owned Grove + Phanflare but is farmed
-   * (~0.013 h). Stage B (re-pricing owned shards) fixes it.
+   * B2, fixed by Stage B (owned shards re-priced, choices re-solved). A directly farmed
+   * shard was never re-routed through a recipe (today: processNode returns direct leaves
+   * unchanged; Stage A keeps the standard choices), so owning every input changed nothing.
+   * Every attribute is maxed, so the inputs are worth nothing kept: Hideonleaf x10 costs 10
+   * fusions (~0.002 h) from owned Grove + Phanflare but was farmed (~0.013 h).
    */
-  it.fails("owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper: Hideonleaf x10 — B2", async () => {
+  it("owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper: Hideonleaf x10 — B2", async () => {
     const ctx = await planContext(MAXED);
     const outcome = ctx.plan([B2_ANCHOR.target], B2_ANCHOR.inventory, { ownedAttributes: maxedAttributes(ctx.data) });
     expect(outcome.materials.get(B2_ANCHOR.target.shard) ?? 0).toBe(0);
   });
 
-  /** B2 for every farmed shard with a recipe that is cheaper from owned inputs (E9: all of them). */
-  it.fails(
-    "owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper, every farmed shard — B2",
-    async () => {
-      const ref = await reference(MAXED);
-      const ctx = await planContext(MAXED);
-      const maxed = maxedAttributes(ctx.data);
-      const { craftPenalty, crocodileMultiplier } = calculateMultipliers(MAXED);
-      const quantity = 10;
-      for (const shard of Object.keys(ctx.data.shards).sort()) {
-        if (ref.choices.get(shard)?.recipe !== null || !isFinite(ctx.minCost(shard))) continue;
-        for (const recipe of ctx.data.recipes[shard] ?? []) {
-          if (recipe.inputs.includes(shard)) continue;
-          const fusionCost = craftsForQuantity(quantity, getEffectiveOutputQuantity(recipe, crocodileMultiplier)) * craftPenalty;
-          if (fusionCost >= quantity * ctx.minCost(shard)) continue;
-          const outcome = ctx.plan([{ shard, quantity }], new Map(recipe.inputs.map((input): [string, number] => [input, 10_000])), { ownedAttributes: maxed });
-          expect(outcome.cost, `${shard} from ${recipe.inputs.join(" + ")}`).toBeLessThanOrEqual(fusionCost + slack(fusionCost));
-          break;
-        }
+  /** B2 for every farmed shard with a recipe that is cheaper from owned inputs (E9: today's planner farmed all of them). */
+  it("owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper, every farmed shard — B2", async () => {
+    const ref = await reference(MAXED);
+    const ctx = await planContext(MAXED);
+    const maxed = maxedAttributes(ctx.data);
+    const { craftPenalty, crocodileMultiplier } = calculateMultipliers(MAXED);
+    const quantity = 10;
+    for (const shard of Object.keys(ctx.data.shards).sort()) {
+      if (ref.choices.get(shard)?.recipe !== null || !isFinite(ctx.minCost(shard))) continue;
+      for (const recipe of ctx.data.recipes[shard] ?? []) {
+        if (recipe.inputs.includes(shard)) continue;
+        const fusionCost = craftsForQuantity(quantity, getEffectiveOutputQuantity(recipe, crocodileMultiplier)) * craftPenalty;
+        if (fusionCost >= quantity * ctx.minCost(shard)) continue;
+        const outcome = ctx.plan([{ shard, quantity }], new Map(recipe.inputs.map((input): [string, number] => [input, 10_000])), { ownedAttributes: maxed });
+        expect(outcome.cost, `${shard} from ${recipe.inputs.join(" + ")}`).toBeLessThanOrEqual(fusionCost + slack(fusionCost));
+        break;
       }
-    },
-    30_000,
-  );
+    }
+  }, 30_000);
 });
 
 describe("8. headline figures", () => {
@@ -974,7 +991,6 @@ describe("10. regression inputs from invCalculationService.test.ts", () => {
     expectStandardParity(label, empty, standardPath(ref, target));
 
     const outcome = ctx.plan([target], inventory, policy);
-    // Bramble and Dodo are alternative-recipe cases: Stage A (no recipe changes) uses less or none of their inventory.
     expect(outcome.cost, label).toBeLessThanOrEqual(empty.cost + slack(empty.cost));
     expectLedgerConserved(label, inventory, outcome);
     expect(ctx.plan([target], inventory, policy).fingerprint, label).toBe(outcome.fingerprint);
