@@ -28,9 +28,10 @@ import type { FarmFusionRow, FarmingRow, FlipRow, FusionRow, InventoryRow, Marke
  * The snapshots are the first page (PAGE_SIZE rows) a player sees with the default filters.
  *
  * These pin TODAY's numbers, including behaviour the review in
- * research/revamp-audit/pages-audit.md §1.5 flags as wrong (A1 chains blind spot, A5 batch vs
+ * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (A5 batch vs
  * shopping list, B1 override semantics, B3 fill time, B5 Kraken key cost). P6 fixes are expected
  * to change those snapshots: review the diff, then update it in the same commit as the fix.
+ * Fixed so far: A1 (chains blind spot).
  * Like the engine goldens they also move with public/fusion-data.json (update-fusions.yml
  * refreshes every __snapshots__ folder under src/ on a data sync).
  */
@@ -344,8 +345,9 @@ describe("chains blind spot (pages-audit A1)", () => {
     };
   };
 
-  // Today 0 except with Buy order + Sell offer: only there can an output's buy price (its bid) be
-  // below a fusion cost that its sale price (its ask) still beats. P6 should make every mode 0.
+  // 0 in every mode since chains fuse the result even when buying it is cheaper. Before that fix,
+  // Buy order + Sell offer missed 22 outputs (1,112 profitable fusions): an output's buy price
+  // (its bid) could be below a fusion cost that its sale price (its ask) still beat.
   it.each([
     ["instant", "instant"],
     ["instant", "offer"],

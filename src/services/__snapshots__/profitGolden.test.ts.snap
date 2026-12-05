@@ -2,7 +2,7 @@
 
 exports[`Bazaar Flipper II: 1 % tax > chains (top 10) 1`] = `
 [
-  "chains: 108 rows, 16 shown, sorted by profit desc (tax 1 %, share 0.1)",
+  "chains: 314 rows, 16 shown, sorted by profit desc (tax 1 %, share 0.1)",
   "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 115429.22, x10 1154292.2, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
   "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 51317.405, x10 513174.05, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
   "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50998.862, x10 509988.62, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
@@ -66,7 +66,7 @@ exports[`Bazaar Flipper II: 1 % tax > fusions (top 10) 1`] = `
 
 exports[`Crocodile 10 (reptile output x1.2) > chains (top 10) 1`] = `
 [
-  "chains: 120 rows, 32 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "chains: 314 rows, 32 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
   "Dodo (L34) <- 2 Tortoise + 5 Condor x2.4: steps 4, cost/shard 333594.56, price 457796.2, profit 118479.18, x10 1184791.8, shoppingList 4609637.2, fusions 45, materials 2, vol 49.47619, spread 0.31057204, override false",
   "Starborn (L44) <- 2 Blizzard + 5 Galaxy Fish x2: steps 5, cost/shard 3880895, price 4039050.9, profit 107667.74, x10 1076677.4, shoppingList 41709026, fusions 114, materials 4, vol 2.1369048, spread 0.35874069, override false",
   "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
@@ -107,7 +107,7 @@ exports[`Derpy's QUAD TAXES switched off > flips (top 3) 1`] = `
 
 exports[`Derpy's QUAD TAXES: 1.25 % × 4 > chains (top 10) 1`] = `
 [
-  "chains: 108 rows, 11 shown, sorted by profit desc (tax 5 %, share 0.1)",
+  "chains: 314 rows, 11 shown, sorted by profit desc (tax 5 %, share 0.1)",
   "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 38894.61, x10 388946.1, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
   "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 34437.025, x10 344370.25, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
   "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 14898.53, x10 148985.3, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
@@ -178,7 +178,7 @@ exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row 1`] = `
 
 exports[`buy order, instant sell > chains (top 10) 1`] = `
 [
-  "chains: 109 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "chains: 314 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
   "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 8288796.5, profit 748087.79, x10 7480877.9, shoppingList 77345827, fusions 31, materials 3, vol 5.1130952, spread 0.19496388, override false",
   "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1551559.9, profit 129888.4, x10 1298884, shoppingList 14022770, fusions 5, materials 2, vol 0.17261905, spread 0.58958417, override false",
   "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1379457.4, profit 87656.432, x10 876564.32, shoppingList 12745578, fusions 5, materials 2, vol 2.2857143, spread 0.2324427, override false",
@@ -210,7 +210,7 @@ exports[`buy order, instant sell > fusions (top 10) 1`] = `
 
 exports[`chains blind spot (pages-audit A1) > buy instant, sell instant 1`] = `
 {
-  "chainRows": 108,
+  "chainRows": 314,
   "outputs": [],
   "outputsWithoutChainRow": 0,
   "profitableFusionsForThem": 0,
@@ -219,7 +219,7 @@ exports[`chains blind spot (pages-audit A1) > buy instant, sell instant 1`] = `
 
 exports[`chains blind spot (pages-audit A1) > buy instant, sell offer 1`] = `
 {
-  "chainRows": 107,
+  "chainRows": 313,
   "outputs": [],
   "outputsWithoutChainRow": 0,
   "profitableFusionsForThem": 0,
@@ -228,7 +228,7 @@ exports[`chains blind spot (pages-audit A1) > buy instant, sell offer 1`] = `
 
 exports[`chains blind spot (pages-audit A1) > buy order, sell instant 1`] = `
 {
-  "chainRows": 109,
+  "chainRows": 314,
   "outputs": [],
   "outputsWithoutChainRow": 0,
   "profitableFusionsForThem": 0,
@@ -237,39 +237,16 @@ exports[`chains blind spot (pages-audit A1) > buy order, sell instant 1`] = `
 
 exports[`chains blind spot (pages-audit A1) > buy order, sell offer 1`] = `
 {
-  "chainRows": 109,
-  "outputs": [
-    "Abyssal Lanternfish",
-    "Ananke",
-    "Beetle",
-    "Black Widow",
-    "Brineling",
-    "Bullfrog",
-    "Cuboa",
-    "Groundhog",
-    "Hideongift",
-    "Inferno Koi",
-    "King Cobra",
-    "Komodo Dragon",
-    "Lotum",
-    "Moltenfish",
-    "Murkbat",
-    "Pangolin",
-    "Rabbit Godfather",
-    "Sea Witch",
-    "Stingray",
-    "Taurus",
-    "Viper",
-    "Water Hydra",
-  ],
-  "outputsWithoutChainRow": 22,
-  "profitableFusionsForThem": 1112,
+  "chainRows": 313,
+  "outputs": [],
+  "outputsWithoutChainRow": 0,
+  "profitableFusionsForThem": 0,
 }
 `;
 
 exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > chains (top 25) 1`] = `
 [
-  "chains: 108 rows, 16 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "chains: 314 rows, 16 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
   "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 105331.59, x10 1053315.9, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
   "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
   "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
@@ -429,7 +406,7 @@ exports[`fixture > is the trimmed 2026-12-05 snapshot, read through DataService 
 
 exports[`instant buy, sell offer > chains (top 10) 1`] = `
 [
-  "chains: 107 rows, 63 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "chains: 313 rows, 63 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
   "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4799983.5, profit 856752.53, x10 8567525.3, shoppingList 40945029, fusions 84, materials 3, vol 22.35119, spread 0.97927986, override false",
   "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 8647861.9, price 9499997, profit 733385.16, x10 7333851.6, shoppingList 89937764, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
   "Rabbit Godfather (L10) <- 1 Chameleon + 2 Tortoise x1: steps 3, cost/shard 770561.9, price 1199999.9, profit 414438, x10 4144380, shoppingList 7705619, fusions 30, materials 2, vol 32.690476, spread 0.93083569, override false",
@@ -461,7 +438,7 @@ exports[`instant buy, sell offer > fusions (top 10) 1`] = `
 
 exports[`patient: buy order, sell offer > chains (top 25) 1`] = `
 [
-  "chains: 109 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+  "chains: 313 rows, 13 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
   "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 9499997, profit 1944148.3, x10 19441483, shoppingList 77345827, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
   "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1909554, profit 483407.58, x10 4834075.8, shoppingList 14022770, fusions 5, materials 2, vol 12.5, spread 0.58958417, override false",
   "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1700102.2, profit 404293.17, x10 4042931.7, shoppingList 12745578, fusions 5, materials 2, vol 45.52381, spread 0.2324427, override false",
@@ -474,6 +451,7 @@ exports[`patient: buy order, sell offer > chains (top 25) 1`] = `
   "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 422514.5, profit 128069.57, x10 1280695.7, shoppingList 2891635, fusions 5, materials 2, vol 70.821429, spread 0.91792778, override false",
   "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 188000, profit 76592.5, x10 765925, shoppingList 1090575, fusions 5, materials 2, vol 32.880952, spread 0.59839769, override false",
   "Blue Crab (E23) <- 5 Mantis Shrimp + 5 Gimmiegold x2: steps 1, cost/shard 57982.75, price 132566.1, profit 72926.274, x10 729262.74, shoppingList 579827.5, fusions 5, materials 2, vol 82.97619, spread 0.91931194, override false",
+  "Viper (U21) <- 5 Chill + 2 Cuboa x2: steps 1, cost/shard 106985, price 167305.7, profit 58229.379, x10 582293.79, shoppingList 1069850, fusions 5, materials 2, vol 132.77976, spread 0.59329808, override false",
 ]
 `;
 
@@ -559,7 +537,7 @@ exports[`price overrides (pages-audit B1) > buy instant, sell instant 1`] = `
     "Bambuleaf",
   ],
   "chain": [
-    "chains: 139 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+    "chains: 314 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
     "Bambloom (R4) <- 5 Bambuleaf + 5 Bambuleaf x2: steps 1, cost/shard 5, price 1000000, profit 987495, x10 9874950, shoppingList 50, fusions 5, materials 1, vol 52.755952, spread 0.79038695, override true",
   ],
   "farming": [
@@ -590,7 +568,7 @@ exports[`price overrides (pages-audit B1) > buy order, sell offer 1`] = `
     "Bambloom",
   ],
   "chain": [
-    "chains: 109 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
+    "chains: 313 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
     "Bambloom (R4) <- 5 Bambuleaf + 5 Magma Slug x2: steps 1, cost/shard 91107.5, price 201703.4, profit 108074.61, x10 1080746.1, shoppingList 911075, fusions 5, materials 2, vol 213.36905, spread 2.0593674, override false",
   ],
   "farming": [

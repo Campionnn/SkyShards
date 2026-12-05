@@ -3,14 +3,19 @@ import type { CalculationParams, Data, Recipe } from "../types/types";
 import { getEffectiveOutputQuantity } from "./fusionMath";
 import { computeMinCosts } from "./minCostSolver";
 import { afterTax, worstSpread, type MarketData, type MarketSettings } from "./profitCalculator";
-import { buildQuantifiedTree, collectTreeStats } from "./recipeTree";
+import { assignQuantities, buildRecipeTree, collectTreeStats } from "./recipeTree";
 import type { RecipeTree } from "../types/types";
 
 /*
- * Multi-step fusion profits ("Fusion chains"): what each shard costs when every input is
- * either bought or fused itself, whichever is cheaper, all the way down. This is the
- * calculator's own min-cost solver run in coin mode with Bazaar buy prices as the direct
- * costs, so the chains match what the calculator would build for the same prices.
+ * Multi-step fusion profits ("Fusion chains"): what each shard costs to make by fusing,
+ * when every input is either bought or fused itself, whichever is cheaper, all the way
+ * down. This is the calculator's own min-cost solver run in coin mode with Bazaar buy
+ * prices as the direct costs, so the chains match what the calculator would build for
+ * the same prices.
+ *
+ * The result itself is always fused, even when buying it would be cheaper: with buy
+ * orders and sell offers, a shard can be cheaper to buy (at the highest buy order) than
+ * to fuse and still sell (at the cheapest sell offer) for more than fusing costs.
  *
  * Only top-of-book prices are used (no order-book walking), and fusing costs no coins.
  */
@@ -74,30 +79,68 @@ export interface ChainResult {
   rows: ChainRow[];
   /** The priced data the trees were built from, for drawing a row's tree. */
   pricedData: Data;
-  /** The cheapest path to a batch of a shard, quantified. */
+  /** The cheapest way to fuse a batch of a shard (its rows' recipe at the top), quantified. */
   treeFor: (outputId: string) => RecipeTree;
 }
 
 /**
- * Every fusable shard whose cheapest path is a fusion (not buying it), priced with buy prices
- * for the materials and the sale price for the result.
+ * The cheapest recipe for every shard that can be fused, and its cost per shard made, with
+ * the inputs at their cheapest (bought or fused). Where the solver already fuses a shard,
+ * that is its own choice and cost; where it buys one, the cheapest of its recipes.
+ */
+const bestRecipes = (data: Data, minCosts: Map<string, number>, choices: Map<string, { recipe: Recipe | null }>, crocodileMultiplier: number) => {
+  const best = new Map<string, { recipe: Recipe; cost: number }>();
+  for (const [outputId, choice] of choices) {
+    if (choice.recipe) {
+      best.set(outputId, { recipe: choice.recipe, cost: minCosts.get(outputId) ?? Infinity });
+      continue;
+    }
+    for (const recipe of data.recipes[outputId] ?? []) {
+      // The solver's own unit cost (fuse amounts, effective output; fusing is free here).
+      const [input1, input2] = recipe.inputs;
+      const inputsCost =
+        (minCosts.get(input1) ?? Infinity) * data.shards[input1].fuse_amount + (minCosts.get(input2) ?? Infinity) * data.shards[input2].fuse_amount;
+      const cost = inputsCost / getEffectiveOutputQuantity(recipe, crocodileMultiplier);
+      if (cost < (best.get(outputId)?.cost ?? Infinity)) best.set(outputId, { recipe, cost });
+    }
+  }
+  return best;
+};
+
+/**
+ * Every fusable shard, made by its cheapest recipe (with the inputs bought or fused, whichever
+ * is cheaper), priced with buy prices for the materials and the sale price for the result.
  */
 export const getChainRows = (data: Data, market: MarketData, settings: MarketSettings, crocodileLevel: number): ChainResult => {
   const keep = afterTax(settings.taxPercent);
   const params = coinParams(market.buyPrices, crocodileLevel);
   const pricedData = withPriceRates(data, market.buyPrices);
   const { minCosts, choices } = computeMinCosts(pricedData, params);
+  const crocodileMultiplier = 1 + (2 * crocodileLevel) / 100;
+  const best = bestRecipes(pricedData, minCosts, choices, crocodileMultiplier);
   // The shipped recipes have no loops; cycles only appear through recipe overrides, which the
   // Profits page doesn't use. Skip shards whose path loops anyway, rather than mispricing them.
-  const treeFor = (outputId: string) => buildQuantifiedTree(pricedData, outputId, CHAIN_BATCH_SIZE, choices, [], params);
-  const crocodileMultiplier = 1 + (2 * crocodileLevel) / 100;
+  // The top fusion is built here rather than from `choices`, so a shard the solver would rather
+  // buy is still fused at the top; below it, every shard follows the solver.
+  const treeFor = (outputId: string): RecipeTree => {
+    const recipe = best.get(outputId)!.recipe;
+    const [input1, input2] = recipe.inputs;
+    const tree: RecipeTree = {
+      shard: outputId,
+      method: "recipe",
+      recipe,
+      inputs: [buildRecipeTree(pricedData, input1, choices, [], params), buildRecipeTree(pricedData, input2, choices, [], params)],
+      quantity: 0,
+      craftsNeeded: 0,
+    };
+    assignQuantities(tree, CHAIN_BATCH_SIZE, pricedData, { total: 0 }, crocodileMultiplier);
+    return tree;
+  };
 
   const rows: ChainRow[] = [];
-  for (const [outputId, choice] of choices) {
-    const recipe = choice.recipe;
+  for (const [outputId, { recipe, cost: costPerShard }] of best) {
     const price = market.sellPrices[outputId];
-    const costPerShard = minCosts.get(outputId);
-    if (!recipe || price === undefined || costPerShard === undefined || !Number.isFinite(costPerShard)) continue;
+    if (price === undefined || !Number.isFinite(costPerShard)) continue;
 
     let tree: RecipeTree;
     try {

@@ -9,24 +9,31 @@ import type { MarketData, MarketSettings } from "./profitCalculator";
  *   M = 1 A + 1 B           (a cheap intermediate)
  *   T = 1 M + 1 C           (the target; buying M is dearer than fusing it)
  *   S = 1 A + 1 C           (a fusion that loses money: S sells for less than its inputs)
+ *   D = 1 A + 1 B           (cheaper to buy than to fuse, but sells for more than fusing costs)
+ *   P = 1 Q + 1 A, Q = 1 P + 1 B   (a recipe loop: P is bought, Q fused from it, P fused from Q)
  * fuse_amount is 1 everywhere so the costs are easy to follow.
  */
 
 const shard = (id: string): Shard => ({ id, name: id, family: "", type: "", rarity: "common", fuse_amount: 1, internal_id: `SHARD_${id}`, rate: 0 });
 
+const recipe = (input1: string, input2: string) => ({ inputs: [input1, input2] as [string, string], outputQuantity: 1, isReptile: false });
+
 const data: Data = {
-  shards: { A: shard("A"), B: shard("B"), C: shard("C"), M: shard("M"), T: shard("T"), S: shard("S") },
+  shards: Object.fromEntries(["A", "B", "C", "M", "T", "S", "D", "P", "Q"].map((id) => [id, shard(id)])),
   recipes: {
-    M: [{ inputs: ["A", "B"], outputQuantity: 1, isReptile: false }],
-    T: [{ inputs: ["M", "C"], outputQuantity: 1, isReptile: false }],
-    S: [{ inputs: ["A", "C"], outputQuantity: 1, isReptile: false }],
+    M: [recipe("A", "B")],
+    T: [recipe("M", "C")],
+    S: [recipe("A", "C")],
+    D: [recipe("A", "B")],
+    P: [recipe("Q", "A")],
+    Q: [recipe("P", "B")],
   },
 };
 
 const level = (price: number): OrderLevel => ({ price, amount: 1000, orders: 1 });
 
-const buyPrices = { A: 10, B: 20, C: 30, M: 100, T: 500, S: 1000 };
-const sellPrices = { A: 9, B: 18, C: 27, M: 90, T: 120, S: 35 };
+const buyPrices = { A: 10, B: 20, C: 30, M: 100, T: 500, S: 1000, D: 5, P: 5, Q: 1000 };
+const sellPrices = { A: 9, B: 18, C: 27, M: 90, T: 120, S: 35, D: 40, P: 4, Q: 900 };
 
 const market: MarketData = {
   buyPrices,
@@ -67,9 +74,26 @@ describe("getChainRows", () => {
     expect(taxed.profit).toBeCloseTo(120 * 0.9 - 60);
   });
 
-  it("keeps losing chains (filtered later by Only profitable) and leaves out shards that are cheaper to buy", () => {
+  it("keeps losing chains (filtered later by Only profitable) and lists every shard that has a recipe", () => {
     expect(row("S").profit).toBeCloseTo(35 - 40);
-    // Every shard here is fusable or bought; A, B and C have no recipe, so they never appear.
-    expect(rows.map((r) => r.outputId).sort()).toEqual(["M", "S", "T"]);
+    // A, B and C have no recipe, so they never appear.
+    expect(rows.map((r) => r.outputId).sort()).toEqual(["D", "M", "P", "Q", "S", "T"]);
+  });
+
+  it("fuses the result even when buying it is cheaper (pages-audit A1)", () => {
+    // Buying D costs 5, fusing it 10 + 20; it still sells for 40.
+    const fused = row("D");
+    expect(fused.costPerShard).toBeCloseTo(30);
+    expect(fused.profit).toBeCloseTo(40 - 30);
+    expect(fused.depth).toBe(1);
+    expect(treeFor("D").method).toBe("recipe");
+  });
+
+  it("buys the result where it appears again lower in its own chain", () => {
+    // P is bought (5) everywhere but at the top: P <- Q + A, Q <- P + B, so 5 + 20 + 10.
+    const loop = row("P");
+    expect(loop.costPerShard).toBeCloseTo(35);
+    expect(loop.depth).toBe(2);
+    expect(Object.fromEntries(loop.materials)).toEqual({ P: 10, B: 10, A: 10 });
   });
 });
