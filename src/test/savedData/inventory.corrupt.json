@@ -1,0 +1,6 @@
+{
+  "key": "inventory",
+  "build": "corrupted",
+  "notes": "Unparseable JSON loads as an empty inventory.",
+  "raw": "{\"C35\":64,\"U8\""
+}

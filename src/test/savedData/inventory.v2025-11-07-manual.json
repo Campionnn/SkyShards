@@ -1,0 +1,6 @@
+{
+  "key": "inventory",
+  "build": "08b6973 (2025-11-07) add inventory import and saving to local storage",
+  "notes": "{ shardId: count } typed in by hand. The loader at the time already ran every value through Number().",
+  "value": { "C4": 120, "C61": 64, "R6": 30, "U59": 7, "L6": 2 }
+}

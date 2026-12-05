@@ -1,0 +1,6 @@
+{
+  "key": "custom_prices_buy_order",
+  "build": "ef6ee8f (2026-10-15) improved price override handling",
+  "notes": "{ shardId: coins } overrides for Bazaar buy-order prices. (b7bbbfe wrote a single custom_prices key the day before; it was never allow-listed, so it was pruned and nothing migrates it.)",
+  "value": { "C4": 1520.5, "L6": 2500000, "U8": 48000 }
+}

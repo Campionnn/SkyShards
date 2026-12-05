@@ -1,0 +1,6 @@
+{
+  "key": "tree_export_options",
+  "build": "hand-edited / future build",
+  "notes": "Merged over the defaults (countOwned: true): missing or non-boolean fields keep their default, unknown fields are dropped.",
+  "value": { "includeFused": true, "allTrees": "yes", "format": "skyhanni" }
+}

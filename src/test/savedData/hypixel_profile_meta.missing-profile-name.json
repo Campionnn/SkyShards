@@ -1,0 +1,6 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "3e9eaf1 (2026-02-22) import of a profile without cute_name",
+  "notes": "profileName came straight from profile.cute_name; when that was undefined JSON.stringify left the field out. Today a partial record loads as null (no header) instead of rendering \"undefined\".",
+  "value": { "username": "Ke5o", "lastImportTime": 1771804800000 }
+}

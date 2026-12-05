@@ -1,0 +1,6 @@
+{
+  "key": "owned_attributes",
+  "build": "hand-edited",
+  "notes": "A list instead of an object loads as no owned attributes.",
+  "value": [["C35", 96]]
+}

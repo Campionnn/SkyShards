@@ -1,0 +1,6 @@
+{
+  "key": "ss_ads_blocked",
+  "build": "78a52ad (2026-10-14) better ad block detection",
+  "notes": "Written and read only by the inline script in index.html: \"1\" collapses the ad space on first paint; the key is removed once ads load. Allow-listed by 3059866.",
+  "raw": "1"
+}

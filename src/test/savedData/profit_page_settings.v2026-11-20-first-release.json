@@ -1,0 +1,16 @@
+{
+  "key": "profit_page_settings",
+  "build": "2333418 (2026-11-20) Add Profits page (#67)",
+  "notes": "The first Profits release: no applyMayorTax, no columnOrder, and no chains tab yet.",
+  "value": {
+    "buyMode": "order",
+    "sellMode": "offer",
+    "taxPercent": 1.125,
+    "marketSharePercent": 5,
+    "minVolume": 100,
+    "maxSpreadPercent": 50,
+    "useOverrides": false,
+    "activeTab": "flips",
+    "hiddenColumns": ["farming:margin", "flips:tenPercentOffer"]
+  }
+}

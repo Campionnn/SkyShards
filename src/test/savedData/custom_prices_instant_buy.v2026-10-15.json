@@ -1,0 +1,6 @@
+{
+  "key": "custom_prices_instant_buy",
+  "build": "ef6ee8f (2026-10-15) improved price override handling",
+  "notes": "{ shardId: coins } overrides for Bazaar instant-buy prices, kept apart from the buy-order ones.",
+  "value": { "C4": 1800, "C67": 950.25, "R94": 1200000 }
+}

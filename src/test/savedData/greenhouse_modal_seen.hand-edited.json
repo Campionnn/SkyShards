@@ -1,0 +1,6 @@
+{
+  "key": "greenhouse_modal_seen",
+  "build": "hand-edited",
+  "notes": "8e8ba6d treated any stored value as seen; today only the exact string \"true\" does, so this shows the announcement again. No build ever wrote anything but \"true\".",
+  "raw": "1"
+}

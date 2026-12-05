@@ -1,0 +1,6 @@
+{
+  "key": "customRates",
+  "build": "473e3d1 (2025-07-04) init commit",
+  "notes": "The first Shards-page editor stored every rate that differed from rates.json at the time. A cleared input became NaN, which JSON.stringify writes as null. Old defaults that rates.json has since changed now count as custom rates, and E29 is an id today's fusion-data.json no longer has.",
+  "value": { "C4": 250, "C61": 288, "U59": null, "R6": 12.5, "E29": 0.5 }
+}

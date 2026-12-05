@@ -1,0 +1,6 @@
+{
+  "key": "calculator_save_enabled",
+  "build": "c863203 (2025-07-11) feature: add auto-save",
+  "notes": "Bare string, not JSON. c863203 wrote enabled.toString(); eaef5cf (2025-08-13) switched to enabled ? \"true\" : \"false\" (same bytes) and made a missing key mean first visit + enabled.",
+  "raw": "true"
+}

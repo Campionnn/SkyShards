@@ -1,0 +1,6 @@
+{
+  "key": "optimizer_settings",
+  "build": "hand-edited",
+  "notes": "An empty order means every rarity; a non-numeric percentage falls back to 25.",
+  "value": { "rarityOrder": [], "minSavingsPercent": "abc" }
+}

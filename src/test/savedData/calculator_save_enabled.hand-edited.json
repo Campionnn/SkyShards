@@ -1,0 +1,6 @@
+{
+  "key": "calculator_save_enabled",
+  "build": "hand-edited",
+  "notes": "Anything other than the exact string \"true\" reads as disabled; it is still not a first visit.",
+  "raw": "1"
+}

@@ -1,0 +1,18 @@
+{
+  "key": "profit_page_settings",
+  "build": "c376e22 (2026-12-05) reorder columns (#70)",
+  "notes": "Adds columnOrder per tab. Unknown tabs and non-list entries are dropped, non-string ids filtered out.",
+  "value": {
+    "buyMode": "order",
+    "sellMode": "instant",
+    "taxPercent": 1.25,
+    "applyMayorTax": true,
+    "marketSharePercent": 25,
+    "minVolume": 10,
+    "maxSpreadPercent": 100,
+    "useOverrides": true,
+    "activeTab": "inventory",
+    "hiddenColumns": ["fusions:margin"],
+    "columnOrder": { "farming": ["name", "profit", "margin"], "fusions": "profit", "bazaar": ["name"], "flips": ["spread", 3, "name"] }
+  }
+}

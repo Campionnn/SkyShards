@@ -1,0 +1,6 @@
+{
+  "key": "skyshards_profile_type",
+  "build": "eaef5cf (2025-08-13) introduction modal for profile type",
+  "notes": "Bare string written by the welcome modal. Nothing reads it back today (write-only), but it must survive the startup prune.",
+  "raw": "ironman"
+}

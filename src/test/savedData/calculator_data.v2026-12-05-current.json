@@ -1,0 +1,47 @@
+{
+  "key": "calculator_data",
+  "build": "e5cee29 (2026-12-05) current dev",
+  "notes": "What saveFormData writes today: every field except shard/quantity. Callers still put whole Shard objects (incl. the newer synthesized/chameleon/recipe_type fields) into shardQuantities; only { shard: { id }, quantity } survives a load.",
+  "value": {
+    "hunterFortune": 122,
+    "excludeChameleon": true,
+    "frogBonus": false,
+    "newtLevel": 10,
+    "salamanderLevel": 0,
+    "lizardKingLevel": 3,
+    "leviathanLevel": 4,
+    "pythonLevel": 5,
+    "kingCobraLevel": 6,
+    "seaSerpentLevel": 7,
+    "tiamatLevel": 8,
+    "crocodileLevel": 10,
+    "kuudraTier": "t3",
+    "moneyPerHour": 2000000,
+    "customKuudraTime": true,
+    "kuudraTimeSeconds": 90,
+    "noWoodenBait": true,
+    "ironManView": false,
+    "instantBuyPrices": false,
+    "craftPenalty": 1000,
+    "materialsOnly": false,
+    "selectedShardKeys": ["C67"],
+    "shardQuantities": [
+      {
+        "shard": {
+          "name": "Pollendart",
+          "family": "Bug Family",
+          "type": "Foraging",
+          "rarity": "common",
+          "fuse_amount": 5,
+          "synthesized": true,
+          "chameleon": true,
+          "recipe_type": null,
+          "internal_id": "SHARD_POLLENDART",
+          "id": "C67",
+          "rate": 7.2
+        },
+        "quantity": 40
+      }
+    ]
+  }
+}

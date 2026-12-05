@@ -1,0 +1,6 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "3e9eaf1 (2026-02-22) inventory import from hypixel api",
+  "notes": "Written after each import: username, the profile's cute_name and Date.now().",
+  "value": { "username": "Ke5o", "profileName": "Mango", "lastImportTime": 1771804800000 }
+}

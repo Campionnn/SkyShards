@@ -1,0 +1,6 @@
+{
+  "key": "calculator_save_enabled",
+  "build": "eaef5cf (2025-08-13) and later",
+  "notes": "Auto-save switched off: the saved form is ignored and the welcome modal stays hidden (the key exists, so it is not a first visit).",
+  "raw": "false"
+}

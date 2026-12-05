@@ -1,0 +1,6 @@
+{
+  "key": "inventory_disabled_shards",
+  "build": "hand-edited",
+  "notes": "An object instead of a list loads as nothing disabled.",
+  "value": { "C67": true }
+}

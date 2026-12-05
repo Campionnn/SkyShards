@@ -1,0 +1,6 @@
+{
+  "key": "custom_prices_buy_order",
+  "build": "hand-edited",
+  "notes": "Prices go through Number() like the shard counts: \"12\" is kept as 12, \"1,500\" (NaN) is dropped.",
+  "value": { "C4": "1,500", "U8": "12", "L6": 2500000 }
+}

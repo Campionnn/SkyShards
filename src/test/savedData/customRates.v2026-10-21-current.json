@@ -1,0 +1,6 @@
+{
+  "key": "customRates",
+  "build": "df478b2 (2026-10-21) centralize storage keys",
+  "notes": "Only rates that differ from rates.json; 0 marks a shard as not farmable.",
+  "value": { "C4": 300, "U59": 0, "L6": 0.25, "R94": 0.1 }
+}

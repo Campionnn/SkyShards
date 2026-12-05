@@ -1,0 +1,6 @@
+{
+  "key": "greenhouse_modal_seen",
+  "build": "8e8ba6d (2026-02-01) greenhouse announcement",
+  "notes": "Bare \"true\" once the announcement was dismissed (allow-listed by 04a86f6 the next day).",
+  "raw": "true"
+}

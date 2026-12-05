@@ -1,0 +1,6 @@
+{
+  "key": "inventory_disabled_shards",
+  "build": "hand-edited",
+  "notes": "Only strings are kept; a non-string would never match a shard id.",
+  "value": ["C67", 7, null, "U57", { "id": "L6" }]
+}

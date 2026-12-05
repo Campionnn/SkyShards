@@ -1,0 +1,17 @@
+{
+  "key": "profit_page_settings",
+  "build": "de4f5a8 (2026-11-20) fusion chains, tax presets",
+  "notes": "Adds applyMayorTax and the chains tab.",
+  "value": {
+    "buyMode": "instant",
+    "sellMode": "offer",
+    "taxPercent": 1,
+    "applyMayorTax": false,
+    "marketSharePercent": 10,
+    "minVolume": 0,
+    "maxSpreadPercent": 0,
+    "useOverrides": true,
+    "activeTab": "chains",
+    "hiddenColumns": []
+  }
+}

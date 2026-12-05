@@ -1,0 +1,6 @@
+{
+  "key": "optimizer_settings",
+  "build": "hand-edited",
+  "notes": "Unknown and repeated rarities are dropped; the percentage is rounded and clamped to 0-100.",
+  "value": { "rarityOrder": ["mythic", "rare", "rare", "common"], "minSavingsPercent": 250.6, "skipCommon": true }
+}

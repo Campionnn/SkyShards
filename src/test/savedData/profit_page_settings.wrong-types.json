@@ -1,0 +1,18 @@
+{
+  "key": "profit_page_settings",
+  "build": "hand-edited",
+  "notes": "Every out-of-range or mistyped field falls back to its default on its own.",
+  "value": {
+    "buyMode": "sell",
+    "sellMode": "offer",
+    "taxPercent": 150,
+    "applyMayorTax": "no",
+    "marketSharePercent": -1,
+    "minVolume": "100",
+    "maxSpreadPercent": 300,
+    "useOverrides": 0,
+    "activeTab": "bazaar",
+    "hiddenColumns": "farming:margin",
+    "columnOrder": []
+  }
+}

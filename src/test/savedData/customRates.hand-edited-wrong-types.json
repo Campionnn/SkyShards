@@ -1,0 +1,6 @@
+{
+  "key": "customRates",
+  "build": "hand-edited",
+  "notes": "customRates keeps only real numbers: numeric strings are dropped here (the shard-count slots coerce them instead).",
+  "value": { "C4": "250", "C61": 300, "R6": true, "U59": [1], "L6": 1.5 }
+}

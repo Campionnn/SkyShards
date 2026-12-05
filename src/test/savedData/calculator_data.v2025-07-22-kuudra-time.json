@@ -1,0 +1,24 @@
+{
+  "key": "calculator_data",
+  "build": "157bcc0 (2025-07-22) added custom kuudra completion time section",
+  "notes": "After ca110b9 (2025-07-12) the target shard and quantity are no longer saved; frogBonus replaces frogPet. Adds customKuudraTime/kuudraTimeSeconds; still no ironManView, instantBuyPrices, craftPenalty or multi-shard fields.",
+  "value": {
+    "hunterFortune": 210,
+    "excludeChameleon": true,
+    "frogBonus": true,
+    "newtLevel": 10,
+    "salamanderLevel": 10,
+    "lizardKingLevel": 10,
+    "leviathanLevel": 9,
+    "pythonLevel": 7,
+    "kingCobraLevel": 6,
+    "seaSerpentLevel": 5,
+    "tiamatLevel": 4,
+    "crocodileLevel": 7,
+    "kuudraTier": "t5",
+    "moneyPerHour": 25000000,
+    "customKuudraTime": true,
+    "kuudraTimeSeconds": 95,
+    "noWoodenBait": true
+  }
+}

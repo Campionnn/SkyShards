@@ -1,0 +1,6 @@
+{
+  "key": "custom_prices_instant_buy",
+  "build": "corrupted",
+  "notes": "Unparseable JSON loads as no overrides.",
+  "raw": "{C4: 1800}"
+}

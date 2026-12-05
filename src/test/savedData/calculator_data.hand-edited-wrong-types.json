@@ -1,0 +1,32 @@
+{
+  "key": "calculator_data",
+  "build": "hand-edited / browser extension",
+  "notes": "Wrong types, out-of-range values, a removed enum value, an unknown field and malformed multi-shard entries. Each bad field must fall back on its own; the good ones load.",
+  "value": {
+    "hunterFortune": "300",
+    "excludeChameleon": "true",
+    "frogBonus": true,
+    "newtLevel": 11,
+    "salamanderLevel": -1,
+    "lizardKingLevel": 10,
+    "leviathanLevel": null,
+    "pythonLevel": 4.5,
+    "kingCobraLevel": 0,
+    "seaSerpentLevel": 0,
+    "tiamatLevel": 0,
+    "crocodileLevel": 10,
+    "kuudraTier": "t6",
+    "moneyPerHour": -5,
+    "customKuudraTime": true,
+    "kuudraTimeSeconds": 0,
+    "noWoodenBait": 1,
+    "ironManView": true,
+    "instantBuyPrices": false,
+    "craftPenalty": "0.8",
+    "materialsOnly": true,
+    "selectedShardKeys": ["C4", 7],
+    "shardQuantities": [{ "shard": { "name": "Phanpyre" }, "quantity": 3 }],
+    "theme": "dark",
+    "lastTarget": "Tiamat"
+  }
+}

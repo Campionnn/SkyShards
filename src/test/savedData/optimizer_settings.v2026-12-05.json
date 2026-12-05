@@ -1,0 +1,6 @@
+{
+  "key": "optimizer_settings",
+  "build": "c63e03d (2026-12-05) Add Optimize Inventory (#69)",
+  "notes": "Rarity order (rarities left out are skipped) and the minimum saving in percent.",
+  "value": { "rarityOrder": ["legendary", "epic", "rare"], "minSavingsPercent": 40 }
+}

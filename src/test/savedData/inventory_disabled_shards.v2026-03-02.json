@@ -1,0 +1,6 @@
+{
+  "key": "inventory_disabled_shards",
+  "build": "ab27fd0 (2026-03-02) disable shards to be used from inventory",
+  "notes": "string[] of shard ids the inventory calculation must not use. Missing from main.tsx's VALID_KEYS until ef6ee8f (2026-10-15), so earlier builds deleted it on every load.",
+  "value": ["C67", "L6", "U57"]
+}

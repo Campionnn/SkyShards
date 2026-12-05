@@ -1,0 +1,521 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`saved data fixtures > calculator_data.corrupt-truncated.json > survives the startup prune and loads without writing 1`] = `null`;
+
+exports[`saved data fixtures > calculator_data.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "crocodileLevel": 10,
+  "customKuudraTime": true,
+  "frogBonus": true,
+  "instantBuyPrices": false,
+  "ironManView": true,
+  "kingCobraLevel": 0,
+  "lizardKingLevel": 10,
+  "materialsOnly": true,
+  "pythonLevel": 4.5,
+  "seaSerpentLevel": 0,
+  "tiamatLevel": 0,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2025-07-11-first-autosave.json > survives the startup prune and loads without writing 1`] = `
+{
+  "crocodileLevel": 4,
+  "excludeChameleon": false,
+  "hunterFortune": 121,
+  "kingCobraLevel": 0,
+  "kuudraTier": "t4",
+  "leviathanLevel": 5,
+  "lizardKingLevel": 8,
+  "moneyPerHour": null,
+  "newtLevel": 10,
+  "noWoodenBait": false,
+  "pythonLevel": 3,
+  "quantity": 4,
+  "salamanderLevel": 10,
+  "seaSerpentLevel": 2,
+  "shard": "Tiamat",
+  "tiamatLevel": 1,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2025-07-22-kuudra-time.json > survives the startup prune and loads without writing 1`] = `
+{
+  "crocodileLevel": 7,
+  "customKuudraTime": true,
+  "excludeChameleon": true,
+  "frogBonus": true,
+  "hunterFortune": 210,
+  "kingCobraLevel": 6,
+  "kuudraTier": "t5",
+  "kuudraTimeSeconds": 95,
+  "leviathanLevel": 9,
+  "lizardKingLevel": 10,
+  "moneyPerHour": 25000000,
+  "newtLevel": 10,
+  "noWoodenBait": true,
+  "pythonLevel": 7,
+  "salamanderLevel": 10,
+  "seaSerpentLevel": 5,
+  "tiamatLevel": 4,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2025-07-29-coins-craft-penalty.json > survives the startup prune and loads without writing 1`] = `
+{
+  "craftPenalty": 2.5,
+  "crocodileLevel": 0,
+  "customKuudraTime": false,
+  "excludeChameleon": false,
+  "frogBonus": false,
+  "hunterFortune": 0,
+  "instantBuyPrices": true,
+  "ironManView": false,
+  "kingCobraLevel": 0,
+  "kuudraTier": "none",
+  "kuudraTimeSeconds": null,
+  "leviathanLevel": 0,
+  "lizardKingLevel": 0,
+  "moneyPerHour": null,
+  "newtLevel": 0,
+  "noWoodenBait": false,
+  "pythonLevel": 0,
+  "salamanderLevel": 0,
+  "seaSerpentLevel": 0,
+  "tiamatLevel": 0,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2025-10-12-materials-only-shard-objects.json > survives the startup prune and loads without writing 1`] = `
+{
+  "craftPenalty": 0.8,
+  "crocodileLevel": 5,
+  "customKuudraTime": false,
+  "excludeChameleon": false,
+  "frogBonus": true,
+  "hunterFortune": 150,
+  "instantBuyPrices": false,
+  "ironManView": true,
+  "kingCobraLevel": 0,
+  "kuudraTier": "none",
+  "kuudraTimeSeconds": null,
+  "leviathanLevel": 3,
+  "lizardKingLevel": 5,
+  "materialsOnly": true,
+  "moneyPerHour": null,
+  "newtLevel": 10,
+  "noWoodenBait": false,
+  "pythonLevel": 0,
+  "salamanderLevel": 8,
+  "seaSerpentLevel": 0,
+  "selectedShardKeys": [
+    "C4",
+    "U8",
+    "L6",
+  ],
+  "shardQuantities": [
+    {
+      "quantity": 96,
+      "shard": {
+        "id": "C4",
+      },
+    },
+    {
+      "quantity": 12,
+      "shard": {
+        "id": "U8",
+      },
+    },
+    {
+      "quantity": 1,
+      "shard": {
+        "id": "L6",
+      },
+    },
+  ],
+  "tiamatLevel": 0,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2026-07-27-shard-ids.json > survives the startup prune and loads without writing 1`] = `
+{
+  "craftPenalty": 0.8,
+  "crocodileLevel": 10,
+  "customKuudraTime": false,
+  "excludeChameleon": true,
+  "frogBonus": true,
+  "hunterFortune": 284,
+  "instantBuyPrices": false,
+  "ironManView": true,
+  "kingCobraLevel": 10,
+  "kuudraTier": "t5",
+  "kuudraTimeSeconds": null,
+  "leviathanLevel": 10,
+  "lizardKingLevel": 10,
+  "materialsOnly": true,
+  "moneyPerHour": 40000000,
+  "newtLevel": 10,
+  "noWoodenBait": true,
+  "pythonLevel": 10,
+  "salamanderLevel": 10,
+  "seaSerpentLevel": 8,
+  "selectedShardKeys": [
+    "U8",
+    "C4",
+  ],
+  "shardQuantities": [
+    {
+      "quantity": 64,
+      "shard": {
+        "id": "U8",
+      },
+    },
+    {
+      "quantity": 10,
+      "shard": {
+        "id": "C4",
+      },
+    },
+  ],
+  "tiamatLevel": 6,
+}
+`;
+
+exports[`saved data fixtures > calculator_data.v2026-12-05-current.json > survives the startup prune and loads without writing 1`] = `
+{
+  "craftPenalty": 1000,
+  "crocodileLevel": 10,
+  "customKuudraTime": true,
+  "excludeChameleon": true,
+  "frogBonus": false,
+  "hunterFortune": 122,
+  "instantBuyPrices": false,
+  "ironManView": false,
+  "kingCobraLevel": 6,
+  "kuudraTier": "t3",
+  "kuudraTimeSeconds": 90,
+  "leviathanLevel": 4,
+  "lizardKingLevel": 3,
+  "materialsOnly": false,
+  "moneyPerHour": 2000000,
+  "newtLevel": 10,
+  "noWoodenBait": true,
+  "pythonLevel": 5,
+  "salamanderLevel": 0,
+  "seaSerpentLevel": 7,
+  "selectedShardKeys": [
+    "C67",
+  ],
+  "shardQuantities": [
+    {
+      "quantity": 40,
+      "shard": {
+        "id": "C67",
+      },
+    },
+  ],
+  "tiamatLevel": 8,
+}
+`;
+
+exports[`saved data fixtures > calculator_save_enabled.disabled.json > survives the startup prune and loads without writing 1`] = `
+{
+  "firstVisit": false,
+  "saveEnabled": false,
+}
+`;
+
+exports[`saved data fixtures > calculator_save_enabled.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+{
+  "firstVisit": false,
+  "saveEnabled": false,
+}
+`;
+
+exports[`saved data fixtures > calculator_save_enabled.v2025-07-11-enabled.json > survives the startup prune and loads without writing 1`] = `
+{
+  "firstVisit": false,
+  "saveEnabled": true,
+}
+`;
+
+exports[`saved data fixtures > custom_prices_buy_order.v2026-10-15.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C4" => 1520.5,
+  "L6" => 2500000,
+  "U8" => 48000,
+}
+`;
+
+exports[`saved data fixtures > custom_prices_buy_order.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "U8" => 12,
+  "L6" => 2500000,
+}
+`;
+
+exports[`saved data fixtures > custom_prices_instant_buy.corrupt.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+
+exports[`saved data fixtures > custom_prices_instant_buy.v2026-10-15.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C4" => 1800,
+  "C67" => 950.25,
+  "R94" => 1200000,
+}
+`;
+
+exports[`saved data fixtures > customRates.corrupt.json > survives the startup prune and loads without writing 1`] = `{}`;
+
+exports[`saved data fixtures > customRates.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "C61": 300,
+  "L6": 1.5,
+}
+`;
+
+exports[`saved data fixtures > customRates.v2025-07-04-init.json > survives the startup prune and loads without writing 1`] = `
+{
+  "C4": 250,
+  "C61": 288,
+  "E29": 0.5,
+  "R6": 12.5,
+}
+`;
+
+exports[`saved data fixtures > customRates.v2026-10-21-current.json > survives the startup prune and loads without writing 1`] = `
+{
+  "C4": 300,
+  "L6": 0.25,
+  "R94": 0.1,
+  "U59": 0,
+}
+`;
+
+exports[`saved data fixtures > greenhouse_modal_seen.hand-edited.json > survives the startup prune and loads without writing 1`] = `false`;
+
+exports[`saved data fixtures > greenhouse_modal_seen.v2026-02-01.json > survives the startup prune and loads without writing 1`] = `true`;
+
+exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > survives the startup prune and loads without writing 1`] = `
+{
+  "lastImportTime": 1781000000000,
+  "profileName": "Banana",
+  "username": "Ke5o",
+}
+`;
+
+exports[`saved data fixtures > hypixel_profile_meta.missing-profile-name.json > survives the startup prune and loads without writing 1`] = `null`;
+
+exports[`saved data fixtures > hypixel_profile_meta.v2026-02-22-import.json > survives the startup prune and loads without writing 1`] = `
+{
+  "lastImportTime": 1771804800000,
+  "profileName": "Mango",
+  "username": "Ke5o",
+}
+`;
+
+exports[`saved data fixtures > hypixel_profile_meta.wrong-types.json > survives the startup prune and loads without writing 1`] = `null`;
+
+exports[`saved data fixtures > inventory.corrupt.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+
+exports[`saved data fixtures > inventory.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C35" => 40,
+  "R8" => 0,
+  "E5" => 1,
+  "C4" => 12.5,
+  "C61" => 3,
+}
+`;
+
+exports[`saved data fixtures > inventory.v2025-11-07-manual.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C4" => 120,
+  "C61" => 64,
+  "R6" => 30,
+  "U59" => 7,
+  "L6" => 2,
+}
+`;
+
+exports[`saved data fixtures > inventory.v2026-02-22-hypixel-import.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C35" => 64,
+  "U8" => 18,
+  "R8" => 0,
+  "E5" => 3,
+  "L6" => 1,
+  "C67" => 412,
+  "U57" => 95,
+  "R94" => 2,
+  "E29" => 6,
+}
+`;
+
+exports[`saved data fixtures > inventory_disabled_shards.not-an-array.json > survives the startup prune and loads without writing 1`] = `Set {}`;
+
+exports[`saved data fixtures > inventory_disabled_shards.v2026-03-02.json > survives the startup prune and loads without writing 1`] = `
+Set {
+  "C67",
+  "L6",
+  "U57",
+}
+`;
+
+exports[`saved data fixtures > inventory_disabled_shards.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+Set {
+  "C67",
+  "U57",
+}
+`;
+
+exports[`saved data fixtures > optimizer_settings.empty-order.json > survives the startup prune and loads without writing 1`] = `
+{
+  "minSavingsPercent": 25,
+  "rarityOrder": [
+    "common",
+    "uncommon",
+    "rare",
+    "epic",
+    "legendary",
+  ],
+}
+`;
+
+exports[`saved data fixtures > optimizer_settings.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+{
+  "minSavingsPercent": 100,
+  "rarityOrder": [
+    "rare",
+    "common",
+  ],
+}
+`;
+
+exports[`saved data fixtures > optimizer_settings.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `
+{
+  "minSavingsPercent": 40,
+  "rarityOrder": [
+    "legendary",
+    "epic",
+    "rare",
+  ],
+}
+`;
+
+exports[`saved data fixtures > owned_attributes.not-an-object.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+
+exports[`saved data fixtures > owned_attributes.v2026-02-22-hypixel-import.json > survives the startup prune and loads without writing 1`] = `
+Map {
+  "C35" => 96,
+  "U8" => 64,
+  "R8" => 20,
+  "E5" => 6,
+  "L6" => 4,
+  "R45" => 48,
+}
+`;
+
+exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax.json > survives the startup prune and loads without writing 1`] = `
+{
+  "activeTab": "chains",
+  "applyMayorTax": false,
+  "buyMode": "instant",
+  "columnOrder": {},
+  "hiddenColumns": [],
+  "marketSharePercent": 10,
+  "maxSpreadPercent": 0,
+  "minVolume": 0,
+  "sellMode": "offer",
+  "taxPercent": 1,
+  "useOverrides": true,
+}
+`;
+
+exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.json > survives the startup prune and loads without writing 1`] = `
+{
+  "activeTab": "flips",
+  "applyMayorTax": true,
+  "buyMode": "order",
+  "columnOrder": {},
+  "hiddenColumns": [
+    "farming:margin",
+    "flips:tenPercentOffer",
+  ],
+  "marketSharePercent": 5,
+  "maxSpreadPercent": 50,
+  "minVolume": 100,
+  "sellMode": "offer",
+  "taxPercent": 1.125,
+  "useOverrides": false,
+}
+`;
+
+exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.json > survives the startup prune and loads without writing 1`] = `
+{
+  "activeTab": "inventory",
+  "applyMayorTax": true,
+  "buyMode": "order",
+  "columnOrder": {
+    "farming": [
+      "name",
+      "profit",
+      "margin",
+    ],
+    "flips": [
+      "spread",
+      "name",
+    ],
+  },
+  "hiddenColumns": [
+    "fusions:margin",
+  ],
+  "marketSharePercent": 25,
+  "maxSpreadPercent": 100,
+  "minVolume": 10,
+  "sellMode": "instant",
+  "taxPercent": 1.25,
+  "useOverrides": true,
+}
+`;
+
+exports[`saved data fixtures > profit_page_settings.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "activeTab": "farming",
+  "applyMayorTax": true,
+  "buyMode": "instant",
+  "columnOrder": {},
+  "hiddenColumns": [],
+  "marketSharePercent": 10,
+  "maxSpreadPercent": 300,
+  "minVolume": 0,
+  "sellMode": "offer",
+  "taxPercent": 1.25,
+  "useOverrides": true,
+}
+`;
+
+exports[`saved data fixtures > skyshards_profile_type.normal.json > survives the startup prune and loads without writing 1`] = `"normal"`;
+
+exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > survives the startup prune and loads without writing 1`] = `"ironman"`;
+
+exports[`saved data fixtures > skyshards_use_inventory.disabled.json > survives the startup prune and loads without writing 1`] = `false`;
+
+exports[`saved data fixtures > skyshards_use_inventory.v2026-03-07-enabled.json > survives the startup prune and loads without writing 1`] = `true`;
+
+exports[`saved data fixtures > ss_ads_blocked.v2026-10-14-blocked.json > survives the startup prune and loads without writing 1`] = `true`;
+
+exports[`saved data fixtures > tree_export_options.partial-and-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "allTrees": false,
+  "countOwned": true,
+  "includeFused": true,
+}
+`;
+
+exports[`saved data fixtures > tree_export_options.v2026-11-20.json > survives the startup prune and loads without writing 1`] = `
+{
+  "allTrees": true,
+  "countOwned": false,
+  "includeFused": true,
+}
+`;

@@ -1,0 +1,6 @@
+{
+  "key": "calculator_data",
+  "build": "corrupted",
+  "notes": "Truncated JSON (hand-edited or a half-copied profile). Loads as null, so the calculator starts from its defaults; it must not throw.",
+  "raw": "{\"hunterFortune\":300,\"excludeChameleon\":false,\"frogBonus\":true,\"newtLevel\":10,\"crocodileLevel\":1"
+}

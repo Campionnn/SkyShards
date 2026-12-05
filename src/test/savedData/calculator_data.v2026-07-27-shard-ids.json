@@ -1,0 +1,47 @@
+{
+  "key": "calculator_data",
+  "build": "08597ce (2026-07-27) id/key cleanup",
+  "notes": "ShardWithKey is gone: shardQuantities now holds plain Shard objects ({ ...fusion-data shard, id, rate }); that build's fusion-data.json had no internal_id. The per-item schema (shard.id + quantity) dates from d05950a.",
+  "value": {
+    "hunterFortune": 284,
+    "excludeChameleon": true,
+    "frogBonus": true,
+    "newtLevel": 10,
+    "salamanderLevel": 10,
+    "lizardKingLevel": 10,
+    "leviathanLevel": 10,
+    "pythonLevel": 10,
+    "kingCobraLevel": 10,
+    "seaSerpentLevel": 8,
+    "tiamatLevel": 6,
+    "crocodileLevel": 10,
+    "kuudraTier": "t5",
+    "moneyPerHour": 40000000,
+    "customKuudraTime": false,
+    "kuudraTimeSeconds": null,
+    "noWoodenBait": true,
+    "ironManView": true,
+    "instantBuyPrices": false,
+    "craftPenalty": 0.8,
+    "materialsOnly": true,
+    "selectedShardKeys": ["U8", "C4"],
+    "shardQuantities": [
+      {
+        "shard": {
+          "name": "Salamander",
+          "family": "Reptile and Lizard Family",
+          "type": "Hunting",
+          "rarity": "uncommon",
+          "fuse_amount": 2,
+          "id": "U8",
+          "rate": 0
+        },
+        "quantity": 64
+      },
+      {
+        "shard": { "name": "Phanpyre", "family": "Phantom Family", "type": "Foraging", "rarity": "common", "fuse_amount": 5, "id": "C4", "rate": 216 },
+        "quantity": 10
+      }
+    ]
+  }
+}

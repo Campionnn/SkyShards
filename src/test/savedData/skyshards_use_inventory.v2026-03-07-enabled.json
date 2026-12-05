@@ -1,0 +1,6 @@
+{
+  "key": "skyshards_use_inventory",
+  "build": "31d5df6 (2026-03-07) merge smart and normal calculator",
+  "notes": "Bare \"true\"/\"false\" written by CalculatorPage until df478b2 moved it into a slot. It was missing from main.tsx's VALID_KEYS until then, so the startup cleanup deleted it on every load; it is in KNOWN_KEYS now.",
+  "raw": "true"
+}

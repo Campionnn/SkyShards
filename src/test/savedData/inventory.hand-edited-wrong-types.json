@@ -1,0 +1,6 @@
+{
+  "key": "inventory",
+  "build": "hand-edited",
+  "notes": "Every value goes through Number(): numeric strings and true are coerced (\"40\" -> 40, true -> 1), null becomes 0, and anything that is not a finite number afterwards (\"abc\", 1e999 = Infinity) is dropped.",
+  "raw": "{\"C35\":\"40\",\"U8\":\"abc\",\"R8\":null,\"E5\":true,\"L6\":1e999,\"C4\":12.5,\"C61\":[3]}"
+}

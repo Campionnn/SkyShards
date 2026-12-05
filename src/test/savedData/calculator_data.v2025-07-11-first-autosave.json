@@ -1,0 +1,24 @@
+{
+  "key": "calculator_data",
+  "build": "c863203 (2025-07-11) feature: add auto-save",
+  "notes": "The first auto-save build stored the whole form: the target shard (by name) and quantity too, the Frog pet as frogPet (renamed frogBonus on 2025-07-14 in 42bf483), and moneyPerHour Infinity as null (JSON has no Infinity). No Kuudra-time, mode, craft-penalty or multi-shard fields yet.",
+  "value": {
+    "shard": "Tiamat",
+    "quantity": 4,
+    "hunterFortune": 121,
+    "excludeChameleon": false,
+    "frogPet": true,
+    "newtLevel": 10,
+    "salamanderLevel": 10,
+    "lizardKingLevel": 8,
+    "leviathanLevel": 5,
+    "pythonLevel": 3,
+    "kingCobraLevel": 0,
+    "seaSerpentLevel": 2,
+    "tiamatLevel": 1,
+    "crocodileLevel": 4,
+    "kuudraTier": "t4",
+    "moneyPerHour": null,
+    "noWoodenBait": false
+  }
+}

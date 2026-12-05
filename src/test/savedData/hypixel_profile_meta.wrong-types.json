@@ -1,0 +1,6 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "hand-edited",
+  "notes": "An ISO date instead of a timestamp would render as Invalid Date, so the whole record loads as null.",
+  "value": { "username": "Ke5o", "profileName": "Mango", "lastImportTime": "2026-02-22T00:00:00.000Z" }
+}

@@ -1,0 +1,6 @@
+{
+  "key": "owned_attributes",
+  "build": "3e9eaf1 (2026-02-22) inventory import from hypixel api",
+  "notes": "{ shardId: fused count } from the profile's attributes.",
+  "value": { "C35": 96, "U8": 64, "R8": 20, "E5": 6, "L6": 4, "R45": 48 }
+}

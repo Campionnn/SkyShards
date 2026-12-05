@@ -1,0 +1,6 @@
+{
+  "key": "inventory",
+  "build": "3e9eaf1 (2026-02-22) inventory import from hypixel api",
+  "notes": "A Hunting Box import: zero counts are kept, and E29 is an id today's fusion-data.json no longer has (shard ids have been renumbered since).",
+  "value": { "C35": 64, "U8": 18, "R8": 0, "E5": 3, "L6": 1, "C67": 412, "U57": 95, "R94": 2, "E29": 6 }
+}

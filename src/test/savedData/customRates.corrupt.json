@@ -1,0 +1,6 @@
+{
+  "key": "customRates",
+  "build": "corrupted",
+  "notes": "Unparseable JSON loads as no custom rates.",
+  "raw": "{\"C4\": 250,"
+}

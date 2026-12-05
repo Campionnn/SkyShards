@@ -1,0 +1,73 @@
+{
+  "key": "calculator_data",
+  "build": "25ecdcd (2025-10-12) Materials Only mode, quantities kept when reopening the modal",
+  "notes": "Multi-shard mode: shardQuantities holds whole ShardWithKey objects ({ key, ...fusion-data shard, id, rate }) as the MultiSelectShardModal handed them over; the schema at the time was z.array(z.any()). Ids and fields are from that build's fusion-data.json / rates.json.",
+  "value": {
+    "hunterFortune": 150,
+    "excludeChameleon": false,
+    "frogBonus": true,
+    "newtLevel": 10,
+    "salamanderLevel": 8,
+    "lizardKingLevel": 5,
+    "leviathanLevel": 3,
+    "pythonLevel": 0,
+    "kingCobraLevel": 0,
+    "seaSerpentLevel": 0,
+    "tiamatLevel": 0,
+    "crocodileLevel": 5,
+    "kuudraTier": "none",
+    "moneyPerHour": null,
+    "customKuudraTime": false,
+    "kuudraTimeSeconds": null,
+    "noWoodenBait": false,
+    "ironManView": true,
+    "instantBuyPrices": false,
+    "craftPenalty": 0.8,
+    "materialsOnly": true,
+    "selectedShardKeys": ["C4", "U8", "L6"],
+    "shardQuantities": [
+      {
+        "shard": {
+          "key": "C4",
+          "name": "Phanpyre",
+          "family": "Phantom Family",
+          "type": "Foraging",
+          "rarity": "common",
+          "fuse_amount": 5,
+          "internal_id": "SHARD_PHANPYRE",
+          "id": "C4",
+          "rate": 216
+        },
+        "quantity": 96
+      },
+      {
+        "shard": {
+          "key": "U8",
+          "name": "Salamander",
+          "family": "Reptile and Lizard Family",
+          "type": "Hunting",
+          "rarity": "uncommon",
+          "fuse_amount": 2,
+          "internal_id": "SHARD_SALAMANDER",
+          "id": "U8",
+          "rate": 0
+        },
+        "quantity": 12
+      },
+      {
+        "shard": {
+          "key": "L6",
+          "name": "Tiamat",
+          "family": "Reptile and Croco Family",
+          "type": "Hunting",
+          "rarity": "legendary",
+          "fuse_amount": 2,
+          "internal_id": "SHARD_TIAMAT",
+          "id": "L6",
+          "rate": 0
+        },
+        "quantity": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "key": "tree_export_options",
+  "build": "00c646b (2026-11-20) Inventory and multi-tree Copy Tree export (#68)",
+  "notes": "The Copy Tree dialog's switches.",
+  "value": { "countOwned": false, "includeFused": true, "allTrees": true }
+}
