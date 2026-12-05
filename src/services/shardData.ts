@@ -1,5 +1,5 @@
 import type { CalculationParams, Data, FusionJson, Recipes, Shard, Shards } from "../types/types";
-import { BLACK_HOLE_SHARD, NO_FORTUNE_SHARDS, WOODEN_BAIT_SHARDS } from "../constants";
+import { BLACK_HOLE_SHARD, KUUDRA_DOWNTIME_SECONDS, KUUDRA_RUNS, NO_FORTUNE_SHARDS, WOODEN_BAIT_SHARDS } from "../constants";
 import { calculateMultipliers } from "./fusionMath";
 
 const KRAKEN = "L15";
@@ -10,22 +10,12 @@ const CHAMELEON = "L4";
 const NO_WOODEN_BAIT_RATE = { shinyfish: 0.1, other: 0.05 };
 const FROG_RATE_BONUS = 1.1;
 
-/** Kuudra key cost and run time per tier; the Kraken shard's rate is derived from these. */
-const KUUDRA_TIERS: Record<string, { baseTime: number; cost: number; multiplier: number }> = {
-  t1: { baseTime: 60, cost: 155000, multiplier: 1 },
-  t2: { baseTime: 60, cost: 310000, multiplier: 1 },
-  t3: { baseTime: 60, cost: 582000, multiplier: 1 },
-  t4: { baseTime: 60, cost: 1164000, multiplier: 1.25 },
-  t5: { baseTime: 100, cost: 2328000, multiplier: 1.5 },
-};
-const KUUDRA_DOWNTIME_SECONDS = 25;
-
 /**
  * Kraken shards per hour from Kuudra runs. Key cost is converted into time at
  * `moneyPerHour`: Infinity ignores it, 0 makes keys effectively unaffordable.
  */
 const calculateKuudraRate = (kuudraTier: string, moneyPerHour: number, customTimeSeconds: number | null): number => {
-  const tier = KUUDRA_TIERS[kuudraTier];
+  const tier = KUUDRA_RUNS[kuudraTier];
   if (!tier) return 0;
 
   const runTime = customTimeSeconds !== null ? customTimeSeconds : tier.baseTime;
