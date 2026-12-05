@@ -1,7 +1,7 @@
 import { getRarityColor, shardIconUrl } from "../../utilities";
 import { Tooltip } from "./Tooltip";
 import { ShardDescription } from "./ShardDescription";
-import { SHARD_DESCRIPTIONS } from "../../constants";
+import { useShardDescription } from "../../data/useShardDescriptions";
 import type { Shard } from "../../types/types";
 
 interface ShardChipProps {
@@ -12,7 +12,7 @@ interface ShardChipProps {
 
 /** Icon + rarity-coloured name, wrapped in the shard description tooltip. */
 export const ShardChip = ({ shard, fallbackTitleToName = false }: ShardChipProps) => {
-  const shardDesc = SHARD_DESCRIPTIONS[shard.id as keyof typeof SHARD_DESCRIPTIONS];
+  const shardDesc = useShardDescription(shard.id);
 
   return (
     <Tooltip

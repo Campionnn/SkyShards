@@ -1,7 +1,7 @@
 import { getRarityColor, shardIconUrl } from "../../utilities";
 import { Tooltip } from "./Tooltip";
 import { ShardDescription } from "./ShardDescription";
-import { SHARD_DESCRIPTIONS } from "../../constants";
+import { useShardDescription } from "../../data/useShardDescriptions";
 import type { FusionJson } from "../../types/types";
 
 interface ShardDisplayProps {
@@ -15,7 +15,7 @@ interface ShardDisplayProps {
 export const ShardDisplay = ({ shardId, quantity, fusionData, size = "md", tooltipVisible }: ShardDisplayProps) => {
   const shard = fusionData.shards[shardId];
   const actualQuantity = quantity ?? shard?.fuse_amount ?? 2;
-  const shardDesc = SHARD_DESCRIPTIONS[shardId as keyof typeof SHARD_DESCRIPTIONS];
+  const shardDesc = useShardDescription(shardId);
 
   const iconSize = size === "sm" ? "w-4 h-4" : "w-5 h-5";
 

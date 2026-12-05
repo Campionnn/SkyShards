@@ -1,6 +1,7 @@
 import type { BazaarData, ElectionData } from "../types/hypixelApiTypes";
 import type { FusionJson, Shard } from "../types/types";
 import { sortShardsByNameWithPrefixAwareness, filterShards, BASIC_FILTER_CONFIG, NAME_ONLY_FILTER_CONFIG, type ShardFilterConfig } from "../utilities";
+import { loadShardDescriptions } from "../data/shardDescriptions";
 
 /** Name-only search found nothing: fall back to the shard's description text. */
 const DESCRIPTION_FILTER_CONFIG: ShardFilterConfig = { title: true, description: true };
@@ -248,13 +249,19 @@ export class DataService {
     });
   }
 
+  /** Shards, with the descriptions loaded for title/description search (search goes on without them if they fail). */
+  private async loadSearchable(): Promise<Shard[]> {
+    const [shards] = await Promise.all([this.loadShards(), loadShardDescriptions().catch(() => null)]);
+    return shards;
+  }
+
   async searchShards(query: string): Promise<Shard[]> {
-    const shards = await this.loadShards();
+    const shards = await this.loadSearchable();
     return this.sortShardsByQuery(filterShards(shards, { query, searchConfig: BASIC_FILTER_CONFIG }), query);
   }
 
   async searchShardsByNameOnly(query: string): Promise<Shard[]> {
-    const shards = await this.loadShards();
+    const shards = await this.loadSearchable();
     let filtered = filterShards(shards, { query, searchConfig: NAME_ONLY_FILTER_CONFIG });
     if (filtered.length === 0) {
       filtered = filterShards(shards, { query, searchConfig: DESCRIPTION_FILTER_CONFIG });

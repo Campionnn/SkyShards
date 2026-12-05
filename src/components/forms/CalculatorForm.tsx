@@ -4,7 +4,8 @@ import type { CalculationFormData } from "../../schemas";
 import { ShardAutocomplete, MoneyInput } from "./inputs";
 import { useCalculatorState, useShards } from "../../hooks";
 import { LevelDropdown, KuudraDropdown, remainingToMax } from "../calculator";
-import { LEVELED_SHARDS, SHARD_DESCRIPTIONS, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
+import { LEVELED_SHARDS, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
+import { useShardDescriptions } from "../../data/useShardDescriptions";
 import { clearAllStorage } from "../../utilities";
 import { ShardDescription } from "../ui/ShardDescription";
 import { Tooltip, ToggleSwitch } from "../ui";
@@ -217,6 +218,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
 
   // Only Crocodile is shown on a normal profile; the rest are ironman-only.
   const levelItems = LEVELED_SHARDS.filter((item) => form.ironManView || !item.ironmanOnly);
+  const descriptions = useShardDescriptions();
   const selectedCount = form.selectedShardKeys?.length ?? 0;
   const selectedShard = form.shard ? shards.find((s) => s.name === form.shard) : undefined;
 
@@ -427,7 +429,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
           <div className="grid grid-cols-3 gap-1.5">
             {levelItems.map(({ key, label, shardId }) => {
               const shard = shards.find((s) => s.id === shardId);
-              const shardDesc = SHARD_DESCRIPTIONS[shardId];
+              const shardDesc = descriptions?.[shardId];
               return (
                 <LevelDropdown
                   key={key}

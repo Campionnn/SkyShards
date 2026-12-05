@@ -1,7 +1,7 @@
 import type { Segment } from "../types/shardDescription";
 import { isRangeSegment } from "../types/shardDescription";
 import { GLYPH_REGEX } from "../data/glyphMap";
-import { SHARD_DESCRIPTIONS } from "../constants";
+import { shardDescriptionsSnapshot } from "../data/shardDescriptions";
 
 const GLYPH_REGEX_ALL = new RegExp(GLYPH_REGEX.source, "g");
 
@@ -29,7 +29,10 @@ const searchTextCache = new Map<string, string>();
 export function getShardSearchText(key: string): string {
   let text = searchTextCache.get(key);
   if (text === undefined) {
-    const record = SHARD_DESCRIPTIONS[key];
+    const descriptions = shardDescriptionsSnapshot();
+    // Not loaded yet: nothing to search, and nothing to cache.
+    if (!descriptions) return "";
+    const record = descriptions[key];
     text = record ? [flattenSegments(record.description), ...record.how_to_hunt.map(flattenSegments)].join("\n").toLowerCase() : "";
     searchTextCache.set(key, text);
   }

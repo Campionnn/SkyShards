@@ -3,7 +3,7 @@ import { MoveRight, Settings } from "lucide-react";
 import { formatLargeNumber, formatNumber, formatQuantity, getRarityColor, shardIconUrl } from "../../utilities";
 import { ShardChip, Tooltip } from "../ui";
 import { ShardDescription } from "../ui/ShardDescription";
-import { SHARD_DESCRIPTIONS } from "../../constants";
+import { useShardDescription } from "../../data/useShardDescriptions";
 import { renderChevron } from "./treeHelpers";
 import type { AlternativeSelectionContext, Data, Recipe, Shard } from "../../types/types";
 
@@ -403,7 +403,7 @@ interface TreeShardChipProps {
  * inline alignment) that sharing one component would mean styling both by prop.
  */
 const TreeShardChip = ({ shard, emphasis = false }: TreeShardChipProps) => {
-  const shardDesc = SHARD_DESCRIPTIONS[shard.id as keyof typeof SHARD_DESCRIPTIONS];
+  const shardDesc = useShardDescription(shard.id);
 
   return (
     <Tooltip

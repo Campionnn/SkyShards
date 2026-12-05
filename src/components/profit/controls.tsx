@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pickaxe } from "lucide-react";
 import { Tooltip } from "../ui";
 import { ShardDescription } from "../ui/ShardDescription";
-import { SHARD_DESCRIPTIONS } from "../../constants";
+import { useShardDescription } from "../../data/useShardDescriptions";
 import type { FarmFusionRow, Spread } from "../../services";
 import { formatLargeNumber, formatQuantity, getRarityColor, shardIconUrl } from "../../utilities";
 import type { Data } from "../../types/types";
@@ -88,9 +88,9 @@ export const ShardName = ({
   onOpen?: (shardId: string) => void;
   openLabel?: string;
 }) => {
+  const description = useShardDescription(shardId);
   const shard = data.shards[shardId];
   if (!shard) return null;
-  const description = SHARD_DESCRIPTIONS[shardId as keyof typeof SHARD_DESCRIPTIONS];
   const name = <span className={`text-sm font-medium ${getRarityColor(shard.rarity)}`}>{shard.name}</span>;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">

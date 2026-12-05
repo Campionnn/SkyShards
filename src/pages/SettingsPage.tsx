@@ -5,7 +5,7 @@ import { useShardsWithRecipes, useCustomRates, useCustomPrices, useCalculatorSta
 import { debounce, filterShards, DEFAULT_FILTER_CONFIG, isFocusRestoredByWindow } from "../utilities";
 import { ShardDescription } from "../components/ui/ShardDescription";
 import { RarityDropdown, TypeDropdown, ShardItem } from "../components";
-import { SHARD_DESCRIPTIONS } from "../constants";
+import { useShardDescriptions } from "../data/useShardDescriptions";
 import { DataService } from "../services";
 import type { ShardWithDirectInfo } from "../types/types";
 
@@ -62,6 +62,7 @@ const ActionButton = ({ color, onClick, children }: { color: keyof typeof ACTION
 
 export const SettingsPage = () => {
   const { shards, loading: shardsLoading } = useShardsWithRecipes();
+  const descriptions = useShardDescriptions();
   const { form } = useCalculatorState();
   // Defaults to the calculator's mode; switching here doesn't change the calculator.
   const [editMode, setEditMode] = useState<EditMode>(() => (form.ironManView ? "rates" : "prices"));
@@ -124,6 +125,8 @@ export const SettingsPage = () => {
   }, []);
 
   const filteredShards = useMemo(() => {
+    // The page waits for the descriptions (title and description search need them).
+    if (!descriptions) return [];
     if (onlyShardId) return shards.filter((shard) => shard.id === onlyShardId);
     return filterShards<ShardWithDirectInfo>(shards, {
       query: debouncedFilter,
@@ -131,7 +134,7 @@ export const SettingsPage = () => {
       type: typeFilter as "all" | "direct" | "fuse",
       searchConfig: DEFAULT_FILTER_CONFIG,
     });
-  }, [shards, onlyShardId, debouncedFilter, rarityFilter, typeFilter]);
+  }, [descriptions, shards, onlyShardId, debouncedFilter, rarityFilter, typeFilter]);
 
   const handleRateChange = useCallback(
     (shardId: string, newRate: number | undefined) => {
@@ -183,7 +186,8 @@ export const SettingsPage = () => {
     setFilter("");
   }, []);
 
-  if (shardsLoading) {
+  // Wait for the descriptions too, so the cards don't swap name -> title and gain their text a moment later.
+  if (shardsLoading || !descriptions) {
     return (
       <div className="flex items-center justify-center py-16">
         <div className="w-8 h-8 border-2 border-purple-500/20 border-t-purple-500 rounded-full animate-spin" />
@@ -296,7 +300,7 @@ export const SettingsPage = () => {
         <div className="h-full overflow-y-auto">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 p-3 items-start">
             {filteredShards.map((shard) => {
-              const desc = SHARD_DESCRIPTIONS[shard.id as keyof typeof SHARD_DESCRIPTIONS];
+              const desc = descriptions[shard.id];
               return (
                 <ShardItem
                   key={shard.id}

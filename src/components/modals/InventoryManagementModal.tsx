@@ -15,7 +15,8 @@ import {
   sortByShardKey,
   type HypixelProfileMeta,
 } from "../../utilities";
-import { SHARD_DESCRIPTIONS, LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
+import { LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
+import { useShardDescriptions } from "../../data/useShardDescriptions";
 import type { CalculationFormData } from "../../schemas";
 import { RarityFilter, ResetFiltersButton, SearchInput } from "./shardPicker";
 import { rarityCardStyles, searchShards } from "./shardSearch";
@@ -160,11 +161,12 @@ export const InventoryManagementModal = ({
   );
 
   const shardsById = useMemo(() => new Map(shards.map((shard) => [shard.id, shard])), [shards]);
+  const descriptions = useShardDescriptions();
 
   // Every attribute, owned or not: highest level first, then in key order.
   const attributesList = useMemo(
     () =>
-      Object.entries(SHARD_DESCRIPTIONS)
+      Object.entries(descriptions ?? {})
         .map(([id, desc]) => {
           const rarity = RARITY_BY_PREFIX[id[0].toUpperCase()] ?? "legendary";
           const level = ownedAttributes.get(id) ?? 0;
@@ -174,7 +176,7 @@ export const InventoryManagementModal = ({
         // compareShardKeys orders by (rarity, base number, "-N" suffix), so a
         // duplicate-placeholder id like "U17-1" sorts right after its base "U17".
         .sort((a, b) => b.level - a.level || compareShardKeys(a.id, b.id)),
-    [ownedAttributes, shardsById],
+    [descriptions, ownedAttributes, shardsById],
   );
 
   // Search covers the attribute title, shard key, shard name, family, type and description.

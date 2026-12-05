@@ -4,7 +4,7 @@ import { formatLargeNumber, formatNumber, formatTime, getRarityColor, shardIconU
 import { Tooltip } from "./Tooltip";
 import { ShardDescription } from "./ShardDescription";
 import { MaterialBreakdownModal } from "../modals";
-import { SHARD_DESCRIPTIONS } from "../../constants";
+import { useShardDescription } from "../../data/useShardDescriptions";
 import type { Shard } from "../../types/types";
 
 interface MaterialItemProps {
@@ -19,7 +19,7 @@ export const MaterialItem = ({ shard, quantity, ironManView, breakdown, allShard
   const [isModalOpen, setIsModalOpen] = useState(false);
   const hasBreakdown = breakdown && breakdown.size > 0 && allShards;
   const timeNeeded = quantity / shard.rate;
-  const shardDesc = SHARD_DESCRIPTIONS[shard.id as keyof typeof SHARD_DESCRIPTIONS];
+  const shardDesc = useShardDescription(shard.id);
 
   return (
     <>

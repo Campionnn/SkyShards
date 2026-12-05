@@ -1,5 +1,5 @@
 import type { Shard } from "../types/types";
-import { SHARD_DESCRIPTIONS } from "../constants";
+import { shardDescriptionsSnapshot } from "../data/shardDescriptions";
 import { getShardSearchText } from "./segments";
 
 export interface ShardFilterConfig {
@@ -11,9 +11,9 @@ export interface ShardFilterConfig {
   family?: boolean;
   /** Search in shard.type */
   type?: boolean;
-  /** Search in SHARD_DESCRIPTIONS title */
+  /** Search in the description title (once descriptions have loaded) */
   title?: boolean;
-  /** Search in SHARD_DESCRIPTIONS description */
+  /** Search in the description text (once descriptions have loaded) */
   description?: boolean;
 }
 
@@ -80,7 +80,7 @@ export function matchesSearchQuery(shard: Shard, query: string, config: ShardFil
 
   // Check descriptions
   if (config.title || config.description) {
-    if (config.title && SHARD_DESCRIPTIONS[shard.id]?.title?.toLowerCase().includes(search)) {
+    if (config.title && shardDescriptionsSnapshot()?.[shard.id]?.title?.toLowerCase().includes(search)) {
       return true;
     }
 
