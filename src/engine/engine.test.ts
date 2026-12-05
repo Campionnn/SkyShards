@@ -204,6 +204,32 @@ describe("parity with today's services", () => {
     }
   });
 
+  it("alternatives golden (what the override modal lists, in order)", async () => {
+    const engine = new Engine(engineData);
+    const fmt = (n: number) => (Number.isFinite(n) ? Number(n.toPrecision(6)) : String(n));
+    const lines: Record<string, string[]> = {};
+    for (const [profile, params] of Object.entries(PROFILES)) {
+      for (const [shardId, context] of [
+        ["R13", { currentRecipe: null }],
+        ["L6", {}],
+        ["C11", { isDirectInput: true }],
+      ] as const) {
+        const { result } = await run(engine, { kind: "alternatives", params, overrides: [], shardId, context });
+        const { direct, grouped } = result.alternatives;
+        lines[`${profile} ${shardId}`] = [
+          ...(direct ? [`direct ${fmt(direct.cost)}${direct.isCurrent ? " current" : ""}`] : []),
+          ...Object.entries(grouped).flatMap(([input, options]) =>
+            options.map(
+              ({ recipe, cost, isCurrent }) =>
+                `${input}: ${recipe!.inputs.join("+")} x${recipe!.outputQuantity}${recipe!.isReptile ? " reptile" : ""} ${fmt(cost)}${isCurrent ? " current" : ""}`,
+            ),
+          ),
+        ];
+      }
+    }
+    expect(lines).toMatchSnapshot();
+  });
+
   it("optimize inventory", async () => {
     const engine = new Engine(engineData);
     const params = makeParams({ hunterFortune: 200, craftPenalty: 0.8 });

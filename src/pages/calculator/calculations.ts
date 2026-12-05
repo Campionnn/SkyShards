@@ -1,8 +1,7 @@
 import type { CalculationFormData } from "../../schemas";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../../types/types";
-import { DataService, buildCalculationParams, type AttributeOptimization } from "../../services";
+import { DataService, buildCalculationParams, engineClient, type AttributeOptimization, type WorkerProgress } from "../../services";
 import type { OptimizerSettings } from "../../utilities";
-import { engineClient, type WorkerProgress } from "../../services/engineClient";
 
 /**
  * The calculator page's calculation runs, independent of React. Each resolves to null

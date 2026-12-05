@@ -1,5 +1,5 @@
 import { Menu } from "lucide-react";
-import type { WorkerProgress } from "../../services/workerCalculationService";
+import type { WorkerProgress } from "../../services";
 
 /** Progress bar shown while a calculation runs. */
 export const CalculationProgress = ({ progress }: { progress: WorkerProgress | null }) => {

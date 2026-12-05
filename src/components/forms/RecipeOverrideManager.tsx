@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
-import { CalculationService } from "../../services";
+import { CalculationService, engineClient, isAbortError } from "../../services";
 import { AlternativeRecipeModal } from "../modals";
 import type { AlternativeRecipeOption, AlternativeSelectionContext, CalculationParams, Data, Recipe, RecipeOverride } from "../../types/types";
 
@@ -45,17 +45,24 @@ export const RecipeOverrideManager = ({ params, recipeOverrides, onRecipeOverrid
       });
 
       try {
-        const calculationService = CalculationService.getInstance();
         // An active override is what the tree currently uses, so mark that as current.
         const activeOverride = recipeOverrides.find((override) => override.shardId === shardId);
         const updatedContext = { ...context, currentRecipe: activeOverride ? activeOverride.recipe : context.currentRecipe };
 
-        const alternatives = await calculationService.getAlternativesForTreeNode(shardId, params, updatedContext, recipeOverrides);
-        const data = await calculationService.parseData(params);
+        // Priced in the engine worker on the solve the tree was calculated with.
+        const { alternatives, data } = await engineClient.request({
+          kind: "alternatives",
+          params,
+          overrides: recipeOverrides,
+          shardId,
+          context: updatedContext,
+        });
         const shardName = data.shards[shardId]?.name || shardId;
 
         setModalState((prev) => ({ ...prev, alternatives, shardName, data, loading: false }));
       } catch (error) {
+        // Superseded by opening the picker for another node: that request owns the modal now.
+        if (isAbortError(error)) return;
         console.error("Failed to load alternatives:", error);
         setModalState((prev) => ({ ...prev, alternatives: NO_ALTERNATIVES, loading: false }));
       }
