@@ -237,3 +237,75 @@ export const installInProcessWorker = async (loadWorkerModule: () => Promise<unk
   vi.stubGlobal("Worker", InProcessWorker);
   return { spawned };
 };
+
+/**
+ * `installInProcessWorker` for a persistent worker (`workers/engine.worker.ts`): the
+ * module is imported once with `self` and `postMessage` stubbed, and `new Worker(url)`
+ * returns a handle on it, so `engineClient` runs as shipped.
+ *
+ * Unlike `installInProcessWorker`, requests are not run one at a time: like a real
+ * worker's event loop, each message is dispatched as its own task, and a handler that
+ * awaits lets the next message in. That is what cancellation and "latest request wins"
+ * rely on. Messages are structured-cloned both ways and replies arrive as separate
+ * tasks. There is one module instance, so only one live worker at a time (a new one
+ * replaces the old, and keeps the module's caches, which a real worker would not).
+ * `posted` records every message sent to the worker, `replies` every message it sent
+ * back. Undo with `vi.unstubAllGlobals()`.
+ */
+export const installInProcessEngineWorker = async (
+  loadWorkerModule: () => Promise<unknown>,
+): Promise<{ spawned: string[]; posted: unknown[]; replies: unknown[] }> => {
+  const scope = { onmessage: null } as WorkerScope;
+  let current: InProcessEngineWorker | null = null;
+  const replies: unknown[] = [];
+  vi.stubGlobal("self", scope);
+  vi.stubGlobal("postMessage", (message: unknown) => {
+    const target = current;
+    const cloned = structuredClone(message);
+    replies.push(cloned);
+    setTimeout(() => {
+      if (target && !target.terminated) target.onmessage?.({ data: cloned } as MessageEvent);
+    }, 0);
+  });
+  await loadWorkerModule();
+  const { onmessage } = scope;
+  if (!onmessage) throw new Error("the worker module did not set self.onmessage");
+  const handler = onmessage;
+
+  const spawned: string[] = [];
+  const posted: unknown[] = [];
+
+  class InProcessEngineWorker {
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
+    terminated = false;
+
+    constructor(url: string | URL) {
+      spawned.push(String(url));
+      // The fake registers itself as the live worker so replies reach it, like a real Worker's onmessage.
+      // eslint-disable-next-line @typescript-eslint/no-this-alias
+      current = this;
+    }
+
+    postMessage(request: unknown): void {
+      const data = structuredClone(request);
+      posted.push(data);
+      setTimeout(() => {
+        if (this.terminated) return;
+        try {
+          handler({ data });
+        } catch (error: unknown) {
+          this.onerror?.({ message: String(error), error } as ErrorEvent);
+        }
+      }, 0);
+    }
+
+    terminate(): void {
+      this.terminated = true;
+      if (current === this) current = null;
+    }
+  }
+
+  vi.stubGlobal("Worker", InProcessEngineWorker);
+  return { spawned, posted, replies };
+};

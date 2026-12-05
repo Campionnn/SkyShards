@@ -82,10 +82,19 @@ export class InvCalculationService {
   }
 }
 
+/** What the planner needs solved for (data, params, overrides); the engine worker passes its cached copy. */
+export interface SolvedCosts {
+  minCosts: Map<string, number>;
+  choices: Map<string, RecipeChoice>;
+  cycleNodes: string[][];
+  exclusivityScores: Map<string, number>;
+}
+
 /**
  * Inventory-aware planning for one set of params: min costs, cycle nodes and
- * exclusivity are solved once in the constructor, then `plan` can run for any target
- * and inventory. `plan` never mutates the inventory it is given.
+ * exclusivity are solved once in the constructor (or handed in as `solved`, which must
+ * be what the constructor would compute), then `plan` can run for any target and
+ * inventory. `plan` never mutates the inventory it is given.
  */
 export class InventoryPlanner {
   readonly data: Data;
@@ -100,8 +109,9 @@ export class InventoryPlanner {
     recipeOverrides: RecipeOverride[],
     ownedAttributes: Map<string, number>,
     defaultRates: Record<string, number>,
+    solved?: SolvedCosts,
   ) {
-    const { minCosts, choices } = computeMinCosts(data, params, recipeOverrides);
+    const { minCosts, choices } = solved ?? computeMinCosts(data, params, recipeOverrides);
     const { crocodileMultiplier, craftPenalty } = calculateMultipliers(params);
     this.data = data;
     this.params = params;
@@ -111,10 +121,10 @@ export class InventoryPlanner {
       data,
       params,
       choices,
-      cycleNodes: findCycleNodesIfNeeded(choices, params, recipeOverrides),
+      cycleNodes: solved?.cycleNodes ?? findCycleNodesIfNeeded(choices, params, recipeOverrides),
       recipeOverrides,
       minCosts,
-      exclusivityScores: computeExclusivityScores(data, minCosts),
+      exclusivityScores: solved?.exclusivityScores ?? computeExclusivityScores(data, minCosts),
       freelyUsableShards: this.freelyUsable(ownedAttributes),
       crocodileMultiplier,
       craftPenalty,

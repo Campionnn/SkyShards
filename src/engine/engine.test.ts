@@ -1,0 +1,336 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { maxQuantityForRarity } from "../constants";
+import { optimizeAttributes } from "../services/attributeOptimizer";
+import { CalculationService } from "../services/calculationService";
+import { InvCalculationService } from "../services/invCalculationService";
+import { computeMinCosts, findCycleNodesIfNeeded } from "../services/minCostSolver";
+import { calculatePath } from "../services/recipeTree";
+import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
+import type { CalculationParams, RecipeOverride } from "../types/types";
+import type { EngineJob, EngineResult } from "../workers/workerProtocol";
+import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
+import { Engine, MAX_CONTEXTS } from "./engine";
+
+/**
+ * The persistent engine (P3.1) against today's services: for the same inputs it must
+ * produce exactly what the old per-run worker, InvCalculationService, the alternatives
+ * modal and the optimizer produce, while solving each (params, overrides) only once.
+ */
+
+/** JSON with Map/Set entries in insertion order and non-finite numbers spelled out: byte-for-byte comparison. */
+const exact = (value: unknown): string =>
+  JSON.stringify(value, (_key, v: unknown) => {
+    if (v instanceof Map) return { map: [...v] };
+    if (v instanceof Set) return { set: [...v] };
+    if (typeof v === "number" && !Number.isFinite(v)) return `#${v}`;
+    return v;
+  });
+
+const svc = CalculationService.getInstance();
+const inv = InvCalculationService.getInstance();
+
+const PROFILES: Record<string, CalculationParams> = {
+  ironman: makeParams({ craftPenalty: 0.8 }),
+  maxed: makeParams({
+    hunterFortune: 181,
+    newtLevel: 10,
+    salamanderLevel: 10,
+    lizardKingLevel: 10,
+    leviathanLevel: 10,
+    pythonLevel: 10,
+    kingCobraLevel: 10,
+    seaSerpentLevel: 10,
+    tiamatLevel: 10,
+    crocodileLevel: 10,
+    kuudraTier: "t5",
+    craftPenalty: 0.8,
+  }),
+  coin: makeParams({ rateAsCoinValue: true, customRates: coinValueRates(), craftPenalty: 1000 }),
+};
+
+const CYCLE_PARAMS = makeParams({ crocodileLevel: 10 });
+
+let engineData: EngineData;
+let cycleOverrides: RecipeOverride[];
+
+beforeAll(async () => {
+  engineData = createEngineData(loadFusionJson(), loadDefaultRates());
+  const data = await svc.parseData(CYCLE_PARAMS);
+  cycleOverrides = [
+    { shardId: "C1", recipe: data.recipes.C1.find((r) => r.inputs[0] === "C4" && r.inputs[1] === "U8")! },
+    { shardId: "C4", recipe: data.recipes.C4.find((r) => r.inputs[0] === "C1" && r.inputs[1] === "C2")! },
+  ];
+});
+
+const run = async <K extends EngineJob["kind"]>(engine: Engine, job: Extract<EngineJob, { kind: K }>) => {
+  const { result, stats } = await engine.run(job);
+  return { result: result as Extract<EngineResult, { kind: K }>, stats };
+};
+
+const INVENTORY = new Map<string, number>([
+  ["C4", 500],
+  ["C11", 200],
+  ["C35", 6],
+  ["E6", 3],
+  ["R6", 100],
+  ["R8", 5],
+  ["R42", 40],
+  ["U8", 7],
+  ["U20", 1000],
+  ["U59", 50],
+]);
+
+describe("parity with today's services", () => {
+  for (const [profile, params] of Object.entries(PROFILES)) {
+    it(`single target, every shard at its max — ${profile}`, async () => {
+      const engine = new Engine(engineData);
+      const data = await svc.parseData(params);
+      const { choices } = computeMinCosts(data, params, []);
+      const cycleNodes = findCycleNodesIfNeeded(choices, params, []);
+      for (const shardId of Object.keys(data.shards).sort()) {
+        const quantity = maxQuantityForRarity(data.shards[shardId].rarity);
+        const expected = calculatePath(data, shardId, quantity, choices, cycleNodes, params);
+        const { result, stats } = await run(engine, { kind: "single", params, overrides: [], target: shardId, quantity });
+        expect(exact(result.result), shardId).toBe(exact(expected));
+        expect(stats.contextCreated).toBe(shardId === Object.keys(data.shards).sort()[0]);
+      }
+    });
+
+    it(`shard table and min costs — ${profile}`, async () => {
+      const engine = new Engine(engineData);
+      const data = await svc.parseData(params);
+      const { context } = engine.context(params, []);
+      expect(exact(context.data.shards)).toBe(exact(data.shards));
+      expect(exact(context.data.recipes)).toBe(exact(data.recipes));
+      expect(exact(context.minCosts)).toBe(exact(computeMinCosts(data, params, []).minCosts));
+    });
+
+    it(`inventory, with and without owned attributes — ${profile}`, async () => {
+      const engine = new Engine(engineData);
+      const data = await svc.parseData(params);
+      const maxedAll = new Map(Object.keys(data.shards).map((id) => [id, maxQuantityForRarity(data.shards[id].rarity)]));
+      for (const ownedAttributes of [new Map<string, number>(), maxedAll]) {
+        for (const [target, quantity] of [
+          ["C4", 56],
+          ["R13", 35],
+          ["R8", 34],
+          ["L6", 17],
+          ["C67", 10],
+        ] as const) {
+          const expected = await inv.calculateOptimalPath(target, quantity, params, INVENTORY, [], ownedAttributes);
+          const { result } = await run(engine, { kind: "inventory", params, overrides: [], target, quantity, inventory: INVENTORY, ownedAttributes });
+          expect(exact(result.result), `${target} ×${quantity}`).toBe(exact(expected));
+        }
+      }
+    });
+  }
+
+  it("cycles from recipe overrides: single, inventory and multi", async () => {
+    const engine = new Engine(engineData);
+    const params = CYCLE_PARAMS;
+    const data = await svc.parseData(params);
+    const { choices } = computeMinCosts(data, params, cycleOverrides);
+    const cycleNodes = findCycleNodesIfNeeded(choices, params, cycleOverrides);
+    expect(cycleNodes.length).toBeGreaterThan(0);
+
+    const single = await run(engine, { kind: "single", params, overrides: cycleOverrides, target: "C1", quantity: 100 });
+    expect(exact(single.result.result)).toBe(exact(calculatePath(data, "C1", 100, choices, cycleNodes, params)));
+
+    const inventory = new Map([
+      ["C11", 600],
+      ["U8", 40],
+      ["C1", 10],
+    ]);
+    const invResult = await run(engine, {
+      kind: "inventory",
+      params,
+      overrides: cycleOverrides,
+      target: "C1",
+      quantity: 100,
+      inventory,
+      ownedAttributes: new Map(),
+    });
+    expect(exact(invResult.result.result)).toBe(exact(await inv.calculateOptimalPath("C1", 100, params, inventory, cycleOverrides)));
+    expect(invResult.stats.contextCreated).toBe(false);
+  });
+
+  it("multi-shard: results in target order, one merged material breakdown", async () => {
+    const engine = new Engine(engineData);
+    const params = PROFILES.maxed;
+    const targets = [
+      { shard: "C4", quantity: 96 },
+      { shard: "R13", quantity: 10 },
+      { shard: "R8", quantity: 48 },
+      { shard: "NOT_A_SHARD", quantity: 3 },
+      { shard: "L6", quantity: 24 },
+    ];
+    const data = await svc.parseData(params);
+    const { choices } = computeMinCosts(data, params, []);
+    const cycleNodes = findCycleNodesIfNeeded(choices, params, []);
+
+    const { result } = await run(engine, { kind: "multi", params, overrides: [], targets });
+    const breakdown = new Map<string, Map<string, number>>();
+    targets.forEach(({ shard, quantity }, i) => {
+      const own = result.results[i];
+      if (!data.shards[shard]) {
+        expect(own.tree).toEqual({ shard, method: "direct", quantity: 0 });
+        return;
+      }
+      const expected = calculatePath(data, shard, quantity, choices, cycleNodes, params);
+      const { materialBreakdown, ...rest } = own;
+      expect(exact(rest), shard).toBe(exact(expected));
+      expect(materialBreakdown).toBe(result.results[0].materialBreakdown);
+      for (const [materialId, q] of expected.totalQuantities) {
+        const perTarget = breakdown.get(materialId) ?? new Map<string, number>();
+        perTarget.set(shard, (perTarget.get(shard) || 0) + q);
+        breakdown.set(materialId, perTarget);
+      }
+    });
+    expect(exact(result.results[0].materialBreakdown)).toBe(exact(breakdown));
+  });
+
+  it("alternatives for the override modal", async () => {
+    const engine = new Engine(engineData);
+    for (const params of Object.values(PROFILES)) {
+      for (const [shardId, context] of [
+        ["R13", { currentRecipe: null }],
+        ["L6", {}],
+        ["C11", { isDirectInput: true }],
+      ] as const) {
+        const expected = await svc.getAlternativesForTreeNode(shardId, params, context, []);
+        const { result } = await run(engine, { kind: "alternatives", params, overrides: [], shardId, context });
+        expect(exact(result.alternatives), shardId).toBe(exact(expected));
+      }
+    }
+  });
+
+  it("optimize inventory", async () => {
+    const engine = new Engine(engineData);
+    const params = makeParams({ hunterFortune: 200, craftPenalty: 0.8 });
+    const ids = Object.keys(engineData.fusionJson.shards).sort();
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const cap = (id: string) => maxQuantityForRarity(engineData.fusionJson.shards[id].rarity);
+    const ownedAttributes = new Map(ids.map((id) => [id, random() < 0.33 ? Math.floor(random() * cap(id)) : cap(id)]));
+    const inventory = new Map(ids.filter(() => random() < 0.5).map((id) => [id, 1 + Math.floor(random() * 150)]));
+    const options = { rarityOrder: ["common", "uncommon", "rare", "epic", "legendary"] as const, minSavingsShare: 0.25 };
+
+    const expected = await optimizeAttributes(await inv.createPlanner(params, [], ownedAttributes), inventory, ownedAttributes, {
+      rarityOrder: options.rarityOrder,
+      minSavingsShare: options.minSavingsShare,
+    });
+    const { result } = await run(engine, {
+      kind: "optimize",
+      params,
+      overrides: [],
+      inventory,
+      ownedAttributes,
+      rarityOrder: [...options.rarityOrder],
+      minSavingsShare: 0.25,
+    });
+    expect(result.plan.completions.length).toBeGreaterThan(0);
+    expect(exact(result.plan)).toBe(exact(expected));
+  });
+});
+
+describe("contexts", () => {
+  const params = PROFILES.ironman;
+
+  it("a target, quantity or inventory change reuses the context; a settings or override change solves a new one", async () => {
+    const engine = new Engine(engineData);
+    const single = (p: CalculationParams, target: string, quantity: number, overrides: RecipeOverride[] = []) =>
+      run(engine, { kind: "single", params: p, overrides, target, quantity });
+
+    expect((await single(params, "R13", 35)).stats.contextCreated).toBe(true);
+    expect((await single(params, "L6", 24)).stats.contextCreated).toBe(false);
+    expect((await single(params, "L6", 7)).stats.contextCreated).toBe(false);
+    expect(
+      (await run(engine, { kind: "inventory", params, overrides: [], target: "L6", quantity: 7, inventory: INVENTORY, ownedAttributes: new Map() })).stats
+        .contextCreated,
+    ).toBe(false);
+    // Equal settings built separately (a fresh object, custom rates in another order) are the same context.
+    expect((await single({ ...params, customRates: {} }, "R13", 1)).stats.contextCreated).toBe(false);
+
+    expect((await single({ ...params, hunterFortune: 10 }, "R13", 35)).stats.contextCreated).toBe(true);
+    expect((await single(params, "R13", 35, cycleOverrides.slice(0, 1))).stats.contextCreated).toBe(true);
+    expect((await single(params, "R13", 35)).stats.contextCreated).toBe(false);
+  });
+
+  it("custom rates are keyed by value, not by insertion order", () => {
+    const engine = new Engine(engineData);
+    const a = engine.context({ ...params, customRates: { C1: 100, C2: 50 } }, []);
+    const b = engine.context({ ...params, customRates: { C2: 50, C1: 100 } }, []);
+    expect(a.created).toBe(true);
+    expect(b.created).toBe(false);
+    expect(b.context).toBe(a.context);
+  });
+
+  it(`keeps the ${MAX_CONTEXTS} most recently used contexts`, () => {
+    const engine = new Engine(engineData);
+    const settings = [0, 10, 20, 30, 40].map((hunterFortune) => ({ ...params, hunterFortune }));
+    const first = engine.context(settings[0], []).context;
+    settings.slice(1, MAX_CONTEXTS).forEach((p) => engine.context(p, []));
+    // Touch the oldest so the second becomes least recently used.
+    expect(engine.context(settings[0], []).created).toBe(false);
+    engine.context(settings[MAX_CONTEXTS], []);
+
+    expect(engine.contextKeys()).toHaveLength(MAX_CONTEXTS);
+    expect(engine.context(settings[0], []).context).toBe(first);
+    expect(engine.context(settings[1], []).created).toBe(true);
+  });
+
+  it("shares one recipe graph between all contexts, and one shard table between settings that only differ in craft penalty or overrides", () => {
+    const engine = new Engine(engineData);
+    const base = engine.context(params, []).context;
+    const fortune = engine.context({ ...params, hunterFortune: 50 }, []).context;
+    const penalty = engine.context({ ...params, craftPenalty: 5 }, []).context;
+    const overridden = engine.context(params, cycleOverrides).context;
+
+    expect(fortune.data.recipes).toBe(base.data.recipes);
+    expect(fortune.data.shards).not.toBe(base.data.shards);
+    expect(penalty.data).toBe(base.data);
+    expect(overridden.data).toBe(base.data);
+    expect(penalty.minCosts).not.toEqual(base.minCosts);
+  });
+
+  it("caches the inventory planner per owned attributes, and gives the optimizer its own", () => {
+    const engine = new Engine(engineData);
+    const { context } = engine.context(params, []);
+    const attributes = new Map([["C1", 64]]);
+    const planner = context.planner(attributes);
+    expect(context.planner(new Map(attributes))).toBe(planner);
+    expect(context.planner(new Map())).not.toBe(planner);
+    expect(context.planner(attributes, { fresh: true })).not.toBe(planner);
+  });
+
+  it("is deterministic: a warm engine answers exactly like a fresh one", async () => {
+    const jobs: EngineJob[] = [
+      { kind: "single", params: PROFILES.maxed, overrides: [], target: "L6", quantity: 24 },
+      { kind: "inventory", params: PROFILES.coin, overrides: [], target: "R13", quantity: 35, inventory: INVENTORY, ownedAttributes: new Map() },
+      {
+        kind: "multi",
+        params,
+        overrides: [],
+        targets: [
+          { shard: "R8", quantity: 48 },
+          { shard: "L6", quantity: 24 },
+        ],
+      },
+      { kind: "single", params: CYCLE_PARAMS, overrides: cycleOverrides, target: "C1", quantity: 100 },
+    ];
+    const warm = new Engine(engineData);
+    for (const job of jobs) await warm.run(job);
+    for (const job of [...jobs].reverse()) {
+      const fresh = await new Engine(engineData).run(job);
+      const again = await warm.run(job);
+      expect(exact(again.result)).toBe(exact(fresh.result));
+    }
+  });
+
+  it("builds Data per params without rebuilding recipes", () => {
+    const a = dataForParams(engineData, params);
+    const b = dataForParams(engineData, { ...params, hunterFortune: 99 });
+    expect(a.recipes).toBe(engineData.recipes);
+    expect(b.recipes).toBe(engineData.recipes);
+  });
+});
