@@ -29,15 +29,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
     },
   },
   SHARD_PHANFLARE: { rateMethod: "lasso", alsoFrom: ["trap", "critter"] },
-  SHARD_DUMPSTER_DIVER: {
-    rateMethod: "black_hole",
-    alsoFrom: ["charm", "trap"],
-    review: {
-      fix: "C4",
-      proposed: ["charm", "trap"],
-      note: "C8 was Night Squid (SHARD_NIGHT_SQUID, now C32 Inkling) when it went on the black-hole list (9c1648a): the entry belongs to Inkling.",
-    },
-  },
+  SHARD_DUMPSTER_DIVER: { rateMethod: "charm", alsoFrom: ["trap"] },
   SHARD_LAPIS_ZOMBIE: { rateMethod: "black_hole", alsoFrom: ["charm"], captureLimited: true },
   SHARD_HIDEONLEAF: { rateMethod: "critter" },
   SHARD_VERDANT: { rateMethod: "trap", alsoFrom: ["fishing", "net"] },
@@ -190,16 +182,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_REVENANT: { rateMethod: "slayer" },
   SHARD_SILENTDEPTH: { rateMethod: "fishing", alsoFrom: ["trap"], bait: { kind: "wooden", withoutFactor: 0.05, forestEssence: 1024 } },
   SHARD_SKELETOR: { rateMethod: "charm" },
-  SHARD_THYST: {
-    rateMethod: "black_hole",
-    alsoFrom: ["lasso", "charm", "trap"],
-    captureLimited: true,
-    review: {
-      fix: "C4",
-      proposed: ["lasso", "charm", "trap"],
-      note: "Same shard as when it was listed (9c1648a): the game changed. Gets King Cobra and Python today.",
-    },
-  },
+  SHARD_THYST: { rateMethod: "lasso", alsoFrom: ["charm", "trap"] },
   // Seashine
   SHARD_SEA_SHINE: { rateMethod: "net" },
   SHARD_KADA_KNIGHT: { rateMethod: "black_hole", alsoFrom: ["charm", "kuudra"], captureLimited: true },
@@ -337,16 +320,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_GRIZZLY_BEAR: { rateMethod: "lasso", alsoFrom: ["black_hole", "charm", "critter"], charmGuaranteed: true },
   SHARD_PRIMORDIAL: { rateMethod: "slayer" },
   SHARD_COCOALEECH: { rateMethod: "crafted" },
-  SHARD_TITANOBOA: {
-    rateMethod: "black_hole",
-    alsoFrom: ["charm", "trap"],
-    charmGuaranteed: true,
-    review: {
-      fix: "C4",
-      proposed: ["charm", "trap"],
-      note: "Same shard as when it was listed (9c1648a): the game changed, its lore lists no Pocket Black Hole.",
-    },
-  },
+  SHARD_TITANOBOA: { rateMethod: "charm", alsoFrom: ["trap"], charmGuaranteed: true },
   SHARD_RAINBUG: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },
   SHARD_FLORA: { rateMethod: "crop_analyzer" },
   SHARD_PARAGON: { rateMethod: "slayer" },

@@ -204,7 +204,6 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
   it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
-  it.todo("C4: Dumpster Diver, Titanoboa and Thyst get no King Cobra, Thyst no Python");
   it.todo("C5: Hivethief gets Hunting Fortune; Hummingbird (a Tree-Gift item) doesn't");
   it.todo("C7: Queen Bee (Honeyhives, since 2026-08-24) gets no Hunting Fortune");
   it.todo("C8: No Wooden Bait leaves Dreadwing alone and cuts Piranha and Stingray (if their rate is the fishing one)");
@@ -255,5 +254,19 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
     // The other black-hole-catchable shards keep today's method (owner, D6): no King Cobra.
     expect(rateOf("SHARD_HARPY", MAXED).fortune).toBe(201);
     expect(rateOf("SHARD_BARBARIAN_DUKE_X", MAXED).fortune).toBe(191);
+  });
+
+  it("C4: Dumpster Diver, Thyst and Titanoboa are no longer black-hole rates: no King Cobra, Thyst no Python", () => {
+    for (const internalId of ["SHARD_DUMPSTER_DIVER", "SHARD_THYST", "SHARD_TITANOBOA"]) {
+      const result = rateOf(internalId, MAXED);
+      expect(result.method, internalId).not.toBe("black_hole");
+      expect(
+        result.breakdown.filter((step) => step.id === "kingCobra" || step.id === "python"),
+        internalId,
+      ).toEqual([]);
+    }
+    expect(rateOf("SHARD_DUMPSTER_DIVER", MAXED).rate).toBeCloseTo(baseOf("SHARD_DUMPSTER_DIVER") * 3.01, 9);
+    expect(rateOf("SHARD_THYST", MAXED).rate).toBeCloseTo(baseOf("SHARD_THYST") * 2.91, 9);
+    expect(rateOf("SHARD_TITANOBOA", MAXED).rate).toBeCloseTo(baseOf("SHARD_TITANOBOA") * 2.81, 9);
   });
 });

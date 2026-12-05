@@ -23,7 +23,7 @@ exports[`which shards each modifier touches > Hunting Fortune skips these farmab
 
 exports[`which shards each modifier touches > King Cobra 10 on Hunting Fortune 100 (black-hole fortune bonus) 1`] = `
 {
-  "×1.05": "45: C6 C8 C9 C12 C14 C15 C20 C21 C27 C30 C32 C33 C36 U12 U15 U18 U27 U29 U30 U32 U33 U36 U38 U69 U72 U75 R6 R18 R21 R31 R36 R38 R39 R42 R49 R56 E14 E17 E18 E20 E33 L17 L26 L27 L47",
+  "×1.05": "42: C6 C9 C12 C14 C15 C20 C21 C27 C30 C32 C33 C36 U12 U15 U18 U27 U29 U30 U32 U33 U36 U38 U69 U72 U75 R6 R18 R21 R36 R38 R39 R42 R49 R56 E14 E17 E18 E20 E33 L17 L26 L27",
 }
 `;
 
@@ -53,7 +53,7 @@ exports[`which shards each modifier touches > Newt 10 (+20 fortune on commons) 1
 
 exports[`which shards each modifier touches > Python 10 (black-hole rate bonus) 1`] = `
 {
-  "×1.5": "20: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R31 R36 R39 E18 E33",
+  "×1.5": "19: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R36 R39 E18 E33",
 }
 `;
 
@@ -65,6 +65,6 @@ exports[`which shards each modifier touches > Salamander 10 (+20 fortune on unco
 
 exports[`which shards each modifier touches > Sea Serpent 10 + Tiamat 10 on Python 10 1`] = `
 {
-  "×1.1": "20: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R31 R36 R39 E18 E33",
+  "×1.1": "19: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R36 R39 E18 E33",
 }
 `;

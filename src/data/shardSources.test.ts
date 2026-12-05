@@ -68,7 +68,6 @@ const KNOWN_DIFFERENCES: Partial<Record<CorrectionClass, string[]>> = {
     "SHARD_RAINBUG",
     "SHARD_WUMPA",
   ],
-  C4: ["SHARD_DUMPSTER_DIVER", "SHARD_THYST", "SHARD_TITANOBOA"],
   C5: ["SHARD_HIVETHIEF"],
   C7: ["SHARD_QUEEN_BEE"],
 };
