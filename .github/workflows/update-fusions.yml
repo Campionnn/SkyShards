@@ -63,8 +63,8 @@ jobs:
           cache: pnpm
 
       # The golden tests are pinned to the shipped data, so their snapshots change with it and
-      # are committed together. Other failing tests don't hold the data back (CI doesn't run the
-      # tests either), but they are flagged on the run.
+      # are committed together. Other failing tests don't hold the data back, but they are flagged
+      # on the run and turn the CI run of the pushed commit red.
       - name: Refresh test snapshots for the new data
         run: |
           pnpm install --frozen-lockfile
