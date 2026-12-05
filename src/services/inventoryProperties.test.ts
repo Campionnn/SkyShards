@@ -1,0 +1,1001 @@
+import { describe, expect, it } from "vitest";
+import { CalculationService } from "./calculationService";
+import { InvCalculationService } from "./invCalculationService";
+import { calculateMultipliers, craftsForQuantity, getEffectiveOutputQuantity } from "./fusionMath";
+import { computeMinCosts, findCycleNodesIfNeeded } from "./minCostSolver";
+import { calculatePath } from "./recipeTree";
+import { computeFreelyUsableShards } from "../utilities";
+import { coinValueRates, makeParams, serializeTree } from "../test/fixtures";
+import {
+  addTo,
+  attributeCap,
+  maxedAttributes,
+  nonZeroEntries,
+  randomCases,
+  seededRandom,
+  sumMaps,
+  sumValues,
+  type InventoryCase,
+} from "../test/inventoryProfiles";
+import type {
+  CalculationParams,
+  CalculationResult,
+  Data,
+  InventoryCalculationResult,
+  InventoryRecipeTree,
+  RecipeChoice,
+  RecipeOverride,
+  RecipeTree,
+} from "../types/types";
+
+/**
+ * Inventory property suite (PLAN P1.5; research/revamp-audit/calculator-audit.md §2.6,
+ * "Validation"): what any inventory planner must guarantee, for one target or many.
+ *
+ * Everything goes through the adapter below. Today it wraps InventoryPlanner; engine v2
+ * (P3, the Plan/ledger model) replaces only the adapter's body and must pass this file.
+ *
+ * `it.fails` marks a documented bug of today's engine (audit §2.5 B-ids, §2.4 M-ids):
+ * the property is right, today's engine breaks it. P3 flips each one to `it` when it
+ * fixes the bug. Use it for nothing else. An `it.fails` test also "passes" when it throws
+ * for an unrelated reason, so each bug has a concrete anchor case whose setup a plain `it`
+ * in "anchors" checks, and every it.fails was checked to fail on its own assertion.
+ *
+ * Exact numbers live in the goldens (invCalculationService.test.ts and
+ * calculationService.test.ts); this file only asserts relations (=, ≤, sums), so it
+ * survives data updates. Random cases come from fixed seeds (src/test/inventoryProfiles.ts).
+ */
+
+/* ── Adapter: the only part P3 replaces ───────────────────────────────────────────── */
+
+/** One shard to make. */
+interface Target {
+  shard: string;
+  quantity: number;
+}
+
+/** How the inventory may be used (P3: `InventoryPolicy`). */
+interface PlanPolicy {
+  /** Attribute progress (shard → fused). Owned shards whose whole fusion line is maxed are "freely usable": worth nothing kept. */
+  ownedAttributes?: Map<string, number>;
+  /** "Don't use" shards (the inventory's eye toggle): never taken, left untouched in `leftover`. */
+  disabled?: ReadonlySet<string>;
+}
+
+/** The figures the calculator shows for a plan, or for one target of it. */
+interface PlanTotals {
+  /** Farming/buying plus craft penalties, in hours (time mode) or coins. Shards taken from the inventory cost nothing here. */
+  cost: number;
+  crafts: number;
+  /** Shards still to farm or buy ("Materials Needed"). */
+  materials: ReadonlyMap<string, number>;
+  /** Shards taken from the inventory, read off the plan itself (not off the ledger). */
+  used: ReadonlyMap<string, number>;
+  /** The "produced" headline. */
+  produced: number;
+  /** The per-shard headline ("time per shard" / "cost per shard"). */
+  perShard: number;
+}
+
+interface PlanOutcome extends PlanTotals {
+  /** The inventory after the plan, per owned shard (the ledger); disabled shards included, untouched. */
+  leftover: ReadonlyMap<string, number>;
+  /** One entry per target, in the order given. */
+  perTarget: readonly PlanTotals[];
+  /** Everything the plan decided, serialised deterministically (Map order kept), for "same input → same output". */
+  fingerprint: string;
+}
+
+interface PlanContext {
+  readonly data: Data;
+  readonly params: CalculationParams;
+  /** Cost of one shard with nothing owned (computeMinCosts). */
+  minCost(shard: string): number;
+  /** Value of keeping one owned unit under `policy`: 0 when its fusion line is maxed, otherwise KEEP_VALUE_SHARE × minCost. */
+  keepValue(shard: string, policy?: PlanPolicy): number;
+  plan(targets: readonly Target[], inventory: ReadonlyMap<string, number>, policy?: PlanPolicy): PlanOutcome;
+}
+
+/**
+ * α in the audit's keep-value model (§2.6 Stage B; owner gate D5, default ≈ 0.25). Today's
+ * engine has no keep value: owned shards are free unless "exclusive" (B1, B18). Only the
+ * value properties (6, and the objective form of 5) judge plans by it; P3 passes its
+ * policy's own `keepValue` through the adapter instead.
+ */
+const KEEP_VALUE_SHARE = 0.25;
+
+const NO_ATTRIBUTES = new Map<string, number>();
+
+/** Shards taken from the inventory, summed over a tree's `inventory` leaves. */
+const inventoryLeaves = (tree: InventoryRecipeTree | null, used = new Map<string, number>()): Map<string, number> => {
+  if (tree === null) return used;
+  if (Array.isArray(tree)) {
+    tree.forEach((branch) => inventoryLeaves(branch, used));
+    return used;
+  }
+  switch (tree.method) {
+    case "inventory":
+      addTo(used, tree.shard, tree.quantity);
+      break;
+    case "recipe":
+      tree.inputs.forEach((input) => inventoryLeaves(input, used));
+      break;
+    case "cycle":
+      inventoryLeaves(tree.inputRecipe, used);
+      tree.cycleInputs.forEach((input) => inventoryLeaves(input, used));
+      break;
+  }
+  return used;
+};
+
+/**
+ * Today's engine. One InventoryPlanner per (params, overrides).
+ * - One target: `plan()`, exactly what "Use Inventory" runs.
+ * - Several targets: there is no multi-target inventory engine (M1–M5; the calculator
+ *   ignores the inventory in multi-shard mode). Each target is planned on its own against
+ *   the whole inventory, which is what the batch design does if every worker gets the
+ *   inventory (M2), and the totals are summed like `combineResults`. With an empty
+ *   inventory that is exactly today's multi-shard mode.
+ * - Disabled shards are dropped before planning, as `calculateInventory` does.
+ */
+const createPlanContext = async (params: CalculationParams, overrides: RecipeOverride[] = []): Promise<PlanContext> => {
+  const service = CalculationService.getInstance();
+  const data = await service.parseData(params);
+  const planner = await InvCalculationService.getInstance().createPlanner(params, overrides, NO_ATTRIBUTES);
+  const rates = service.getDefaultRates();
+  const minCost = (shard: string) => planner.minCosts.get(shard) ?? Infinity;
+
+  const freelyUsable = new WeakMap<Map<string, number>, Set<string>>();
+  const freelyUsableFor = (attributes: Map<string, number>) => {
+    let shards = freelyUsable.get(attributes);
+    if (!shards) {
+      shards = computeFreelyUsableShards(data, attributes, (id) => (rates[id] ?? 0) > 0, minCost);
+      freelyUsable.set(attributes, shards);
+    }
+    return shards;
+  };
+  let plannerAttributes = NO_ATTRIBUTES;
+
+  const totalsOf = (result: InventoryCalculationResult): PlanTotals => ({
+    cost: result.totalTime,
+    crafts: result.craftsNeeded,
+    materials: result.totalQuantities,
+    used: inventoryLeaves(result.tree),
+    produced: result.totalShardsProduced,
+    perShard: result.timePerShard,
+  });
+
+  return {
+    data,
+    params,
+    minCost,
+    keepValue: (shard, { ownedAttributes = NO_ATTRIBUTES } = {}) => (freelyUsableFor(ownedAttributes).has(shard) ? 0 : KEEP_VALUE_SHARE * minCost(shard)),
+    plan(targets, inventory, { ownedAttributes = NO_ATTRIBUTES, disabled = new Set<string>() } = {}) {
+      if (plannerAttributes !== ownedAttributes) {
+        planner.updateOwnedAttributes(ownedAttributes);
+        plannerAttributes = ownedAttributes;
+      }
+      const usable = new Map([...inventory].filter(([shard, owned]) => owned > 0 && !disabled.has(shard)));
+      const results = targets.map(({ shard, quantity }) => planner.plan(shard, quantity, new Map(usable)));
+      const perTarget = results.map(totalsOf);
+      const used = sumMaps(perTarget.map((totals) => totals.used));
+      // One target: the planner's own ledger. Several: owned minus what the independent plans took (negative when they double count, M2).
+      const leftover =
+        results.length === 1
+          ? new Map(results[0].remainingInventory)
+          : new Map([...usable].map(([shard, owned]): [string, number] => [shard, owned - (used.get(shard) ?? 0)]));
+      for (const [shard, owned] of inventory) if (disabled.has(shard)) leftover.set(shard, owned);
+
+      const cost = perTarget.reduce((sum, totals) => sum + totals.cost, 0);
+      const produced = perTarget.reduce((sum, totals) => sum + totals.produced, 0);
+      const outcome = {
+        cost,
+        crafts: perTarget.reduce((sum, totals) => sum + totals.crafts, 0),
+        materials: sumMaps(perTarget.map((totals) => totals.materials)),
+        used,
+        produced,
+        perShard: produced > 0 ? cost / produced : 0,
+        leftover,
+        perTarget,
+      };
+      const fingerprint =
+        JSON.stringify(outcome, (_, value: unknown) => (value instanceof Map ? [...value] : value)) +
+        JSON.stringify(results.map((r) => r.tree && serializeTree(r.tree)));
+      return { ...outcome, fingerprint };
+    },
+  };
+};
+
+const planContexts = new Map<string, Promise<PlanContext>>();
+
+/** The context for (params, overrides), built once per run: solving min costs and exclusivity takes ~0.1 s. */
+const planContext = (params: CalculationParams, overrides: RecipeOverride[] = []): Promise<PlanContext> => {
+  const key = JSON.stringify([params, overrides]);
+  let context = planContexts.get(key);
+  if (!context) planContexts.set(key, (context = createPlanContext(params, overrides)));
+  return context;
+};
+
+/** One-call form of the adapter. */
+const planWithInventory = async (
+  params: CalculationParams,
+  targets: readonly Target[],
+  inventory: ReadonlyMap<string, number>,
+  { overrides = [], ...policy }: PlanPolicy & { overrides?: RecipeOverride[] } = {},
+): Promise<PlanOutcome> => (await planContext(params, overrides)).plan(targets, inventory, policy);
+
+/* ── Reference: today's standard path (kept by P3, pinned by calculationService.test.ts) ── */
+
+interface Reference {
+  data: Data;
+  params: CalculationParams;
+  choices: Map<string, RecipeChoice>;
+  cycleNodes: string[][];
+}
+
+const references = new Map<string, Promise<Reference>>();
+
+const reference = (params: CalculationParams, overrides: RecipeOverride[] = []): Promise<Reference> => {
+  const key = JSON.stringify([params, overrides]);
+  let ref = references.get(key);
+  if (!ref) {
+    ref = (async () => {
+      const data = await CalculationService.getInstance().parseData(params);
+      const { choices } = computeMinCosts(data, params, overrides);
+      return { data, params, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
+    })();
+    references.set(key, ref);
+  }
+  return ref;
+};
+
+const standardPath = (ref: Reference, { shard, quantity }: Target): CalculationResult =>
+  calculatePath(ref.data, shard, quantity, ref.choices, ref.cycleNodes, ref.params);
+
+/** Shards the standard calculator fuses rather than farms, sorted. */
+const fusedShards = (ref: Reference): string[] =>
+  Object.keys(ref.data.shards)
+    .sort()
+    .filter((shard) => ref.choices.get(shard)?.recipe);
+
+/** How often each shard is crafted (recipe or cycle node) across standard trees. */
+const craftedCounts = (trees: (RecipeTree | null)[], counts = new Map<string, number>()): Map<string, number> => {
+  const walk = (tree: RecipeTree) => {
+    if (tree.method === "direct") return;
+    addTo(counts, tree.shard, 1);
+    if (tree.method === "recipe") tree.inputs.forEach(walk);
+    else [tree.inputRecipe, ...tree.cycleInputs].forEach(walk);
+  };
+  trees.forEach((tree) => tree && walk(tree));
+  return counts;
+};
+
+/** True when some shard is crafted in more than one place: the only case where aggregating demand (P3) may save crafts. */
+const craftsAnIntermediateTwice = (...trees: (RecipeTree | null)[]): boolean => [...craftedCounts(trees).values()].some((count) => count > 1);
+
+/* ── Profiles and helpers ─────────────────────────────────────────────────────────── */
+
+/** Ironman, no bonuses, 0.8 s per fusion. */
+const IRONMAN = makeParams({ craftPenalty: 0.8 });
+/** Ironman with every bonus maxed, so fortune and Crocodile (reptile output ×1.2) are in play. */
+const MAXED = makeParams({
+  hunterFortune: 300,
+  frogBonus: true,
+  newtLevel: 10,
+  salamanderLevel: 10,
+  lizardKingLevel: 10,
+  leviathanLevel: 10,
+  crocodileLevel: 10,
+  craftPenalty: 0.8,
+});
+/** Normal profile: Bazaar prices (deterministic stand-ins), 1000 coins per fusion. */
+const COIN = makeParams({ rateAsCoinValue: true, customRates: coinValueRates(), craftPenalty: 1000 });
+const MODES = [
+  ["time", MAXED],
+  ["coin", COIN],
+] as const;
+
+/** Float slack for comparing costs: costs are sums in a different order, never rounded. */
+const slack = (value: number) => 1e-9 * Math.max(1, Math.abs(value));
+
+const caseLabel = ({ seed, target, quantity }: InventoryCase) => `seed ${seed}: ${target} x${quantity}`;
+
+/** Cost plus the keep value of everything taken from the inventory (audit §2.6: `objective`). */
+const objective = (ctx: PlanContext, outcome: PlanOutcome, policy: PlanPolicy = {}) =>
+  outcome.cost + [...outcome.used].reduce((sum, [shard, quantity]) => sum + quantity * ctx.keepValue(shard, policy), 0);
+
+/** Consecutive seeded cases as target pairs, each with the first case's profile. */
+const randomPairs = (ref: Reference, count: number, baseSeed: number) => {
+  const fused = fusedShards(ref);
+  const cases = randomCases(ref.data, fused, count + 1, baseSeed);
+  return cases.slice(0, count).map((first, k) => {
+    const second = cases[k + 1];
+    const targets: Target[] = [
+      { shard: first.target, quantity: first.quantity },
+      { shard: second.target === first.target ? fused[0] : second.target, quantity: second.quantity },
+    ];
+    return { label: `seed ${first.seed}: ${targets.map((t) => `${t.shard} x${t.quantity}`).join(" + ")}`, targets, profile: first.profile };
+  });
+};
+
+/** Ledger conservation (property 3): used + leftover = owned, whole and non-negative; only owned, enabled shards are used. */
+const expectLedgerConserved = (label: string, inventory: ReadonlyMap<string, number>, outcome: PlanOutcome, disabled: ReadonlySet<string> = new Set()) => {
+  for (const [shard, quantity] of outcome.used) {
+    expect(Number.isInteger(quantity) && quantity >= 0, `${label}: used ${quantity} ${shard}`).toBe(true);
+    if (quantity === 0) continue;
+    expect(inventory.get(shard) ?? 0, `${label}: used ${shard}, which isn't owned`).toBeGreaterThan(0);
+    expect(disabled.has(shard), `${label}: used ${shard}, which is disabled`).toBe(false);
+  }
+  for (const shard of outcome.leftover.keys()) expect(inventory.has(shard), `${label}: ${shard} appeared in the leftover`).toBe(true);
+  for (const [shard, owned] of inventory) {
+    const used = outcome.used.get(shard) ?? 0;
+    const left = outcome.leftover.get(shard) ?? 0;
+    expect(left, `${label}: ${shard} leftover`).toBeGreaterThanOrEqual(0);
+    expect(used + left, `${label}: ${shard} used ${used} + leftover ${left} vs owned`).toBe(owned);
+    if (disabled.has(shard)) expect(left, `${label}: disabled ${shard} was touched`).toBe(owned);
+  }
+};
+
+/**
+ * Property 1: with nothing owned, a plan is the standard calculator on materials, crafts
+ * and cost. They may only drop where the standard tree crafts one intermediate in two
+ * branches: P3 aggregates demand per shard and rounds once (E2: 1–2 of ~150 targets).
+ */
+const expectStandardParity = (label: string, plan: PlanOutcome, standard: CalculationResult) => {
+  expect(plan.used.size, `${label}: used`).toBe(0);
+  if (craftsAnIntermediateTwice(standard.tree)) {
+    expect(plan.crafts, label).toBeLessThanOrEqual(standard.craftsNeeded);
+    expect(plan.cost, label).toBeLessThanOrEqual(standard.totalTime + slack(standard.totalTime));
+    for (const [material, needed] of plan.materials) expect(needed, `${label}: ${material}`).toBeLessThanOrEqual(standard.totalQuantities.get(material) ?? 0);
+  } else {
+    expect(plan.crafts, label).toBe(standard.craftsNeeded);
+    expect(nonZeroEntries(plan.materials), label).toEqual(nonZeroEntries(standard.totalQuantities));
+    expect(Math.abs(plan.cost - standard.totalTime), `${label}: cost ${plan.cost} vs ${standard.totalTime}`).toBeLessThanOrEqual(slack(standard.totalTime));
+  }
+};
+
+/** Same totals, compared exactly where they are integers. */
+const expectSameTotals = (label: string, a: PlanOutcome, b: PlanOutcome) => {
+  expect(Math.abs(a.cost - b.cost), `${label}: cost ${a.cost} vs ${b.cost}`).toBeLessThanOrEqual(slack(a.cost));
+  expect(a.crafts, `${label}: crafts`).toBe(b.crafts);
+  expect(nonZeroEntries(a.materials), `${label}: materials`).toEqual(nonZeroEntries(b.materials));
+  expect(nonZeroEntries(a.used), `${label}: used`).toEqual(nonZeroEntries(b.used));
+  expect(nonZeroEntries(a.leftover), `${label}: leftover`).toEqual(nonZeroEntries(b.leftover));
+};
+
+/* ── Anchor cases (the setups the it.fails tests below start from) ────────────────── */
+
+/** E4b: Murkbat ×48 owning 80 Queen Snake (legendary). */
+const B1_ANCHOR = { target: { shard: "R91", quantity: 48 }, inventory: new Map([["L35", 80]]) };
+/** E9: Hideonleaf ×10 owning 10k of each input of its C1 + C7 recipe. */
+const B2_ANCHOR = {
+  target: { shard: "C10", quantity: 10 },
+  inventory: new Map([
+    ["C1", 10_000],
+    ["C7", 10_000],
+  ]),
+};
+/** E5: Rabbit Neighbor ×5, a reptile recipe (2 × 1.2 per craft). */
+const B7_ANCHOR = { shard: "R94", quantity: 5 };
+/** E3: Daemon ×24 + Molthorn ×24, which share most of their materials. */
+const E3_ANCHOR = [
+  { shard: "L18", quantity: 24 },
+  { shard: "L42", quantity: 24 },
+];
+
+/** Ids get renumbered by game updates: if one moved, re-find its case before trusting the it.fails that uses it. */
+const ANCHOR_NAMES: Record<string, string> = {
+  R91: "Murkbat",
+  U59: "Tewtil",
+  R88: "Pangolin",
+  L35: "Queen Snake",
+  C10: "Hideonleaf",
+  C1: "Grove",
+  C7: "Phanflare",
+  R94: "Rabbit Neighbor",
+  L18: "Daemon",
+  L42: "Molthorn",
+};
+
+/**
+ * B5 anchor, found rather than hard-coded: a shard whose default recipe fuses the same
+ * farmed shard X twice, with another recipe whose two inputs (Y, Z) are neither X nor the
+ * shard. Owning one short of a fuse of X plus a fuse each of Y and Z, the alternative is
+ * made purely from owned shards. Owning twice as much, X covers one input but not both,
+ * yet today the default recipe is priced as if both were covered, so the alternative loses
+ * and the second X is farmed.
+ */
+const findSameInputAnchor = async () => {
+  const ref = await reference(MAXED);
+  const ctx = await planContext(MAXED);
+  const maxed = maxedAttributes(ctx.data);
+  const fuse = (shard: string) => ctx.data.shards[shard].fuse_amount;
+  for (const shard of fusedShards(ref)) {
+    const [x, other] = ref.choices.get(shard)!.recipe!.inputs;
+    if (x !== other || ref.choices.get(x)?.recipe !== null || !isFinite(ctx.minCost(x)) || fuse(x) < 2) continue;
+    for (const recipe of ctx.data.recipes[shard]) {
+      const [y, z] = recipe.inputs;
+      if (y === z || [y, z].some((input) => input === shard || input === x || !isFinite(ctx.minCost(input)))) continue;
+      const target = { shard, quantity: 1 };
+      const small = new Map([
+        [x, fuse(x) - 1],
+        [y, fuse(y)],
+        [z, fuse(z)],
+      ]);
+      const outcome = ctx.plan([target], small, { ownedAttributes: maxed });
+      if (outcome.materials.size === 0 && outcome.crafts === 1) return { target, small, maxed };
+    }
+  }
+  return null;
+};
+
+/* ── Tests ────────────────────────────────────────────────────────────────────────── */
+
+describe("anchors", () => {
+  it("the anchor ids still name the shards the audit measured", async () => {
+    const { data } = await planContext(MAXED);
+    for (const [shard, name] of Object.entries(ANCHOR_NAMES)) expect(data.shards[shard]?.name, shard).toBe(name);
+  });
+
+  it("B1: Murkbat's default recipe doesn't use Queen Snake, another one does, and 80 Queen Snakes are worth more than the whole plan", async () => {
+    const ref = await reference(MAXED);
+    const ctx = await planContext(MAXED);
+    const { shard } = B1_ANCHOR.target;
+    expect(ref.choices.get(shard)!.recipe!.inputs).not.toContain("L35");
+    expect(ctx.data.recipes[shard].some((recipe) => recipe.inputs.includes("L35"))).toBe(true);
+    const plain = ctx.plan([B1_ANCHOR.target], new Map());
+    expect(80 * ctx.keepValue("L35")).toBeGreaterThan(plain.cost);
+  });
+
+  it("B2: Hideonleaf is farmed by default, and 10 crafts of C1 + C7 cost less than farming 10", async () => {
+    const ref = await reference(MAXED);
+    const ctx = await planContext(MAXED);
+    const { shard, quantity } = B2_ANCHOR.target;
+    const recipe = ctx.data.recipes[shard].find((r) => r.inputs.includes("C1") && r.inputs.includes("C7"))!;
+    expect(ref.choices.get(shard)!.recipe).toBeNull();
+    const crafts = craftsForQuantity(quantity, getEffectiveOutputQuantity(recipe, calculateMultipliers(MAXED).crocodileMultiplier));
+    expect(crafts * calculateMultipliers(MAXED).craftPenalty).toBeLessThan(quantity * ctx.minCost(shard));
+  });
+
+  it("B5: some shard is fused from the same farmed shard twice and can be made from owned alternatives at fusion cost only", async () => {
+    expect(await findSameInputAnchor()).not.toBeNull();
+  });
+
+  it("B7: Rabbit Neighbor x5 is a reptile recipe that the standard calculator reports as over-produced", async () => {
+    const ref = await reference(MAXED);
+    expect(ref.choices.get(B7_ANCHOR.shard)!.recipe!.isReptile).toBe(true);
+    expect(standardPath(ref, B7_ANCHOR).totalShardsProduced).toBeGreaterThan(B7_ANCHOR.quantity);
+  });
+
+  it("E3: Daemon and Molthorn share materials", async () => {
+    const ctx = await planContext(MAXED);
+    const [a, b] = E3_ANCHOR.map((target) => ctx.plan([target], new Map()).materials);
+    expect([...a.keys()].some((shard) => b.has(shard))).toBe(true);
+  });
+});
+
+describe("1. no-inventory parity", () => {
+  // Produced and per-shard figures differ today (B7): see 8.
+  it.each([
+    ["ironman", IRONMAN],
+    ["maxed", MAXED],
+    ["coin", COIN],
+  ] as const)(
+    "matches calculatePath on materials, crafts and cost for every fused shard at 1, 7 and max — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      const ref = await reference(params);
+      for (const shard of fusedShards(ref)) {
+        for (const quantity of [1, 7, attributeCap(ref.data, shard)]) {
+          const target = { shard, quantity };
+          expectStandardParity(`${shard} x${quantity}`, ctx.plan([target], new Map()), standardPath(ref, target));
+        }
+      }
+    },
+    30_000,
+  );
+});
+
+describe("2. never worse", () => {
+  it.each(MODES)(
+    "using the inventory never costs more than ignoring it — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 30, 101)) {
+        const targets = [{ shard: c.target, quantity: c.quantity }];
+        const policy = { ownedAttributes: c.profile.attributes };
+        const without = ctx.plan(targets, new Map(), policy);
+        const withInventory = ctx.plan(targets, c.profile.inventory, policy);
+        expect(withInventory.cost, caseLabel(c)).toBeLessThanOrEqual(without.cost + slack(without.cost));
+      }
+    },
+    30_000,
+  );
+
+  // Audit §2.6 Validation 2, second half. Needs a substitution-only switch (P3: InventoryPolicy.allowRecipeChanges);
+  // today's planner always runs both passes and keeps the lower cost.
+  it.todo("the final objective is never above the substitution-only objective");
+});
+
+describe("3. ledger conservation", () => {
+  it.each(MODES)(
+    "used + leftover = owned for every shard; nothing negative, nothing used that wasn't owned, disabled shards untouched — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 30, 202)) {
+        const random = seededRandom(c.seed);
+        const disabled = new Set([...c.profile.inventory.keys()].filter(() => random() < 0.2));
+        const outcome = ctx.plan([{ shard: c.target, quantity: c.quantity }], c.profile.inventory, { ownedAttributes: c.profile.attributes, disabled });
+        expectLedgerConserved(caseLabel(c), c.profile.inventory, outcome, disabled);
+      }
+    },
+    30_000,
+  );
+
+  it("a disabled shard plans exactly like a shard that isn't owned", async () => {
+    const ctx = await planContext(MAXED);
+    for (const c of randomCases(ctx.data, fusedShards(await reference(MAXED)), 12, 303)) {
+      const random = seededRandom(c.seed);
+      const disabled = new Set([...c.profile.inventory.keys()].filter(() => random() < 0.5));
+      const enabledOnly = new Map([...c.profile.inventory].filter(([shard]) => !disabled.has(shard)));
+      const targets = [{ shard: c.target, quantity: c.quantity }];
+      const withDisabled = ctx.plan(targets, c.profile.inventory, { ownedAttributes: c.profile.attributes, disabled });
+      const withoutThem = ctx.plan(targets, enabledOnly, { ownedAttributes: c.profile.attributes });
+      expect(Math.abs(withDisabled.cost - withoutThem.cost), caseLabel(c)).toBeLessThanOrEqual(slack(withoutThem.cost));
+      expect(withDisabled.crafts, caseLabel(c)).toBe(withoutThem.crafts);
+      expect(nonZeroEntries(withDisabled.materials), caseLabel(c)).toEqual(nonZeroEntries(withoutThem.materials));
+      expect(nonZeroEntries(withDisabled.used), caseLabel(c)).toEqual(nonZeroEntries(withoutThem.used));
+    }
+  });
+
+  /** B10: today's implicit policy (P3: `countOwnedTargets`, default on). The calculator page relies on it. */
+  it.each(["C67", "R94", "U57", "L34"])("owned copies of the target are used first — %s", async (shard) => {
+    const ctx = await planContext(MAXED);
+    const quantity = attributeCap(ctx.data, shard);
+    const all = ctx.plan([{ shard, quantity }], new Map([[shard, quantity]]));
+    expect(all.cost).toBe(0);
+    expect(all.crafts).toBe(0);
+    expect(nonZeroEntries(all.used)).toEqual([[shard, quantity]]);
+
+    const some = Math.floor(quantity / 3);
+    const part = ctx.plan([{ shard, quantity }], new Map([[shard, some]]));
+    expect(part.used.get(shard)).toBe(some);
+    expect(part.cost).toBeLessThanOrEqual(ctx.plan([{ shard, quantity: quantity - some }], new Map()).cost + slack(part.cost));
+  });
+});
+
+describe("4. multi-target", () => {
+  describe("without inventory (today's multi-shard mode)", () => {
+    it.each(MODES)(
+      "plan([A, B]) costs at most plan([A]) + plan([B]), and exactly that unless they craft an intermediate twice — %s",
+      async (_, params) => {
+        const ctx = await planContext(params);
+        const ref = await reference(params);
+        for (const { label, targets } of randomPairs(ref, 15, 404)) {
+          const joint = ctx.plan(targets, new Map());
+          const [a, b] = targets.map((target) => ctx.plan([target], new Map()));
+          const separateCost = a.cost + b.cost;
+          const separateMaterials = sumMaps([a.materials, b.materials]);
+          expect(joint.cost, label).toBeLessThanOrEqual(separateCost + slack(separateCost));
+          expect(joint.crafts, label).toBeLessThanOrEqual(a.crafts + b.crafts);
+          for (const [material, needed] of joint.materials) expect(needed, `${label}: ${material}`).toBeLessThanOrEqual(separateMaterials.get(material) ?? 0);
+          if (!craftsAnIntermediateTwice(...targets.map((target) => standardPath(ref, target).tree))) {
+            expect(Math.abs(joint.cost - separateCost), label).toBeLessThanOrEqual(slack(separateCost));
+            expect(joint.crafts, label).toBe(a.crafts + b.crafts);
+            expect(nonZeroEntries(joint.materials), label).toEqual(nonZeroEntries(separateMaterials));
+          }
+        }
+      },
+      30_000,
+    );
+
+    it.each(MODES)(
+      "the order of the targets doesn't change the totals — %s",
+      async (_, params) => {
+        const ctx = await planContext(params);
+        for (const { label, targets } of randomPairs(await reference(params), 15, 505)) {
+          expectSameTotals(label, ctx.plan(targets, new Map()), ctx.plan([...targets].reverse(), new Map()));
+        }
+      },
+      30_000,
+    );
+  });
+
+  describe("with inventory", () => {
+    /*
+     * M1–M5: multi-target inventory is not supported today; the adapter plans each target
+     * against the whole inventory. The two properties below hold by construction for that
+     * (totals are sums of independent plans) and guard P3's per-target split (largest
+     * remainder, §2.6). The ledger itself breaks: see the it.fails after them.
+     */
+    it.each(MODES)(
+      "per-target used, materials, crafts, cost and produced add up to the totals — %s",
+      async (_, params) => {
+        const ctx = await planContext(params);
+        for (const { label, targets, profile } of randomPairs(await reference(params), 15, 606)) {
+          const outcome = ctx.plan(targets, profile.inventory, { ownedAttributes: profile.attributes });
+          expect(outcome.perTarget, label).toHaveLength(targets.length);
+          expect(nonZeroEntries(sumMaps(outcome.perTarget.map((t) => t.used))), `${label}: used`).toEqual(nonZeroEntries(outcome.used));
+          expect(nonZeroEntries(sumMaps(outcome.perTarget.map((t) => t.materials))), `${label}: materials`).toEqual(nonZeroEntries(outcome.materials));
+          for (const totals of outcome.perTarget) {
+            for (const quantity of [...totals.used.values(), ...totals.materials.values(), totals.crafts]) expect(Number.isInteger(quantity), label).toBe(true);
+          }
+          expect(
+            outcome.perTarget.reduce((sum, t) => sum + t.crafts, 0),
+            `${label}: crafts`,
+          ).toBe(outcome.crafts);
+          const cost = outcome.perTarget.reduce((sum, t) => sum + t.cost, 0);
+          expect(Math.abs(cost - outcome.cost), `${label}: cost`).toBeLessThanOrEqual(slack(outcome.cost));
+          expect(
+            outcome.perTarget.reduce((sum, t) => sum + t.produced, 0),
+            `${label}: produced`,
+          ).toBeCloseTo(outcome.produced, 9);
+        }
+      },
+      30_000,
+    );
+
+    it.each(MODES)(
+      "the order of the targets doesn't change the totals — %s",
+      async (_, params) => {
+        const ctx = await planContext(params);
+        for (const { label, targets, profile } of randomPairs(await reference(params), 15, 707)) {
+          const policy = { ownedAttributes: profile.attributes };
+          expectSameTotals(label, ctx.plan(targets, profile.inventory, policy), ctx.plan([...targets].reverse(), profile.inventory, policy));
+        }
+      },
+      30_000,
+    );
+
+    /**
+     * M2 / E3. M1–M5: multi-target inventory is not supported today; P3 Stage A makes this
+     * pass. Planned independently, both targets take the same owned shards (E3: 10,920 owned,
+     * 18,630 consumed).
+     */
+    it.fails(
+      "never consumes more than owned across targets — M2/E3",
+      async () => {
+        const ctx = await planContext(MAXED);
+        const materials = sumMaps(E3_ANCHOR.map((target) => ctx.plan([target], new Map()).materials));
+        const inventory = new Map([...materials].map(([shard, quantity]): [string, number] => [shard, Math.floor(quantity * 0.4)]));
+        expectLedgerConserved("L18 x24 + L42 x24", inventory, ctx.plan(E3_ANCHOR, inventory));
+
+        for (const [, params] of MODES) {
+          const modeCtx = await planContext(params);
+          for (const { label, targets, profile } of randomPairs(await reference(params), 15, 808)) {
+            expectLedgerConserved(label, profile.inventory, modeCtx.plan(targets, profile.inventory, { ownedAttributes: profile.attributes }));
+          }
+        }
+      },
+      30_000,
+    );
+  });
+});
+
+describe("5. monotonicity", () => {
+  /*
+   * Measured with every attribute maxed, so owned shards are worth nothing kept and cost
+   * is the whole objective. With keep values cost alone may legitimately move the "wrong"
+   * way (more inventory: a plan stops burning a valuable shard and crafts a little more;
+   * more quantity: an owned-input recipe becomes worth its keep value), so the general
+   * form is stated on the objective.
+   */
+  it.each(MODES)(
+    "asking for more never costs less (owned shards worth nothing) — %s",
+    async (_, params) => {
+      const ctx = await planContext(params);
+      const maxed = maxedAttributes(ctx.data);
+      for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 30, 909)) {
+        const fewer = ctx.plan([{ shard: c.target, quantity: c.quantity }], c.profile.inventory, { ownedAttributes: maxed });
+        const more = ctx.plan([{ shard: c.target, quantity: c.quantity + 5 }], c.profile.inventory, { ownedAttributes: maxed });
+        expect(more.cost, caseLabel(c)).toBeGreaterThanOrEqual(fewer.cost - slack(fewer.cost));
+      }
+    },
+    30_000,
+  );
+
+  /**
+   * Two documented bugs break this today:
+   * - B5 (asymmetric pricing): the default recipe is priced with full coverage of each input
+   *   from the whole inventory, so a recipe fusing the same shard twice looks free once one
+   *   fuse of it is owned. Owning more of that shard then kills a fully owned alternative
+   *   and farms the rest (the anchor; e.g. E36 x1, default E33 + E33: owning 4 E33 it is made
+   *   from owned R31 + E45 at fusion cost, owning 8 E33 two more E33 are farmed).
+   * - B6 (segments credited `floor(crafts × 1.2)`): R81 x7 owning 12 instead of 6 R78 gets a
+   *   2-craft reptile segment credited 2, then 5 crafts for the other 5: 7 crafts, not 6.
+   */
+  it.fails(
+    "owning more never costs more (owned shards worth nothing) — B5, B6",
+    async () => {
+      const anchor = (await findSameInputAnchor())!;
+      const ctx = await planContext(MAXED);
+      const doubled = new Map([...anchor.small].map(([shard, owned]): [string, number] => [shard, owned * 2]));
+      const small = ctx.plan([anchor.target], anchor.small, { ownedAttributes: anchor.maxed });
+      expect(ctx.plan([anchor.target], doubled, { ownedAttributes: anchor.maxed }).cost, anchor.target.shard).toBeLessThanOrEqual(
+        small.cost + slack(small.cost),
+      );
+
+      for (const [, params] of MODES) {
+        const modeCtx = await planContext(params);
+        const maxed = maxedAttributes(modeCtx.data);
+        for (const c of randomCases(modeCtx.data, fusedShards(await reference(params)), 30, 1010)) {
+          const targets = [{ shard: c.target, quantity: c.quantity }];
+          const more = new Map([...c.profile.inventory].map(([shard, owned]): [string, number] => [shard, owned * 2]));
+          const base = modeCtx.plan(targets, c.profile.inventory, { ownedAttributes: maxed });
+          expect(modeCtx.plan(targets, more, { ownedAttributes: maxed }).cost, caseLabel(c)).toBeLessThanOrEqual(base.cost + slack(base.cost));
+        }
+      }
+    },
+    30_000,
+  );
+
+  /**
+   * B1: today's planner counts owned shards as free, so adding inventory can make it burn
+   * valuable shards for a trivial saving (the anchor: owning 80 Queen Snake at all makes
+   * Murkbat x48 consume them, keep value ~11.6 h, to save ~0.06 h).
+   */
+  it.fails(
+    "owning more never raises the objective (cost + keep value of what is used) — B1",
+    async () => {
+      const ctx = await planContext(MAXED);
+      const none = ctx.plan([B1_ANCHOR.target], new Map());
+      const owned = ctx.plan([B1_ANCHOR.target], B1_ANCHOR.inventory);
+      expect(objective(ctx, owned), "R91 x48").toBeLessThanOrEqual(objective(ctx, none) + slack(none.cost));
+
+      for (const [, params] of MODES) {
+        const modeCtx = await planContext(params);
+        for (const c of randomCases(modeCtx.data, fusedShards(await reference(params)), 30, 1111)) {
+          const targets = [{ shard: c.target, quantity: c.quantity }];
+          const policy = { ownedAttributes: c.profile.attributes };
+          const more = new Map([...c.profile.inventory].map(([shard, owned]): [string, number] => [shard, owned * 2]));
+          const base = objective(modeCtx, modeCtx.plan(targets, c.profile.inventory, policy), policy);
+          expect(objective(modeCtx, modeCtx.plan(targets, more, policy), policy), caseLabel(c)).toBeLessThanOrEqual(base + slack(base));
+        }
+      }
+    },
+    30_000,
+  );
+
+  // Holds for an optimal planner. Today's planner prices owned shards as free (B1), so it breaks on some seeded
+  // profiles (1 of 60 in coin mode) but has no anchor case yet; add one before making this an it.fails.
+  it.todo("asking for more never lowers the objective (cost + keep value of what is used)");
+});
+
+describe("6. value guard", () => {
+  /**
+   * B1: owned shards count as free unless "exclusive", and the with/without-alternatives
+   * guard compares farm/craft cost only. Murkbat x48 swaps Tewtil + Pangolin for
+   * Pangolin + Queen Snake and burns all 80 Queen Snakes (legendary, ~0.58 h each at min
+   * cost) to save ~0.06 h of Tewtil farming (E4b).
+   */
+  it.fails("never spends inventory worth more than it saves: Murkbat x48 owning 80 Queen Snake — B1", async () => {
+    const ctx = await planContext(MAXED);
+    const without = ctx.plan([B1_ANCHOR.target], new Map());
+    const withInventory = await planWithInventory(MAXED, [B1_ANCHOR.target], B1_ANCHOR.inventory);
+    expect(objective(ctx, withInventory)).toBeLessThanOrEqual(without.cost + slack(without.cost));
+  });
+
+  /** B1 on seeded profiles (E4: most random profiles burn more value than they save). Objective with inventory ≤ cost without. */
+  for (const [mode, params] of MODES) {
+    it.fails(
+      `never spends inventory worth more than it saves, seeded profiles — B1 — ${mode}`,
+      async () => {
+        const ctx = await planContext(params);
+        for (const c of randomCases(ctx.data, fusedShards(await reference(params)), 30, 1212)) {
+          const targets = [{ shard: c.target, quantity: c.quantity }];
+          const policy = { ownedAttributes: c.profile.attributes };
+          const without = ctx.plan(targets, new Map(), policy);
+          expect(objective(ctx, ctx.plan(targets, c.profile.inventory, policy), policy), caseLabel(c)).toBeLessThanOrEqual(without.cost + slack(without.cost));
+        }
+      },
+      30_000,
+    );
+  }
+});
+
+describe("7. farmed shards with owned recipe inputs", () => {
+  /**
+   * B2: a directly farmed node is never re-routed through a recipe (processNode returns
+   * direct leaves unchanged), so owning every input changes nothing. Every attribute is
+   * maxed, so the inputs are worth nothing kept: Hideonleaf x10 costs 10 fusions
+   * (~0.002 h) from owned Grove + Phanflare but is farmed (~0.013 h).
+   */
+  it.fails("owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper: Hideonleaf x10 — B2", async () => {
+    const ctx = await planContext(MAXED);
+    const outcome = ctx.plan([B2_ANCHOR.target], B2_ANCHOR.inventory, { ownedAttributes: maxedAttributes(ctx.data) });
+    expect(outcome.materials.get(B2_ANCHOR.target.shard) ?? 0).toBe(0);
+  });
+
+  /** B2 for every farmed shard with a recipe that is cheaper from owned inputs (E9: all of them). */
+  it.fails(
+    "owning all inputs of a recipe never leaves the shard farmed when the recipe is cheaper, every farmed shard — B2",
+    async () => {
+      const ref = await reference(MAXED);
+      const ctx = await planContext(MAXED);
+      const maxed = maxedAttributes(ctx.data);
+      const { craftPenalty, crocodileMultiplier } = calculateMultipliers(MAXED);
+      const quantity = 10;
+      for (const shard of Object.keys(ctx.data.shards).sort()) {
+        if (ref.choices.get(shard)?.recipe !== null || !isFinite(ctx.minCost(shard))) continue;
+        for (const recipe of ctx.data.recipes[shard] ?? []) {
+          if (recipe.inputs.includes(shard)) continue;
+          const fusionCost = craftsForQuantity(quantity, getEffectiveOutputQuantity(recipe, crocodileMultiplier)) * craftPenalty;
+          if (fusionCost >= quantity * ctx.minCost(shard)) continue;
+          const outcome = ctx.plan([{ shard, quantity }], new Map(recipe.inputs.map((input): [string, number] => [input, 10_000])), { ownedAttributes: maxed });
+          expect(outcome.cost, `${shard} from ${recipe.inputs.join(" + ")}`).toBeLessThanOrEqual(fusionCost + slack(fusionCost));
+          break;
+        }
+      }
+    },
+    30_000,
+  );
+});
+
+describe("8. headline figures", () => {
+  /**
+   * B7: the standard calculator reports what the crafts yield (reptile over-production) and
+   * cost / produced; "Use Inventory" reports the request. E5: Rabbit Neighbor x5 with an
+   * empty inventory → standard 6 produced, inventory 5 (per shard +20 %).
+   */
+  it.fails(
+    "reports the same produced and per-shard figures as the standard calculator for the same plan — B7",
+    async () => {
+      const ref = await reference(MAXED);
+      const ctx = await planContext(MAXED);
+      const targets = [B7_ANCHOR, ...fusedShards(ref).flatMap((shard) => [1, 7, attributeCap(ref.data, shard)].map((quantity) => ({ shard, quantity })))];
+      for (const target of targets) {
+        const label = `${target.shard} x${target.quantity}`;
+        const standard = standardPath(ref, target);
+        const plan = ctx.plan([target], new Map());
+        expect(plan.produced, label).toBe(standard.totalShardsProduced);
+        expect(Math.abs(plan.perShard - standard.timePerShard), label).toBeLessThanOrEqual(slack(standard.timePerShard));
+      }
+    },
+    30_000,
+  );
+});
+
+describe("9. determinism", () => {
+  it.each(MODES)(
+    "the same request gives the same plan, from a fresh engine and after other requests — %s",
+    async (_, params) => {
+      const ref = await reference(params);
+      const ctx = await planContext(params);
+      const [first, second] = randomCases(ctx.data, fusedShards(ref), 2, 1313);
+      const requests = [
+        { targets: [{ shard: first.target, quantity: first.quantity }], profile: first.profile },
+        { targets: randomPairs(ref, 1, 1414)[0].targets, profile: second.profile },
+      ];
+      const fresh = await createPlanContext(params);
+      for (const { targets, profile } of requests) {
+        const policy = { ownedAttributes: profile.attributes };
+        const once = ctx.plan(targets, profile.inventory, policy).fingerprint;
+        ctx.plan([{ shard: second.target, quantity: second.quantity }], second.profile.inventory, { ownedAttributes: maxedAttributes(ctx.data) });
+        expect(ctx.plan(targets, profile.inventory, policy).fingerprint).toBe(once);
+        expect(fresh.plan(targets, profile.inventory, policy).fingerprint).toBe(once);
+      }
+    },
+    30_000,
+  );
+});
+
+describe("10. regression inputs from invCalculationService.test.ts", () => {
+  /*
+   * The goldens there pin these trees and totals exactly (Bramble costs 0, Dodo splits
+   * Condor into whole segments, the cycle trees); they are not repeated here. Here the
+   * same inputs only have to keep the properties above.
+   */
+  const GOLDEN_PARAMS = makeParams({
+    hunterFortune: 300,
+    frogBonus: true,
+    newtLevel: 10,
+    salamanderLevel: 10,
+    lizardKingLevel: 10,
+    leviathanLevel: 10,
+    crocodileLevel: 10,
+  });
+  const CYCLE_PARAMS = makeParams({ crocodileLevel: 10 });
+
+  const cycleOverrides = async (secondInput: string): Promise<RecipeOverride[]> => {
+    const data = await CalculationService.getInstance().parseData(CYCLE_PARAMS);
+    return [
+      { shardId: "C1", recipe: data.recipes.C1.find((r) => r.inputs[0] === "C4" && r.inputs[1] === "U8")! },
+      { shardId: "C4", recipe: data.recipes.C4.find((r) => r.inputs[0] === "C1" && r.inputs[1] === secondInput)! },
+    ];
+  };
+
+  /** Half of every raw material the plain path needs (the goldens' `halfOfMaterials`). */
+  const halfOfMaterials = (materials: ReadonlyMap<string, number>) =>
+    new Map([...materials].filter(([, quantity]) => quantity > 1).map(([shard, quantity]): [string, number] => [shard, Math.floor(quantity / 2)]));
+
+  interface RegressionInput {
+    params: CalculationParams;
+    overrides: RecipeOverride[];
+    target: Target;
+    inventory: (ctx: PlanContext) => Map<string, number>;
+    ownedAttributes?: Map<string, number>;
+  }
+
+  const cases: [string, () => Promise<RegressionInput>][] = [
+    [
+      "Bramble x1000 (alternative fully owned)",
+      async () => ({
+        params: GOLDEN_PARAMS,
+        overrides: [],
+        target: { shard: "U1", quantity: 1000 },
+        inventory: () =>
+          new Map([
+            ["R6", 10000],
+            ["U91", 50],
+            ["U10", 5000],
+          ]),
+        ownedAttributes: new Map([["U10", 64]]),
+      }),
+    ],
+    [
+      "Dodo x2 (Condor split into segments)",
+      async () => ({
+        params: GOLDEN_PARAMS,
+        overrides: [],
+        target: { shard: "L34", quantity: 2 },
+        inventory: () =>
+          new Map([
+            ["L29", 2],
+            ["C24", 367],
+            ["L6", 4],
+            ["L47", 2],
+          ]),
+      }),
+    ],
+    ...(
+      [
+        ["R94", 5],
+        ["C67", 40],
+        ["U57", 12],
+      ] as const
+    ).map(([shard, quantity]): [string, () => Promise<RegressionInput>] => [
+      `${shard} x${quantity} with half of its materials`,
+      async () => ({
+        params: GOLDEN_PARAMS,
+        overrides: [],
+        target: { shard, quantity },
+        inventory: (ctx) => halfOfMaterials(ctx.plan([{ shard, quantity }], new Map()).materials),
+      }),
+    ]),
+    ...(
+      [
+        ["net-positive", "C2"],
+        ["net-negative", "C1"],
+      ] as const
+    ).map(([label, secondInput]): [string, () => Promise<RegressionInput>] => [
+      `cycle C1 x100, ${label}`,
+      async () => {
+        const overrides = await cycleOverrides(secondInput);
+        return {
+          params: CYCLE_PARAMS,
+          overrides,
+          target: { shard: "C1", quantity: 100 },
+          inventory: (ctx) => halfOfMaterials(ctx.plan([{ shard: "C1", quantity: 100 }], new Map()).materials),
+        };
+      },
+    ]),
+  ];
+
+  it.each(cases)("%s: parity, never worse, conservation, determinism", async (label, input) => {
+    const { params, overrides, target, inventory: inventoryFor, ownedAttributes } = await input();
+    const ctx = await planContext(params, overrides);
+    const ref = await reference(params, overrides);
+    const policy = { ownedAttributes };
+    const inventory = inventoryFor(ctx);
+    expect(sumValues(inventory), label).toBeGreaterThan(0);
+
+    const empty = ctx.plan([target], new Map(), policy);
+    expectStandardParity(label, empty, standardPath(ref, target));
+
+    const outcome = ctx.plan([target], inventory, policy);
+    expect(outcome.cost, label).toBeLessThanOrEqual(empty.cost + slack(empty.cost));
+    expect(sumValues(outcome.used), `${label}: uses the inventory`).toBeGreaterThan(0);
+    expectLedgerConserved(label, inventory, outcome);
+    expect(ctx.plan([target], inventory, policy).fingerprint, label).toBe(outcome.fingerprint);
+  });
+});
