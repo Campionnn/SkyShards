@@ -156,15 +156,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_RABBIT_CAT: { rateMethod: "shop" },
   SHARD_GLACITE_WALKER: { rateMethod: "black_hole", alsoFrom: ["charm"], captureLimited: true },
   SHARD_INVISIBUG: { rateMethod: "trap", alsoFrom: ["floor_drop"] },
-  SHARD_PIRANHA: {
-    rateMethod: "trap",
-    alsoFrom: ["fishing"],
-    review: {
-      fix: "C8",
-      proposed: ["trap", "fishing"],
-      note: "A Wooden Bait catch (Moonglade) missing from the bait list: No Wooden Bait should cut it if the rate is the fishing one.",
-    },
-  },
+  SHARD_PIRANHA: { rateMethod: "trap", alsoFrom: ["fishing"] },
   // Beetle
   SHARD_CROPEETLE: { rateMethod: "lasso", alsoFrom: ["charm"] },
   SHARD_DROWNED: { rateMethod: "black_hole", alsoFrom: ["charm", "trap"] },
@@ -190,12 +182,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_MATCHO: { rateMethod: "black_hole", alsoFrom: ["charm", "kuudra"] },
   SHARD_LUMISQUID: { rateMethod: "trap", alsoFrom: ["net"] },
   SHARD_CROCODILE: { rateMethod: "shop" },
-  SHARD_DREADWING: {
-    rateMethod: "black_hole",
-    alsoFrom: ["lasso", "charm", "trap", "critter"],
-    bait: { kind: "wooden", withoutFactor: 0.05 },
-    review: { fix: "C8", note: "Not caught with Wooden Bait (Wooden Bait page), yet No Wooden Bait cuts it to 5%: drop `bait`." },
-  },
+  SHARD_DREADWING: { rateMethod: "black_hole", alsoFrom: ["lasso", "charm", "trap", "critter"] },
   SHARD_JOYDIVE: { rateMethod: "trap", alsoFrom: ["net"] },
   SHARD_EEL: { rateMethod: "shop", alsoFrom: ["fishing"] },
   SHARD_HEWVER: { rateMethod: "lasso", alsoFrom: ["critter"] },
@@ -221,15 +208,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_NOZZLENOSE: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },
   SHARD_STONEWORM: { rateMethod: "charm" },
   SHARD_FLUFFLING: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },
-  SHARD_STINGRAY: {
-    rateMethod: "fishing",
-    alsoFrom: ["trap"],
-    review: {
-      fix: "C8",
-      proposed: ["fishing", "trap"],
-      note: "A Wooden Bait catch (Torrhus) missing from the bait list: No Wooden Bait should cut it if the rate is the fishing one.",
-    },
-  },
+  SHARD_STINGRAY: { rateMethod: "fishing", alsoFrom: ["trap"] },
   SHARD_ZOMBUDDY: { rateMethod: "charm", alsoFrom: ["black_hole"] },
   SHARD_PUCK: { rateMethod: "lasso", alsoFrom: ["critter"] },
   SHARD_TROODON: { rateMethod: "critter", alsoFrom: ["safari"], review: { fix: "C2", proposed: ["safari"] } },

@@ -8,7 +8,7 @@ exports[`which shards each modifier touches > Exclude Chameleon 1`] = `
 
 exports[`which shards each modifier touches > Exclude Wooden Bait 1`] = `
 {
-  "×0.05": "4: R23 R29 R49 R59",
+  "×0.05": "3: R23 R29 R59",
   "×0.1": "1: L23",
 }
 `;

@@ -70,9 +70,6 @@ const KNOWN_DIFFERENCES: Partial<Record<CorrectionClass, string[]>> = {
   ],
 };
 
-/** Shards with Wooden Bait that aren't fishing catches (the old list's mistake, C8). */
-const KNOWN_BAIT_NOT_FISHING = ["SHARD_DREADWING"];
-
 const FISHING = new Set(["fishing", "star_bait"]);
 
 /** Shards with a base rate that the table doesn't classify (what CI reports for a new shard). */
@@ -131,12 +128,11 @@ describe("shard-source table", () => {
     expect(sorted(differences)).toEqual(sorted(KNOWN_DIFFERENCES));
   });
 
-  it("Wooden Bait only on fishing catches, except the known differences", () => {
+  it("Wooden Bait only on fishing catches (Dreadwing left the list, C8)", () => {
     const baitNotFishing = Object.keys(SHARD_SOURCES).filter(
       (internalId) => SHARD_SOURCES[internalId].bait && !FISHING.has(SHARD_SOURCES[internalId].rateMethod),
     );
-    expect(baitNotFishing).toEqual(KNOWN_BAIT_NOT_FISHING);
-    for (const internalId of KNOWN_BAIT_NOT_FISHING) expect(SHARD_SOURCES[internalId].review?.fix).toBe("C8");
+    expect(baitNotFishing).toEqual([]);
   });
 
   it("captureLimited (Python) only on black-hole rates", () => {
