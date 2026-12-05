@@ -1,5 +1,199 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
+/* Local-only dev pages (the /design gallery) are not in git, which Tailwind skips by default. */
+@source "./dev-local";
+
+/* ---- Design tokens (docs/design-system/foundations.md) -------------------------------------
+   The semantic layer every kit component uses. Tailwind turns each into utilities:
+   --color-surface-card → bg-surface-card, --color-fg-meta → text-fg-meta, --color-line → border-line,
+   --text-body → text-body (size + line height + weight + tracking), --radius-control → rounded-control.
+
+   Palette: "SkyShards slate + purple" (research/revamp-audit/ds-port.md §3). Stock Tailwind slate
+   neutrals and purple as the one accent, so the site stays recognisable. Every text, role and edge
+   pair is contrast-tested (src/__tests__/tokens.test.ts). Type roles, radii, the shadow and the eases
+   come from SkyShards Greenhouse verbatim. */
+@theme {
+  /* Surfaces: well < page < panel < card < raised; hover and control are fills on top. */
+  --color-surface-page: var(--color-slate-950);
+  --color-surface-panel: var(--color-slate-900);
+  --color-surface-card: color-mix(in oklab, var(--color-slate-800) 55%, transparent);
+  --color-surface-well: color-mix(in oklab, var(--color-slate-950) 55%, transparent);
+  --color-surface-raised: color-mix(in oklab, var(--color-slate-900) 96%, transparent);
+  --color-surface-hover: color-mix(in oklab, var(--color-slate-700) 55%, transparent);
+  --color-surface-control: color-mix(in oklab, var(--color-slate-700) 45%, transparent);
+
+  /* Lines: hairline between areas, strong for floating edges, control for input boundaries (≥3:1). */
+  --color-line: color-mix(in oklab, var(--color-slate-700) 60%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--color-slate-600) 55%, transparent);
+  --color-line-control: oklch(58% 0.046 257);
+
+  /* Text. Every one but disabled ≥4.5:1 on every surface. */
+  --color-fg: var(--color-slate-50);
+  --color-fg-body: var(--color-slate-200);
+  --color-fg-muted: var(--color-slate-400);
+  --color-fg-meta: oklch(68% 0.042 257);
+  --color-fg-disabled: var(--color-slate-600);
+
+  /* Roles: each colour has exactly one meaning. White on purple-500 fails (≈4.0:1), so the
+     primary button's hover goes darker, never lighter. */
+  --color-go: var(--color-purple-600);
+  --color-go-hover: var(--color-purple-700);
+  --color-go-strong: var(--color-purple-800);
+  --color-go-fg: var(--color-purple-300);
+  --color-on-go: white;
+  /* Selection / "you are here": nav and tab underline, selected row or node, checked menu row. */
+  --color-select: oklch(76% 0.15 305);
+  --color-select-fg: var(--color-purple-200);
+  --color-focus: oklch(80% 0.13 305);
+  --color-coin: oklch(82% 0.16 82);
+  --color-time: oklch(80% 0.11 232);
+  --color-gain: oklch(80% 0.17 152);
+  --color-warn: oklch(92% 0.12 102);
+  --color-problem: oklch(72% 0.17 22);
+
+  /* Rarity (Hypixel colour codes), on shard names only. Epic is §5 magenta, not the accent. */
+  --color-rarity-common: var(--color-slate-100);
+  --color-rarity-uncommon: oklch(84% 0.2 142);
+  --color-rarity-rare: oklch(72% 0.15 262);
+  --color-rarity-epic: oklch(74% 0.2 326);
+  --color-rarity-legendary: oklch(80% 0.16 75);
+  --color-rarity-mythic: oklch(78% 0.16 355);
+
+  /* Chart series (data only, never UI state or actions): the Bazaar depth chart's two sides.
+     Teal and orange, a colour-blind-safe pair with hues kept clear of the roles and rarities above
+     (go/select 305, coin 82, time 232, gain 152, warn 102, problem 22, rarity 142/262/326/75/355). */
+  --color-series-buy: oklch(76% 0.11 195);
+  --color-series-sell: oklch(74% 0.15 50);
+
+  /* Type roles (size / line height / weight / tracking). Nothing else inside a page. */
+  --text-label: 11px;
+  --text-label--line-height: 14px;
+  --text-label--font-weight: 600;
+  --text-label--letter-spacing: 0.06em;
+  --text-meta: 11px;
+  --text-meta--line-height: 16px;
+  --text-secondary: 12px;
+  --text-secondary--line-height: 18px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-title--font-weight: 600;
+  --text-hero: 22px;
+  --text-hero--line-height: 26px;
+  --text-hero--font-weight: 600;
+  --text-hero--letter-spacing: -0.01em;
+
+  /* Radii: inner (chips, kbd, thumbs) · control · container (cards, floating, grids). */
+  --radius-inner: 6px;
+  --radius-control: 8px;
+  --radius-container: 12px;
+
+  --shadow-raised: 0 20px 50px -12px rgb(0 0 0 / 0.9);
+
+  /* Motion: one strong ease-out for anything entering or responding, one ease-in-out for things
+     moving on screen. Tailwind turns these into `ease-snappy` / `ease-glide` utilities. */
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-glide: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* Not Tailwind namespaces: use as z-(--z-popover), duration-(--duration-pop). */
+:root {
+  --z-sticky: 20;
+  --z-bar: 30;
+  --z-workspace: 50;
+  --z-drawer: 60;
+  --z-popover: 70;
+  --z-menu: 80;
+  --z-toast: 90;
+  --z-tooltip: 100;
+  --duration-hover: 150ms;
+  --duration-pop: 160ms;
+  --duration-ink: 200ms;
+  --duration-drawer: 220ms;
+}
+
+/* The one focus ring: 2px, 2px away, the focus colour. Every kit control uses it. */
+@utility focus-ring {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+/* For rows inside menus and lists, where an outside ring would be clipped. */
+@utility focus-ring-inset {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+}
+/* Grows a small control's hit area to 24px (44px on touch screens) without changing its look. */
+@utility hit-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 24px);
+    height: max(100%, 24px);
+    transform: translate(-50%, -50%);
+  }
+  @media (pointer: coarse) {
+    &::after {
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+    }
+  }
+}
+
+/* Popovers, menus and new canvas nodes: scale in from 0.96 (never from 0), origin-aware. */
+@keyframes kit-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.kit-pop-in {
+  animation: kit-pop-in 160ms var(--ease-snappy) both;
+}
+/* Something new appears in a list. */
+@keyframes kit-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.kit-rise-in {
+  animation: kit-rise-in 180ms var(--ease-snappy) both;
+}
+@keyframes kit-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.kit-fade-in {
+  animation: kit-fade-in 160ms ease both;
+}
+/* A side drawer slides in from the right (name kept from Greenhouse). */
+@keyframes sim-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+.sim-drawer-in {
+  animation: sim-drawer-in 220ms var(--ease-snappy) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kit-pop-in,
+  .kit-rise-in,
+  .sim-drawer-in {
+    animation-name: kit-fade-in;
+  }
+}
 
 body {
   font-family: "Inter", "Minecraft", sans-serif;
@@ -44,6 +238,26 @@ body {
     top: 16px;
     align-self: start;
   }
+}
+
+/* The site header and footer use the same frame as the page (the pn-page grid), so their edges
+   line up with the content column, with or without the ad rails. */
+.pn-header {
+  display: block;
+}
+@media (min-width: 1280px) {
+  .pn-header {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr) 300px;
+    column-gap: 16px;
+  }
+  .pn-header > .pn-content {
+    grid-column: 2;
+    min-width: 0;
+  }
+}
+html.ads-blocked .pn-header {
+  display: block;
 }
 
 /* Ad blocker detected (set in index.html): collapse every reserved ad slot so there is
@@ -97,4 +311,38 @@ input[type="number"] {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #64748b;
+}
+
+/* Scrolls without showing a scrollbar (tab bars, chip rows). Plain rules, not @utility, so they
+   beat the global scrollbar rules above (Tailwind's utilities layer loses to unlayered CSS). */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thin token scrollbar for scrolling containers (Popover bodies, tab rails). */
+.scrollbar-dark {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) var(--color-surface-panel);
+}
+
+.scrollbar-dark::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scrollbar-dark::-webkit-scrollbar-track {
+  background: var(--color-surface-panel);
+}
+
+.scrollbar-dark::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 3px;
+}
+
+.scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background: var(--color-line-control);
 }
