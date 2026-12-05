@@ -20,7 +20,7 @@ export const KRAKEN_INTERNAL_ID = "SHARD_KRAKEN";
 export const CHAMELEON_INTERNAL_ID = "SHARD_CHAMELEON";
 
 /**
- * Methods Hunting Fortune applies to, and with it karma (and Frog). Fishing and Star Bait
+ * Methods Hunting Fortune applies to, and with it karma. Fishing and Star Bait
  * catches are unverified (the wiki is silent; Hotspot fishing is affected): kept, as before.
  * Safari, Honeyhives, Tree-Gift shard items and every non-hunting source don't get it.
  */
@@ -87,12 +87,9 @@ export const UNIVERSAL_HUNTING_FORTUNE: readonly { bonus: number; source: string
 /** What "Max Stats" sets Hunting Fortune to. */
 export const MAX_HUNTING_FORTUNE = UNIVERSAL_HUNTING_FORTUNE.reduce((sum, { bonus }) => sum + bonus, 0);
 
-/** Old Frog pet perk (the 2026-08-11 rework removed it; audit C11). */
-const FROG_RATE_BONUS = 1.1;
-
 export type RateStage = "base" | "rate" | "fortuneAdd" | "fortuneMult" | "override";
 
-export type RateStepId = "baseRate" | "customRate" | "kraken" | "woodenBait" | "frog" | "python" | "huntingFortune" | "karma" | "kingCobra" | "chameleon";
+export type RateStepId = "baseRate" | "customRate" | "kraken" | "woodenBait" | "python" | "huntingFortune" | "karma" | "kingCobra" | "chameleon";
 
 /** One applied step: `value` is the rate (base), a factor (rate, fortuneMult), fortune added (fortuneAdd) or the new rate (override). */
 export interface RateStep {
@@ -145,6 +142,9 @@ const karmaOf = (c: RateContext): Karma | null => KARMA[c.shard.rarity] ?? null;
  * Every rule, in the order it is applied. Rate steps multiply the rate, fortuneAdd steps
  * sum the fortune, fortuneMult steps scale that sum; overrides replace the result.
  * Rate and fortune steps only run on a positive rate.
+ *
+ * No Frog pet: its "+10% shards" perk became a Galatea fishing perk on 2026-08-11, so
+ * `frogBonus` (still in old saved forms) changes nothing (audit C11).
  */
 export const MODIFIERS: readonly Modifier[] = [
   {
@@ -153,13 +153,6 @@ export const MODIFIERS: readonly Modifier[] = [
     appliesTo: (c) => c.params.noWoodenBait && c.source?.bait !== undefined,
     value: (c) => c.source?.bait?.withoutFactor ?? 1,
     label: () => "No Wooden Bait",
-  },
-  {
-    id: "frog",
-    stage: "rate",
-    appliesTo: (c) => c.params.frogBonus && getsHuntingFortune(c.method),
-    value: () => FROG_RATE_BONUS,
-    label: () => "Frog pet",
   },
   {
     // A flat approximation: Python shortens the capture animation, not the whole cycle (audit C9).

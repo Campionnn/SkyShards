@@ -211,5 +211,18 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C7: Queen Bee (Honeyhives, since 2026-08-24) gets no Hunting Fortune");
   it.todo("C8: No Wooden Bait leaves Dreadwing alone and cuts Piranha and Stingray (if their rate is the fishing one)");
   it.todo("C9: Python shortens only the capture animation: rate × 1 / (1 − animation share × 65%), not × 1.65");
-  it.todo("C11: the Frog pet no longer multiplies any rate");
+});
+
+describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
+  const ratesWith = (overrides: Partial<CalculationParams>) => {
+    const params = makeParams(overrides);
+    return SHARD_IDS.map(
+      (id) => effectiveRate({ id, internal_id: fusionJson.shards[id].internal_id, rarity: fusionJson.shards[id].rarity }, defaultRates[id], params).rate,
+    );
+  };
+
+  it("C11: the Frog pet no longer multiplies any rate (perk reworked 2026-08-11)", () => {
+    expect(ratesWith({ ...MAXED, frogBonus: true })).toEqual(ratesWith(MAXED));
+    expect(ratesWith({ frogBonus: true })).toEqual(ratesWith({}));
+  });
 });

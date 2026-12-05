@@ -11,7 +11,7 @@ exports[`calculateOptimalPath > pins the substituted tree and totals — C67 1`]
     "C61": 355,
     "U59": 176,
   },
-  "totalTime": "0.407067",
+  "totalTime": "0.447774",
   "tree": [
     "C67 recipe qty=40 crafts=34 [C64+U59 x1 reptile]",
     "  C64 recipe qty=170 crafts=142 [C61+U59 x1 reptile]",
@@ -37,7 +37,7 @@ exports[`calculateOptimalPath > pins the substituted tree and totals — R94 1`]
     "L4": 3,
     "R92": 5,
   },
-  "totalTime": "2.74890",
+  "totalTime": "2.75352",
   "tree": [
     "R94 recipe qty=5 crafts=5 [R92+L4 x1 reptile]",
     "  split:",
@@ -59,7 +59,7 @@ exports[`calculateOptimalPath > pins the substituted tree and totals — U57 1`]
   "totalQuantities": {
     "U57": 6,
   },
-  "totalTime": "0.432900",
+  "totalTime": "0.476190",
   "tree": [
     "split:",
     "  U57 inventory qty=6",
@@ -93,12 +93,12 @@ exports[`calculateOptimalPath > restructures onto an alternative recipe for shar
     "C19",
     "C20",
   ],
-  "plainTotalTime": "4.59689",
+  "plainTotalTime": "4.60613",
   "totalQuantities": {
     "L4": 5,
     "R92": 10,
   },
-  "totalTime": "4.59689",
+  "totalTime": "4.60613",
 }
 `;
 

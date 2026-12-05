@@ -94,12 +94,6 @@ describe("which shards each modifier touches", () => {
     expect(SHARD_IDS.filter((shardId) => BASE[shardId] > 0 && fortune[shardId] === BASE[shardId]).join(" ")).toMatchSnapshot();
   });
 
-  it("Frog multiplies the same shards as Hunting Fortune, by 1.1", () => {
-    const frog = ratesFor({ frogBonus: true });
-    expect(touched(frog)).toEqual(touched(ratesFor({ hunterFortune: 100 })));
-    expect(Object.keys(effects(frog))).toEqual(["×1.1"]);
-  });
-
   it("each rarity pet touches only its own rarity", () => {
     for (const [rarity, [level]] of Object.entries(RARITY_PET)) {
       const ids = touched(ratesFor({ [level]: 10 }));
@@ -116,6 +110,8 @@ describe("which shards each modifier touches", () => {
     ["a craft penalty", { craftPenalty: 30 }],
     ["Money per Hour without a Kuudra tier", { moneyPerHour: 0 }],
     ["a custom Kuudra time without a Kuudra tier", { customKuudraTime: true, kuudraTimeSeconds: 40 }],
+    // The old "+10% shards" perk became a Galatea fishing perk on 2026-08-11 (audit C11).
+    ["the Frog pet", { frogBonus: true }],
   ])("%s touches no rate", (_, params) => {
     expect(touched(ratesFor(params))).toEqual([]);
   });
@@ -135,8 +131,8 @@ describe("fortune formulas", () => {
     expect(rates[legendary]).toBeCloseTo(BASE[legendary] * 2, 9);
   });
 
-  it("Frog multiplies the rate before fortune applies (×1.1 either way)", () => {
-    expect(ratesFor({ frogBonus: true, hunterFortune: 100 })[common]).toBeCloseTo(BASE[common] * 1.1 * 2, 9);
+  it("the Frog pet changes nothing, with Hunting Fortune either (audit C11)", () => {
+    expect(ratesFor({ frogBonus: true, hunterFortune: 100 })).toEqual(ratesFor({ hunterFortune: 100 }));
   });
 
   it("black-hole shards: Python adds 5% rate per level, King Cobra 1% fortune per level, both scaled by Sea Serpent and Tiamat", () => {
