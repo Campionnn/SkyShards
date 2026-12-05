@@ -45,13 +45,15 @@ export const formatLargeNumber = (num: number): string => {
   return num < 0 ? "-" + formatted : formatted;
 };
 
+// Design-system rarity tokens (src/index.css @theme, Hypixel colour codes; epic is §5 magenta, not
+// the purple accent). Full literal class strings so Tailwind finds them.
 const RARITY_TEXT_COLORS: Record<string, string> = {
-  common: "text-white",
-  uncommon: "text-green-400",
-  rare: "text-blue-400",
-  epic: "text-purple-400",
-  legendary: "text-yellow-400",
+  common: "text-rarity-common",
+  uncommon: "text-rarity-uncommon",
+  rare: "text-rarity-rare",
+  epic: "text-rarity-epic",
+  legendary: "text-rarity-legendary",
 };
 
 /** Tailwind text color class for a lowercase rarity name. */
-export const getRarityColor = (rarity: string): string => RARITY_TEXT_COLORS[rarity] || "text-white";
+export const getRarityColor = (rarity: string): string => RARITY_TEXT_COLORS[rarity] || "text-rarity-common";

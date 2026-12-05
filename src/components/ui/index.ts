@@ -36,11 +36,8 @@ export { ContextMenuProvider } from "./ContextMenu";
 export { useContextMenu, type ContextMenuEntry } from "./contextMenuContext";
 export { DialogFrame, ModalDialog } from "./ModalDialog";
 
-// Toasts: the legacy stack until the go-live batch swaps in the kit one (KitToast.tsx +
-// kitToastContext.ts, staged, not exported). The useToast() call API stays the same.
-/** @deprecated legacy stack (top-right, 2.5s); replaced in place by the kit toast (KitToast.tsx) in the go-live batch. */
 export { ToastProvider } from "./Toast";
-export { useToast } from "./toastContext";
+export { useToast, type ToastAction } from "./toastContext";
 
 // Legacy (docs/design-system/components.md "Legacy components"): don't use in new UI. They stay
 // until every caller is migrated; the design guard keeps them in PENDING.

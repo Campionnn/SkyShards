@@ -3,20 +3,20 @@ import type { Shard } from "../../types/types";
 
 export const RARITY_OPTIONS = [
   { value: "all", label: "All Rarities", color: "text-violet-400" },
-  { value: "common", label: "Common", color: "text-white" },
-  { value: "uncommon", label: "Uncommon", color: "text-green-400" },
-  { value: "rare", label: "Rare", color: "text-blue-400" },
-  { value: "epic", label: "Epic", color: "text-purple-400" },
-  { value: "legendary", label: "Legendary", color: "text-yellow-400" },
+  { value: "common", label: "Common", color: "text-rarity-common" },
+  { value: "uncommon", label: "Uncommon", color: "text-rarity-uncommon" },
+  { value: "rare", label: "Rare", color: "text-rarity-rare" },
+  { value: "epic", label: "Epic", color: "text-rarity-epic" },
+  { value: "legendary", label: "Legendary", color: "text-rarity-legendary" },
 ];
 
 /** Border, text and progress-bar classes per rarity, for shard cards. */
 const RARITY_CARD_STYLES: Record<string, { border: string; text: string; bar: string }> = {
-  common: { border: "border-slate-500/50", text: "text-slate-300", bar: "bg-slate-400" },
-  uncommon: { border: "border-green-500/50", text: "text-green-300", bar: "bg-green-400" },
-  rare: { border: "border-blue-500/50", text: "text-blue-300", bar: "bg-blue-400" },
-  epic: { border: "border-purple-500/50", text: "text-purple-300", bar: "bg-purple-400" },
-  legendary: { border: "border-amber-500/50", text: "text-amber-300", bar: "bg-amber-400" },
+  common: { border: "border-slate-500/50", text: "text-rarity-common", bar: "bg-slate-400" },
+  uncommon: { border: "border-green-500/50", text: "text-rarity-uncommon", bar: "bg-green-400" },
+  rare: { border: "border-blue-500/50", text: "text-rarity-rare", bar: "bg-blue-400" },
+  epic: { border: "border-purple-500/50", text: "text-rarity-epic", bar: "bg-purple-400" },
+  legendary: { border: "border-amber-500/50", text: "text-rarity-legendary", bar: "bg-amber-400" },
 };
 
 export const rarityCardStyles = (rarity: string) => RARITY_CARD_STYLES[rarity] ?? RARITY_CARD_STYLES.legendary;

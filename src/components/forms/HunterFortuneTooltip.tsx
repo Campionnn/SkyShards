@@ -16,11 +16,11 @@ export const MAX_HUNTER_FORTUNE = SOURCES.reduce((sum, [bonus]) => sum + bonus, 
 
 /** Extra fortune per rarity from the maxed leveled shard that grants it. */
 const RARITY_BONUSES = [
-  { rarity: "Common", color: "text-white", bonus: 26, shard: "Newt" },
-  { rarity: "Uncommon", color: "text-green-400", bonus: 26, shard: "Salamander" },
-  { rarity: "Rare", color: "text-blue-400", bonus: 13, shard: "Lizard King" },
-  { rarity: "Epic", color: "text-purple-400", bonus: 13, shard: "Leviathan" },
-  { rarity: "Legendary", color: "text-yellow-400", bonus: 0, shard: "" },
+  { rarity: "Common", color: "text-rarity-common", bonus: 26, shard: "Newt" },
+  { rarity: "Uncommon", color: "text-rarity-uncommon", bonus: 26, shard: "Salamander" },
+  { rarity: "Rare", color: "text-rarity-rare", bonus: 13, shard: "Lizard King" },
+  { rarity: "Epic", color: "text-rarity-epic", bonus: 13, shard: "Leviathan" },
+  { rarity: "Legendary", color: "text-rarity-legendary", bonus: 0, shard: "" },
 ];
 
 /** Where Hunting Fortune comes from, and the per-rarity totals at max. */

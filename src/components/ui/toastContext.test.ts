@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openModalDialogs, toastDuration, TOAST_ACTION_MIN_MS, TOAST_MIN_MS } from "./kitToastContext";
+import { openModalDialogs, toastDuration, TOAST_ACTION_MIN_MS, TOAST_MIN_MS } from "./toastContext";
 
 // A stand-in for document: openModalDialogs only queries "dialog[open]" and checks :modal.
 const fakeRoot = (dialogs: { modal: boolean | "throws" }[]) =>

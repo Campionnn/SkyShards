@@ -95,6 +95,11 @@
      moving on screen. Tailwind turns these into `ease-snappy` / `ease-glide` utilities. */
   --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-glide: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* ---- Legacy ramp, re-pointed (pages that still use raw classes) ---- */
+  /* Slate and purple stay stock: they are SkyShards' look. Only slate-500 moves: raw slate-500 text
+     is ≈3.0:1 on solid slate-800 panels; at L 66% it is 4.72:1 there and 6.5:1 on the page. */
+  --color-slate-500: oklch(66% 0.046 257.4);
 }
 
 /* Not Tailwind namespaces: use as z-(--z-popover), duration-(--duration-pop). */
@@ -111,6 +116,13 @@
   --duration-pop: 160ms;
   --duration-ink: 200ms;
   --duration-drawer: 220ms;
+  color-scheme: dark;
+  accent-color: var(--color-go);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-go) 35%, transparent);
+  color: var(--color-fg);
 }
 
 /* The one focus ring: 2px, 2px away, the focus colour. Every kit control uses it. */
@@ -195,10 +207,17 @@
   }
 }
 
+/* Always reserve the page scrollbar's gutter. Modals and the mobile nav lock scrolling with
+   body { overflow: hidden }, which otherwise removes the scrollbar and widens the viewport, so the
+   whole page would jump sideways while they are open. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: "Inter", "Minecraft", sans-serif;
-  background-color: #0f172a;
-  color: #f1f5f9;
+  background-color: var(--color-surface-page);
+  color: var(--color-fg);
 }
 
 .pn-leaderboard {
@@ -280,16 +299,6 @@ html.ads-blocked .pn-page {
   display: block;
 }
 
-/* Toast auto-dismiss progress bar (ui/Toast.tsx) */
-@keyframes toast-progress {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
-
 /* Remove number input spinners */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
@@ -302,23 +311,23 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Custom scrollbar */
+/* Custom scrollbar (WebKit/Blink), on tokens. Firefox follows color-scheme: dark. */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #1e293b;
+  background: var(--color-surface-panel);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: var(--color-line-strong);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: var(--color-line-control);
 }
 
 /* Scrolls without showing a scrollbar (tab bars, chip rows). Plain rules, not @utility, so they

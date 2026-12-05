@@ -34,7 +34,6 @@ export const PENDING: Record<string, string> = {
   "src/components/ui/ShardDescription.tsx": "Minecraft colour codes are data; tokens or reasoned ignores when the shard sheet lands",
   "src/components/ui/ShardDisplay.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip",
   "src/components/ui/SummaryCard.tsx": "legacy, @deprecated; replaced by Fact / KpiStrip (Calculator revamp)",
-  "src/components/ui/Toast.tsx": "legacy stack; replaced in place by KitToast.tsx in the go-live batch",
   "src/components/ui/ToggleSwitch.tsx": "legacy, @deprecated; callers move to Switch (P2 modal layer pass)",
   "src/components/ui/Tooltip.tsx": "legacy, @deprecated; callers move to InfoHint / KitTooltip (P2 modal layer pass)",
 };
