@@ -1,5 +1,12 @@
 import { Tooltip } from "../ui";
-import { MAX_HUNTING_FORTUNE, MAX_SAFARI_HUNTING_FORTUNE, SAFARI_HUNTING_FORTUNE, UNIVERSAL_HUNTING_FORTUNE } from "../../services/rateModel";
+import {
+  KARMA,
+  MAX_HUNTING_FORTUNE,
+  MAX_KARMA_FORTUNE,
+  MAX_SAFARI_HUNTING_FORTUNE,
+  SAFARI_HUNTING_FORTUNE,
+  UNIVERSAL_HUNTING_FORTUNE,
+} from "../../services/rateModel";
 
 /** Hunting Fortune from every universal source; "Max Stats" sets the form to this. */
 export const MAX_HUNTER_FORTUNE = MAX_HUNTING_FORTUNE;
@@ -7,14 +14,16 @@ export const MAX_HUNTER_FORTUNE = MAX_HUNTING_FORTUNE;
 /** Safari Hunting Fortune from always-on gear; "Max Stats" sets the form to this. */
 export const MAX_SAFARI_FORTUNE = MAX_SAFARI_HUNTING_FORTUNE;
 
-/** Extra fortune per rarity from the maxed leveled shard that grants it. */
-const RARITY_BONUSES = [
-  { rarity: "Common", color: "text-rarity-common", bonus: 26, shard: "Newt" },
-  { rarity: "Uncommon", color: "text-rarity-uncommon", bonus: 26, shard: "Salamander" },
-  { rarity: "Rare", color: "text-rarity-rare", bonus: 13, shard: "Lizard King" },
-  { rarity: "Epic", color: "text-rarity-epic", bonus: 13, shard: "Leviathan" },
-  { rarity: "Legendary", color: "text-rarity-legendary", bonus: 0, shard: "" },
-];
+/** Extra fortune per rarity from the maxed leveled shard that grants it (karma; Echo doesn't boost it). */
+const RARITY_BONUSES = (
+  [
+    ["Common", "common", "text-rarity-common"],
+    ["Uncommon", "uncommon", "text-rarity-uncommon"],
+    ["Rare", "rare", "text-rarity-rare"],
+    ["Epic", "epic", "text-rarity-epic"],
+    ["Legendary", "legendary", "text-rarity-legendary"],
+  ] as const
+).map(([rarity, key, color]) => ({ rarity, color, bonus: MAX_KARMA_FORTUNE[key], shard: KARMA[key]?.shard ?? "" }));
 
 /** Where Hunting Fortune comes from, and the per-rarity totals at max. */
 export const HunterFortuneTooltip = () => (
