@@ -3,16 +3,16 @@
 exports[`Bazaar Flipper II: 1 % tax > chains (top 10) 1`] = `
 [
   "chains: 314 rows, 16 shown, sorted by profit desc (tax 1 %, share 0.1)",
-  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 115429.22, x10 1154292.2, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
-  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 51317.405, x10 513174.05, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
-  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50998.862, x10 509988.62, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20615.426, x10 206154.26, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
-  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18501.984, x10 185019.84, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
-  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17928.806, x10 179288.06, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
-  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16635.48, x10 166354.8, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
-  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6971.349, x10 69713.49, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
-  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6414.796, x10 64147.96, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
-  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 6370.693, x10 63706.93, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 115429.22, x10 1154292.2, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, max/h 0.21369048, profit/h 24666.124, fillH 0, spread 0.97927986, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 51317.405, x10 513174.05, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, max/h 2.5583333, profit/h 131287.03, fillH 0, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50998.862, x10 509988.62, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, max/h 4.6589286, profit/h 237600.06, fillH 0, spread 0.59329808, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20615.426, x10 206154.26, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, max/h 0.69880952, profit/h 14406.256, fillH 0, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18501.984, x10 185019.84, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, max/h 2.6839286, profit/h 49658.003, fillH 0, spread 0.45031688, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17928.806, x10 179288.06, shoppingList 954392, fusions 18, materials 2, vol 99.845238, max/h 9.9845238, profit/h 179010.59, fillH 0, spread 0.59329808, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16635.48, x10 166354.8, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, max/h 0.53571429, profit/h 8911.8643, fillH 0, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6971.349, x10 69713.49, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, max/h 23.4375, profit/h 163390.99, fillH 0, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6414.796, x10 64147.96, shoppingList 497780, fusions 5, materials 2, vol 17.404762, max/h 1.7404762, profit/h 11164.8, fillH 0, spread 0.63940881, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 6370.693, x10 63706.93, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, max/h 1.0821429, profit/h 6893.9999, fillH 0, spread 0.91792778, override false",
 ]
 `;
 
@@ -67,16 +67,16 @@ exports[`Bazaar Flipper II: 1 % tax > fusions (top 10) 1`] = `
 exports[`Crocodile 10 (reptile output x1.2) > chains (top 10) 1`] = `
 [
   "chains: 314 rows, 32 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-  "Dodo (L34) <- 2 Tortoise + 5 Condor x2.4: steps 4, cost/shard 333594.56, price 457796.2, profit 118479.18, x10 1184791.8, shoppingList 4609637.2, fusions 45, materials 2, vol 49.47619, spread 0.31057204, override false",
-  "Starborn (L44) <- 2 Blizzard + 5 Galaxy Fish x2: steps 5, cost/shard 3880895, price 4039050.9, profit 107667.74, x10 1076677.4, shoppingList 41709026, fusions 114, materials 4, vol 2.1369048, spread 0.35874069, override false",
-  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
-  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
-  "Wyvern (L7) <- 2 Fenlord + 2 Komodo Dragon x2.4: steps 5, cost/shard 547697.13, price 603850.2, profit 48604.947, x10 486049.47, shoppingList 8229005.2, fusions 47, materials 3, vol 5.9761905, spread 0.39422612, override false",
-  "Mimic (E24) <- 5 Prince + 2 Shellwise x1.2: steps 2, cost/shard 690290.75, price 747446.8, profit 47812.965, x10 478129.65, shoppingList 7455140.1, fusions 54, materials 3, vol 12.410714, spread 0.3712901, override false",
-  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1.2: steps 2, cost/shard 868001.21, price 907729.3, profit 28381.475, x10 283814.75, shoppingList 9462245.8, fusions 32, materials 3, vol 27.875, spread 0.91931194, override false",
-  "Hideonring (R34) <- 5 Hideondra + 2 Shellwise x2.4: steps 2, cost/shard 275179.23, price 300000.5, profit 21071.265, x10 210712.65, shoppingList 3423028.5, fusions 18, materials 3, vol 32.130952, spread 0.59839769, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
-  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 112058.25, price 133111.6, profit 19389.455, x10 193894.55, shoppingList 1199251.1, fusions 19, materials 3, vol 26.839286, spread 0.45031688, override false",
+  "Dodo (L34) <- 2 Tortoise + 5 Condor x2.4: steps 4, cost/shard 333594.56, price 457796.2, profit 118479.18, x10 1184791.8, shoppingList 4609637.2, fusions 45, materials 2, vol 49.47619, max/h 4.947619, profit/h 586189.86, fillH 0, spread 0.31057204, override false",
+  "Starborn (L44) <- 2 Blizzard + 5 Galaxy Fish x2: steps 5, cost/shard 3880895, price 4039050.9, profit 107667.74, x10 1076677.4, shoppingList 41709026, fusions 114, materials 4, vol 2.1369048, max/h 0.21369048, profit/h 23007.57, fillH 0, spread 0.35874069, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, max/h 2.5583333, profit/h 128587.93, fillH 0, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, max/h 4.6589286, profit/h 234075.5, fillH 0, spread 0.59329808, override false",
+  "Wyvern (L7) <- 2 Fenlord + 2 Komodo Dragon x2.4: steps 5, cost/shard 547697.13, price 603850.2, profit 48604.947, x10 486049.47, shoppingList 8229005.2, fusions 47, materials 3, vol 5.9761905, max/h 0.59761905, profit/h 29047.242, fillH 0, spread 0.39422612, override false",
+  "Mimic (E24) <- 5 Prince + 2 Shellwise x1.2: steps 2, cost/shard 690290.75, price 747446.8, profit 47812.965, x10 478129.65, shoppingList 7455140.1, fusions 54, materials 3, vol 12.410714, max/h 1.2410714, profit/h 59339.305, fillH 0, spread 0.3712901, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1.2: steps 2, cost/shard 868001.21, price 907729.3, profit 28381.475, x10 283814.75, shoppingList 9462245.8, fusions 32, materials 3, vol 27.875, max/h 2.7875, profit/h 79113.363, fillH 0, spread 0.91931194, override false",
+  "Hideonring (R34) <- 5 Hideondra + 2 Shellwise x2.4: steps 2, cost/shard 275179.23, price 300000.5, profit 21071.265, x10 210712.65, shoppingList 3423028.5, fusions 18, materials 3, vol 32.130952, max/h 3.2130952, profit/h 67703.98, fillH 0, spread 0.59839769, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, max/h 0.69880952, profit/h 14156.567, fillH 0, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 112058.25, price 133111.6, profit 19389.455, x10 193894.55, shoppingList 1199251.1, fusions 19, materials 3, vol 26.839286, max/h 2.6839286, profit/h 52039.912, fillH 0, spread 0.45031688, override false",
 ]
 `;
 
@@ -108,16 +108,16 @@ exports[`Derpy's QUAD TAXES switched off > flips (top 3) 1`] = `
 exports[`Derpy's QUAD TAXES: 1.25 % × 4 > chains (top 10) 1`] = `
 [
   "chains: 314 rows, 11 shown, sorted by profit desc (tax 5 %, share 0.1)",
-  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 38894.61, x10 388946.1, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
-  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 34437.025, x10 344370.25, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 14898.53, x10 148985.3, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
-  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 13469.43, x10 134694.3, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
-  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 13177.52, x10 131775.2, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
-  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 11526.9, x10 115269, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
-  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 5851.345, x10 58513.45, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
-  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 4144.38, x10 41443.8, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
-  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 2939.945, x10 29399.45, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, spread 0.91425752, override false",
-  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 2340.255, x10 23402.55, shoppingList 430345, fusions 5, materials 2, vol 41.517857, spread 0.49871344, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 38894.61, x10 388946.1, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, max/h 4.6589286, profit/h 181207.21, fillH 0, spread 0.59329808, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 34437.025, x10 344370.25, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, max/h 2.5583333, profit/h 88101.389, fillH 0, spread 0.48273021, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 14898.53, x10 148985.3, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, max/h 0.69880952, profit/h 10411.235, fillH 0, spread 0.59839769, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 13469.43, x10 134694.3, shoppingList 954392, fusions 18, materials 2, vol 99.845238, max/h 9.9845238, profit/h 134485.84, fillH 0, spread 0.59329808, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 13177.52, x10 131775.2, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, max/h 2.6839286, profit/h 35367.522, fillH 0, spread 0.45031688, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 11526.9, x10 115269, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, max/h 0.53571429, profit/h 6175.125, fillH 0, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 5851.345, x10 58513.45, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, max/h 23.4375, profit/h 137140.9, fillH 0, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 4144.38, x10 41443.8, shoppingList 497780, fusions 5, materials 2, vol 17.404762, max/h 1.7404762, profit/h 7213.1947, fillH 0, spread 0.63940881, override false",
+  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 2939.945, x10 29399.45, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, max/h 9.8619048, profit/h 28993.458, fillH 0, spread 0.91425752, override false",
+  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 2340.255, x10 23402.55, shoppingList 430345, fusions 5, materials 2, vol 41.517857, max/h 4.1517857, profit/h 9716.2373, fillH 0, spread 0.49871344, override false",
 ]
 `;
 
@@ -179,16 +179,16 @@ exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row 1`] = `
 exports[`buy order, instant sell > chains (top 10) 1`] = `
 [
   "chains: 314 rows, 12 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 8288796.5, profit 748087.79, x10 7480877.9, shoppingList 77345827, fusions 31, materials 3, vol 5.1130952, spread 0.19496388, override false",
-  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1551559.9, profit 129888.4, x10 1298884, shoppingList 14022770, fusions 5, materials 2, vol 0.17261905, spread 0.58958417, override false",
-  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1379457.4, profit 87656.432, x10 876564.32, shoppingList 12745578, fusions 5, materials 2, vol 2.2857143, spread 0.2324427, override false",
-  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 380000.7, profit 86087.191, x10 860871.91, shoppingList 2891635, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
-  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 1786059.6, profit 63452.105, x10 634521.05, shoppingList 17002818, fusions 5, materials 2, vol 2.5, spread 0.16681047, override false",
-  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 225464.9, profit 50189.714, x10 501897.14, shoppingList 1782551.5, fusions 18, materials 3, vol 7.2797619, spread 0.91931194, override false",
-  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 907729.3, profit 48921.834, x10 489218.34, shoppingList 8474608.5, fusions 35, materials 3, vol 27.875, spread 0.91931194, override false",
-  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 116678.8, profit 39515.815, x10 395158.15, shoppingList 757045, fusions 5, materials 2, vol 27.089286, spread 0.90263613, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 142922.4, profit 32078.37, x10 320783.7, shoppingList 1090575, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
-  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 131149, profit 28254.138, x10 282541.38, shoppingList 1012555, fusions 5, materials 2, vol 27.809524, spread 0.89296663, override false",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 8288796.5, profit 748087.79, x10 7480877.9, shoppingList 77345827, fusions 31, materials 3, vol 5.1130952, max/h 0.51130952, profit/h 382504.41, fillH 0.27202413, spread 0.19496388, override false",
+  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1551559.9, profit 129888.4, x10 1298884, shoppingList 14022770, fusions 5, materials 2, vol 0.17261905, max/h 0.017261905, profit/h 2242.1212, fillH 0.93366033, spread 0.58958417, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1379457.4, profit 87656.432, x10 876564.32, shoppingList 12745578, fusions 5, materials 2, vol 2.2857143, max/h 0.22857143, profit/h 20035.756, fillH 0.25927637, spread 0.2324427, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 380000.7, profit 86087.191, x10 860871.91, shoppingList 2891635, fusions 5, materials 2, vol 10.821429, max/h 1.0821429, profit/h 93158.639, fillH 2.6793376, spread 0.91792778, override false",
+  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 1786059.6, profit 63452.105, x10 634521.05, shoppingList 17002818, fusions 5, materials 2, vol 2.5, max/h 0.25, profit/h 15863.026, fillH 0.25938878, spread 0.16681047, override false",
+  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 225464.9, profit 50189.714, x10 501897.14, shoppingList 1782551.5, fusions 18, materials 3, vol 7.2797619, max/h 0.72797619, profit/h 36536.917, fillH 4.9347885, spread 0.91931194, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 907729.3, profit 48921.834, x10 489218.34, shoppingList 8474608.5, fusions 35, materials 3, vol 27.875, max/h 2.7875, profit/h 136369.61, fillH 0.18057033, spread 0.91931194, override false",
+  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 116678.8, profit 39515.815, x10 395158.15, shoppingList 757045, fusions 5, materials 2, vol 27.089286, max/h 2.7089286, profit/h 107045.52, fillH 17.757627, spread 0.90263613, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 142922.4, profit 32078.37, x10 320783.7, shoppingList 1090575, fusions 5, materials 2, vol 6.9880952, max/h 0.69880952, profit/h 22416.67, fillH 0.28264744, spread 0.59839769, override false",
+  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 131149, profit 28254.138, x10 282541.38, shoppingList 1012555, fusions 5, materials 2, vol 9.2857143, max/h 0.92857143, profit/h 26235.985, fillH 5.2692308, spread 0.89296663, override false",
 ]
 `;
 
@@ -247,22 +247,22 @@ exports[`chains blind spot (pages-audit A1) > buy order, sell offer 1`] = `
 exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > chains (top 25) 1`] = `
 [
   "chains: 314 rows, 16 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 105331.59, x10 1053315.9, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, spread 0.97927986, override false",
-  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, spread 0.48273021, override false",
-  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, spread 0.59329808, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, spread 0.59839769, override false",
-  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18169.205, x10 181692.05, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, spread 0.45031688, override false",
-  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17650.095, x10 176500.95, shoppingList 954392, fusions 18, materials 2, vol 99.845238, spread 0.59329808, override false",
-  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16316.194, x10 163161.94, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, spread 0.98529192, override false",
-  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6901.3488, x10 69013.488, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, spread 0.91425752, override false",
-  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6272.895, x10 62728.95, shoppingList 497780, fusions 5, materials 2, vol 17.404762, spread 0.63940881, override false",
-  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 5420.6913, x10 54206.913, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, spread 0.91792778, override false",
-  "Salamander (U8) <- 5 Verdant + 2 Newt x2: steps 2, cost/shard 50723.8, price 55755.6, profit 4334.855, x10 43348.55, shoppingList 507238, fusions 10, materials 2, vol 48.77381, spread 0.66274064, override false",
-  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 4131.3638, x10 41313.638, shoppingList 430345, fusions 5, materials 2, vol 41.517857, spread 0.49871344, override false",
-  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 3810.2487, x10 38102.487, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, spread 0.91425752, override false",
-  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 374435.4, profit 2679.9575, x10 26799.575, shoppingList 3670750, fusions 60, materials 2, vol 14.565476, spread 0.62673713, override false",
-  "Bambloom (R4) <- 5 Salmon + 5 Bambuleaf x2: steps 1, cost/shard 164922.75, price 169120.7, profit 2083.9413, x10 20839.413, shoppingList 1649227.5, fusions 5, materials 2, vol 52.755952, spread 0.91425752, override false",
-  "Leviathan (E5) <- 2 Chuckwalla + 2 Shellwise x2: steps 1, cost/shard 67990.3, price 70000.5, profit 1135.1938, x10 11351.938, shoppingList 679903, fusions 5, materials 2, vol 24.22619, spread 0.57702111, override false",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4039050.9, profit 105331.59, x10 1053315.9, shoppingList 40945029, fusions 84, materials 3, vol 2.1369048, max/h 0.21369048, profit/h 22508.357, fillH 0, spread 0.97927986, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 422009.5, profit 50262.381, x10 502623.81, shoppingList 3664720, fusions 30, materials 3, vol 25.583333, max/h 2.5583333, profit/h 128587.93, fillH 0, spread 0.48273021, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 302606.3, profit 50242.346, x10 502423.46, shoppingList 2608239, fusions 51, materials 2, vol 46.589286, max/h 4.6589286, profit/h 234075.5, fillH 0, spread 0.59329808, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 120877.75, price 142922.4, profit 20258.12, x10 202581.2, shoppingList 1208777.5, fusions 5, materials 2, vol 6.9880952, max/h 0.69880952, profit/h 14156.567, fillH 0, spread 0.59839769, override false",
+  "Beaconmite (R7) <- 5 Verdant + 2 Sylvan x1: steps 2, cost/shard 113278.5, price 133111.6, profit 18169.205, x10 181692.05, shoppingList 1132785, fusions 20, materials 3, vol 26.839286, max/h 2.6839286, profit/h 48764.848, fillH 0, spread 0.45031688, override false",
+  "Quartzfang (R33) <- 5 Miner Zombie + 5 Troglobyte x2: steps 2, cost/shard 92440.75, price 111484.4, profit 17650.095, x10 176500.95, shoppingList 954392, fusions 18, materials 2, vol 99.845238, max/h 9.9845238, profit/h 176227.79, fillH 0, spread 0.59329808, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 127714.5, profit 16316.194, x10 163161.94, shoppingList 1133418.5, fusions 18, materials 3, vol 5.3571429, max/h 0.53571429, profit/h 8740.8181, fillH 0, spread 0.98529192, override false",
+  "Flash (C3) <- 5 Chill + 5 Salmon x2: steps 1, cost/shard 20748.75, price 28000.1, profit 6901.3488, x10 69013.488, shoppingList 207487.5, fusions 5, materials 2, vol 234.375, max/h 23.4375, profit/h 161750.36, fillH 0, spread 0.91425752, override false",
+  "Sylvan (R1) <- 5 Invisibug + 5 Sphinx x2: steps 1, cost/shard 49778, price 56760.4, profit 6272.895, x10 62728.95, shoppingList 497780, fusions 5, materials 2, vol 17.404762, max/h 1.7404762, profit/h 10917.824, fillH 0, spread 0.63940881, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 369830, price 380000.7, profit 5420.6913, x10 54206.913, shoppingList 3698300, fusions 5, materials 2, vol 10.821429, max/h 1.0821429, profit/h 5865.9623, fillH 0, spread 0.91792778, override false",
+  "Salamander (U8) <- 5 Verdant + 2 Newt x2: steps 2, cost/shard 50723.8, price 55755.6, profit 4334.855, x10 43348.55, shoppingList 507238, fusions 10, materials 2, vol 48.77381, max/h 4.877381, profit/h 21142.739, fillH 0, spread 0.66274064, override false",
+  "Goldfin (U5) <- 5 Verdant + 5 Golden Ghoul x2: steps 1, cost/shard 43034.5, price 47762.9, profit 4131.3638, x10 41313.638, shoppingList 430345, fusions 5, materials 2, vol 41.517857, max/h 4.1517857, profit/h 17152.537, fillH 0, spread 0.49871344, override false",
+  "Grove (C1) <- 5 Foxtrot + 5 Salmon x2: steps 1, cost/shard 19107.75, price 23208.1, profit 3810.2487, x10 38102.487, shoppingList 191077.5, fusions 5, materials 2, vol 98.619048, max/h 9.8619048, profit/h 37576.31, fillH 0, spread 0.91425752, override false",
+  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 374435.4, profit 2679.9575, x10 26799.575, shoppingList 3670750, fusions 60, materials 2, vol 14.565476, max/h 1.2098095, profit/h 3242.2381, fillH 0, spread 0.62673713, override false",
+  "Bambloom (R4) <- 5 Salmon + 5 Bambuleaf x2: steps 1, cost/shard 164922.75, price 169120.7, profit 2083.9413, x10 20839.413, shoppingList 1649227.5, fusions 5, materials 2, vol 52.755952, max/h 5.2755952, profit/h 10994.031, fillH 0, spread 0.91425752, override false",
+  "Leviathan (E5) <- 2 Chuckwalla + 2 Shellwise x2: steps 1, cost/shard 67990.3, price 70000.5, profit 1135.1938, x10 11351.938, shoppingList 679903, fusions 5, materials 2, vol 24.22619, max/h 2.422619, profit/h 2750.142, fillH 0, spread 0.57702111, override false",
 ]
 `;
 
@@ -407,16 +407,16 @@ exports[`fixture > is the trimmed 2026-12-05 snapshot, read through DataService 
 exports[`instant buy, sell offer > chains (top 10) 1`] = `
 [
   "chains: 313 rows, 63 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4799983.5, profit 856752.53, x10 8567525.3, shoppingList 40945029, fusions 84, materials 3, vol 22.35119, spread 0.97927986, override false",
-  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 8647861.9, price 9499997, profit 733385.16, x10 7333851.6, shoppingList 89937764, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
-  "Rabbit Godfather (L10) <- 1 Chameleon + 2 Tortoise x1: steps 3, cost/shard 770561.9, price 1199999.9, profit 414438, x10 4144380, shoppingList 7705619, fusions 30, materials 2, vol 32.690476, spread 0.93083569, override false",
-  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 600242.9, profit 226267.86, x10 2262678.6, shoppingList 3664720, fusions 30, materials 3, vol 113.5119, spread 0.48273021, override false",
-  "Galaxy Fish (L41) <- 5 Sun Fish + 5 Sun Fish x2: steps 2, cost/shard 1509083.8, price 1753629.6, profit 222625.48, x10 2226254.8, shoppingList 15694471, fusions 31, materials 2, vol 64.279762, spread 0.35874069, override false",
-  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1492806, price 1700102.2, profit 186044.92, x10 1860449.2, shoppingList 14928060, fusions 5, materials 2, vol 45.52381, spread 0.2324427, override false",
-  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 399986.8, profit 146405.59, x10 1464055.9, shoppingList 2608239, fusions 51, materials 2, vol 141.82738, spread 0.59329808, override false",
-  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 497996.3, profit 124696.35, x10 1246963.5, shoppingList 3670750, fusions 60, materials 2, vol 35.89881, spread 0.62673713, override false",
-  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 234777.7, profit 122041.1, x10 1220411, shoppingList 1133418.5, fusions 18, materials 3, vol 32.875, spread 0.98529192, override false",
-  "Toucan (E28) <- 5 Bluebird + 5 Sphinx x2: steps 1, cost/shard 118790.75, price 229999.4, profit 108333.66, x10 1083336.6, shoppingList 1187907.5, fusions 5, materials 2, vol 75.934524, spread 0.98422793, override false",
+  "Starborn (L44) <- 2 Doomspiral + 5 Galaxy Fish x2: steps 3, cost/shard 3883231.2, price 4799983.5, profit 856752.53, x10 8567525.3, shoppingList 40945029, fusions 84, materials 3, vol 22.35119, max/h 1.6755231, profit/h 1435508.6, fillH 0.79080902, spread 0.97927986, override false",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 8647861.9, price 9499997, profit 733385.16, x10 7333851.6, shoppingList 89937764, fusions 31, materials 3, vol 13.720238, max/h 1.3720238, profit/h 1006221.9, fillH 0.90173536, spread 0.19496388, override false",
+  "Rabbit Godfather (L10) <- 1 Chameleon + 2 Tortoise x1: steps 3, cost/shard 770561.9, price 1199999.9, profit 414438, x10 4144380, shoppingList 7705619, fusions 30, materials 2, vol 32.690476, max/h 3.2690476, profit/h 1354817.6, fillH 2.6389658, spread 0.93083569, override false",
+  "Wild Hog (R46) <- 5 Honeyhog + 5 Groundhog x2: steps 2, cost/shard 366472, price 600242.9, profit 226267.86, x10 2262678.6, shoppingList 3664720, fusions 30, materials 3, vol 113.5119, max/h 10.204143, profit/h 2308869.6, fillH 1.6403931, spread 0.48273021, override false",
+  "Galaxy Fish (L41) <- 5 Sun Fish + 5 Sun Fish x2: steps 2, cost/shard 1509083.8, price 1753629.6, profit 222625.48, x10 2226254.8, shoppingList 15694471, fusions 31, materials 2, vol 64.279762, max/h 4.2532509, profit/h 946882.03, fillH 0.25285176, spread 0.35874069, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1492806, price 1700102.2, profit 186044.92, x10 1860449.2, shoppingList 14928060, fusions 5, materials 2, vol 45.52381, max/h 4.552381, profit/h 846947.36, fillH 0.12196653, spread 0.2324427, override false",
+  "Stalagmight (R51) <- 5 Miner Zombie + 5 Quartzfang x2: steps 3, cost/shard 248581.38, price 399986.8, profit 146405.59, x10 1464055.9, shoppingList 2608239, fusions 51, materials 2, vol 141.82738, max/h 14.182738, profit/h 2076432.1, fillH 0.52304948, spread 0.59329808, override false",
+  "Bayou Sludge (U44) <- 5 Verdant + 5 Flipflopper x1: steps 2, cost/shard 367075, price 497996.3, profit 124696.35, x10 1246963.5, shoppingList 3670750, fusions 60, materials 2, vol 35.89881, max/h 1.2098095, profit/h 150858.83, fillH 0.42368562, spread 0.62673713, override false",
+  "Lapis Creeper (L12) <- 5 Lapis Skeleton + 5 Ghost x2: steps 2, cost/shard 109801.88, price 234777.7, profit 122041.1, x10 1220411, shoppingList 1133418.5, fusions 18, materials 3, vol 32.875, max/h 3.2875, profit/h 401210.13, fillH 9.1038023, spread 0.98529192, override false",
+  "Toucan (E28) <- 5 Bluebird + 5 Sphinx x2: steps 1, cost/shard 118790.75, price 229999.4, profit 108333.66, x10 1083336.6, shoppingList 1187907.5, fusions 5, materials 2, vol 75.934524, max/h 7.5934524, profit/h 822626.47, fillH 0.53458493, spread 0.98422793, override false",
 ]
 `;
 
@@ -439,19 +439,19 @@ exports[`instant buy, sell offer > fusions (top 10) 1`] = `
 exports[`patient: buy order, sell offer > chains (top 25) 1`] = `
 [
   "chains: 313 rows, 13 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 9499997, profit 1944148.3, x10 19441483, shoppingList 77345827, fusions 31, materials 3, vol 13.720238, spread 0.19496388, override false",
-  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1909554, profit 483407.58, x10 4834075.8, shoppingList 14022770, fusions 5, materials 2, vol 12.5, spread 0.58958417, override false",
-  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1700102.2, profit 404293.17, x10 4042931.7, shoppingList 12745578, fusions 5, materials 2, vol 45.52381, spread 0.2324427, override false",
-  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 2023551.3, profit 297975.16, x10 2979751.6, shoppingList 17002818, fusions 5, materials 2, vol 40.547619, spread 0.16681047, override false",
-  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 1018975.2, profit 158777.16, x10 1587771.6, shoppingList 8474608.5, fusions 35, materials 3, vol 55.75, spread 0.91931194, override false",
-  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 325000, profit 148480.63, x10 1484806.3, shoppingList 1782551.5, fusions 18, materials 3, vol 56.077381, spread 0.91931194, override false",
-  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 221997.3, profit 143517.83, x10 1435178.3, shoppingList 757045, fusions 5, materials 2, vol 170.03571, spread 0.90263613, override false",
-  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 234316.2, profit 130131.75, x10 1301317.5, shoppingList 1012555, fusions 5, materials 2, vol 42.761905, spread 0.89296663, override false",
-  "Hideonsack (E16) <- 5 Hideonfloor + 5 Ghost x2: steps 1, cost/shard 211277, price 344000, profit 128423, x10 1284230, shoppingList 2112770, fusions 5, materials 2, vol 73.464286, spread 0.94418031, override false",
-  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 422514.5, profit 128069.57, x10 1280695.7, shoppingList 2891635, fusions 5, materials 2, vol 70.821429, spread 0.91792778, override false",
-  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 188000, profit 76592.5, x10 765925, shoppingList 1090575, fusions 5, materials 2, vol 32.880952, spread 0.59839769, override false",
-  "Blue Crab (E23) <- 5 Mantis Shrimp + 5 Gimmiegold x2: steps 1, cost/shard 57982.75, price 132566.1, profit 72926.274, x10 729262.74, shoppingList 579827.5, fusions 5, materials 2, vol 82.97619, spread 0.91931194, override false",
-  "Viper (U21) <- 5 Chill + 2 Cuboa x2: steps 1, cost/shard 106985, price 167305.7, profit 58229.379, x10 582293.79, shoppingList 1069850, fusions 5, materials 2, vol 132.77976, spread 0.59329808, override false",
+  "Molthorn (L42) <- 5 Jormung + 5 Etherdrake x2: steps 2, cost/shard 7437098.8, price 9499997, profit 1944148.3, x10 19441483, shoppingList 77345827, fusions 31, materials 3, vol 13.720238, max/h 1.3720238, profit/h 2667417.7, fillH 0.90173536, spread 0.19496388, override false",
+  "Queen Snake (L35) <- 5 Queen Ant + 5 Queen Bee x2: steps 1, cost/shard 1402277, price 1909554, profit 483407.58, x10 4834075.8, shoppingList 14022770, fusions 5, materials 2, vol 12.5, max/h 1.2014286, profit/h 580779.67, fillH 1.0322235, spread 0.58958417, override false",
+  "Etherdrake (L39) <- 5 Kraken + 5 Apex Dragon x2: steps 1, cost/shard 1274557.8, price 1700102.2, profit 404293.17, x10 4042931.7, shoppingList 12745578, fusions 5, materials 2, vol 45.52381, max/h 4.552381, profit/h 1840496.5, fillH 0.28195681, spread 0.2324427, override false",
+  "Jormung (L36) <- 5 Kraken + 5 Power Dragon x2: steps 1, cost/shard 1700281.8, price 2023551.3, profit 297975.16, x10 2979751.6, shoppingList 17002818, fusions 5, materials 2, vol 40.547619, max/h 4.0547619, profit/h 1208218.3, fillH 0.39594833, spread 0.16681047, override false",
+  "Wolverine (E25) <- 5 Blue Crab + 1 Chameleon x1: steps 2, cost/shard 847460.85, price 1018975.2, profit 158777.16, x10 1587771.6, shoppingList 8474608.5, fusions 35, materials 3, vol 55.75, max/h 3.714619, profit/h 589796.66, fillH 0.20552899, spread 0.91931194, override false",
+  "Ghost Crab (L38) <- 5 Puck + 5 Blue Crab x2: steps 2, cost/shard 172456.88, price 325000, profit 148480.63, x10 1484806.3, shoppingList 1782551.5, fusions 18, materials 3, vol 56.077381, max/h 5.6077381, profit/h 832640.46, fillH 22.889937, spread 0.91931194, override false",
+  "Folf (R28) <- 5 Soul of the Alpha + 5 Ghost x2: steps 1, cost/shard 75704.5, price 221997.3, profit 143517.83, x10 1435178.3, shoppingList 757045, fusions 5, materials 2, vol 111.60119, max/h 4.4640476, profit/h 640670.44, fillH 17.796944, spread 0.90263613, override false",
+  "Basilisk (E9) <- 2 King Cobra + 5 Ghost x2: steps 1, cost/shard 101255.5, price 234316.2, profit 130131.75, x10 1301317.5, shoppingList 1012555, fusions 5, materials 2, vol 9.2857143, max/h 0.92857143, profit/h 120836.62, fillH 21.162027, spread 0.89296663, override false",
+  "Hideonsack (E16) <- 5 Hideonfloor + 5 Ghost x2: steps 1, cost/shard 211277, price 344000, profit 128423, x10 1284230, shoppingList 2112770, fusions 5, materials 2, vol 73.464286, max/h 7.0704762, profit/h 908011.76, fillH 11.829836, spread 0.94418031, override false",
+  "Chocobun (C48) <- 5 Rabbit Mafioso + 5 Bunbun x2: steps 1, cost/shard 289163.5, price 422514.5, profit 128069.57, x10 1280695.7, shoppingList 2891635, fusions 5, materials 2, vol 70.821429, max/h 7.0821429, profit/h 907006.98, fillH 2.750007, spread 0.91792778, override false",
+  "Hideondra (R22) <- 5 Hideonsun + 5 Gazer x2: steps 1, cost/shard 109057.5, price 188000, profit 76592.5, x10 765925, shoppingList 1090575, fusions 5, materials 2, vol 32.880952, max/h 3.2880952, profit/h 251843.43, fillH 0.55619117, spread 0.59839769, override false",
+  "Blue Crab (E23) <- 5 Mantis Shrimp + 5 Gimmiegold x2: steps 1, cost/shard 57982.75, price 132566.1, profit 72926.274, x10 729262.74, shoppingList 579827.5, fusions 5, materials 2, vol 82.97619, max/h 8.297619, profit/h 605114.44, fillH 17.767719, spread 0.91931194, override false",
+  "Viper (U21) <- 5 Chill + 2 Cuboa x2: steps 1, cost/shard 106985, price 167305.7, profit 58229.379, x10 582293.79, shoppingList 1069850, fusions 5, materials 2, vol 36.458333, max/h 3.6458333, profit/h 212294.61, fillH 1.8005714, spread 0.59329808, override false",
 ]
 `;
 
@@ -538,7 +538,7 @@ exports[`price overrides (pages-audit B1) > buy instant, sell instant 1`] = `
   ],
   "chain": [
     "chains: 314 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-    "Bambloom (R4) <- 5 Bambuleaf + 5 Bambuleaf x2: steps 1, cost/shard 5, price 1000000, profit 987495, x10 9874950, shoppingList 50, fusions 5, materials 1, vol 52.755952, spread 0.79038695, override true",
+    "Bambloom (R4) <- 5 Bambuleaf + 5 Bambuleaf x2: steps 1, cost/shard 5, price 1000000, profit 987495, x10 9874950, shoppingList 50, fusions 5, materials 1, vol 52.755952, max/h 5.2755952, profit/h 5209623.9, fillH 0, spread 0.79038695, override true",
   ],
   "farming": [
     "farming: 235 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
@@ -569,7 +569,7 @@ exports[`price overrides (pages-audit B1) > buy order, sell offer 1`] = `
   ],
   "chain": [
     "chains: 313 rows, 1 shown, sorted by profit desc (tax 1.25 %, share 0.1)",
-    "Bambloom (R4) <- 5 Bambuleaf + 5 Magma Slug x2: steps 1, cost/shard 91107.5, price 201703.4, profit 108074.61, x10 1080746.1, shoppingList 911075, fusions 5, materials 2, vol 213.36905, spread 2.0593674, override false",
+    "Bambloom (R4) <- 5 Bambuleaf + 5 Magma Slug x2: steps 1, cost/shard 91107.5, price 201703.4, profit 108074.61, x10 1080746.1, shoppingList 911075, fusions 5, materials 2, vol 213.36905, max/h 9.8040476, profit/h 1059568.6, fillH 0.89424427, spread 2.0593674, override false",
   ],
   "farming": [
     "farming: 235 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",

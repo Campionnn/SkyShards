@@ -88,8 +88,8 @@ export const worstSpread = (shardIds: Iterable<string>, orderBooks: Record<strin
  * The volume that limits a trade. Instant buys and new sell offers both depend on players
  * buying instantly; buy orders and instant sells both depend on players selling instantly.
  */
-const buyVolume = (volume: ShardVolume | undefined, mode: BuyMode) => (volume ? (mode === "instant" ? volume.instantBuy : volume.instantSell) : 0);
-const sellVolume = (volume: ShardVolume | undefined, mode: SellMode) => (volume ? (mode === "offer" ? volume.instantBuy : volume.instantSell) : 0);
+export const buyVolume = (volume: ShardVolume | undefined, mode: BuyMode) => (volume ? (mode === "instant" ? volume.instantBuy : volume.instantSell) : 0);
+export const sellVolume = (volume: ShardVolume | undefined, mode: SellMode) => (volume ? (mode === "offer" ? volume.instantBuy : volume.instantSell) : 0);
 
 /** A trade of several shards at once: how many it got and their average price. */
 export interface Fill {
@@ -137,11 +137,11 @@ export const hoursToFill = (levels: OrderLevel[] | undefined, amount: number, vo
   volumePerHour > 0 ? ((levels?.[0]?.amount ?? 0) + amount) / volumePerHour : Infinity;
 
 /** Hours to fill a buy order: it waits behind the buy orders at the top and fills with instant sells. */
-const buyOrderHours = (shardId: string, amount: number, market: MarketData) =>
+export const buyOrderHours = (shardId: string, amount: number, market: MarketData) =>
   hoursToFill(market.orderBooks[shardId]?.buyOrders, amount, market.volumes[shardId]?.instantSell ?? 0);
 
 /** Hours to fill a sell offer: it waits behind the sell offers at the top and fills with instant buys. */
-const sellOfferHours = (shardId: string, amount: number, market: MarketData) =>
+export const sellOfferHours = (shardId: string, amount: number, market: MarketData) =>
   hoursToFill(market.orderBooks[shardId]?.sellOffers, amount, market.volumes[shardId]?.instantBuy ?? 0);
 
 /** One fusion recipe, with what the calculations need from it. */

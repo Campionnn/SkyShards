@@ -69,6 +69,29 @@ describe("getChainRows", () => {
     expect(treeFor("T").method).toBe("recipe");
   });
 
+  it("limits a chain by its least traded shard at your market share (pages-audit A3)", () => {
+    const volumes = {
+      T: { instantBuy: 50, instantSell: 30 },
+      A: { instantBuy: 100, instantSell: 100 },
+      B: { instantBuy: 5, instantSell: 1000 },
+      C: { instantBuy: 200, instantSell: 200 },
+    };
+    const liquid = { ...market, volumes };
+    // A batch of 10 T buys 10 each of A, B and C: one of each per T. B (5/h bought instantly) is
+    // the bottleneck; half of that is ours.
+    const instant = getChainRows(data, liquid, { ...SETTINGS, marketShare: 0.5 }, 0).rows.find((r) => r.outputId === "T")!;
+    expect(instant.volume).toBe(5);
+    expect(instant.shardsPerHour).toBeCloseTo(2.5);
+    expect(instant.profitPerHour).toBeCloseTo(60 * 2.5);
+    expect(instant.fillHours).toBe(0);
+    // With a sell offer, T waits behind the 1000 already offered and fills with instant buys (50/h).
+    const offer = getChainRows(data, liquid, { ...SETTINGS, sellMode: "offer", marketShare: 0.5 }, 0).rows.find((r) => r.outputId === "T")!;
+    expect(offer.fillHours).toBeCloseTo((1000 + 2.5) / 50);
+    // Without volume data nothing can be traded.
+    expect(row("T").shardsPerHour).toBe(0);
+    expect(row("T").fillHours).toBe(Infinity);
+  });
+
   it("applies tax to the sale", () => {
     const taxed = getChainRows(data, market, { ...SETTINGS, taxPercent: 10 }, 0).rows.find((r) => r.outputId === "T")!;
     expect(taxed.profit).toBeCloseTo(120 * 0.9 - 60);

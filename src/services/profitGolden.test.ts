@@ -191,7 +191,8 @@ const chainLine = (loaded: Loaded) => (r: ChainRow) => {
   return (
     `${subject(data, r.outputId)} <- ${data.shards[a]?.fuse_amount} ${name(data, a)} + ${data.shards[b]?.fuse_amount} ${name(data, b)} x${n(r.outputQuantity)}: ` +
     `steps ${r.depth}, cost/shard ${n(r.costPerShard)}, price ${n(r.price)}, profit ${n(r.profit)}, x10 ${n(r.batchProfit)}, shoppingList ${n(shoppingList)}, ` +
-    `fusions ${r.fusionsPerBatch}, materials ${r.materials.size}, vol ${n(r.volume)}, spread ${n(r.maxSpread)}, override ${r.usesOverride}`
+    `fusions ${r.fusionsPerBatch}, materials ${r.materials.size}, vol ${n(r.volume)}, max/h ${n(r.shardsPerHour)}, profit/h ${n(r.profitPerHour)}, ` +
+    `fillH ${n(r.fillHours)}, spread ${n(r.maxSpread)}, override ${r.usesOverride}`
   );
 };
 

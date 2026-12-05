@@ -2,7 +2,7 @@ import { DEFAULT_CALCULATION_PARAMS } from "../constants";
 import type { CalculationParams, Data, Recipe } from "../types/types";
 import { getEffectiveOutputQuantity } from "./fusionMath";
 import { computeMinCosts, findCycleNodesIfNeeded } from "./minCostSolver";
-import { afterTax, worstSpread, type MarketData, type MarketSettings } from "./profitCalculator";
+import { afterTax, buyOrderHours, buyVolume, sellOfferHours, sellVolume, worstSpread, type MarketData, type MarketSettings } from "./profitCalculator";
 import { assignQuantities, buildRecipeTree, collectTreeStats } from "./recipeTree";
 import type { RecipeTree } from "../types/types";
 
@@ -42,8 +42,20 @@ export interface ChainRow {
   batchProfit: number;
   /** Raw shards bought for one batch. */
   materials: Map<string, number>;
-  /** Selling volume of the result, per hour (the selected sell mode's side). */
+  /**
+   * Lowest hourly Bazaar volume among the result (on the selling side) and the materials (on the
+   * buying side): the bottleneck shard.
+   */
   volume: number;
+  /**
+   * Shards of the result per hour the market allows at marketShare: limited by selling the result
+   * and by buying each material in the amounts a batch needs.
+   */
+  shardsPerHour: number;
+  /** profit × shardsPerHour (0 for unprofitable chains). */
+  profitPerHour: number;
+  /** Hours until an hour's worth of orders fills: the slowest of buying the materials and selling the result (0 if all instant). */
+  fillHours: number;
   /** Largest spread among the result and every bought material, as a share of the buy order. */
   maxSpread: number;
   /** Whether any price on the path is one of the user's overrides. */
@@ -82,6 +94,36 @@ export interface ChainResult {
   /** The cheapest way to fuse a batch of a shard (its rows' recipe at the top), quantified. */
   treeFor: (outputId: string) => RecipeTree;
 }
+
+/**
+ * How much of a chain the market allows, like a Fusions row: the result is sold on the selected
+ * selling side, every material bought on the selected buying side, in the amounts a batch of
+ * CHAIN_BATCH_SIZE needs, at your market share; orders queue behind the best price.
+ */
+const chainLiquidity = (outputId: string, materials: Map<string, number>, market: MarketData, settings: MarketSettings) => {
+  const { buyMode, sellMode, marketShare } = settings;
+  let volume = sellVolume(market.volumes[outputId], sellMode);
+  let limit = volume;
+  for (const [shardId, amount] of materials) {
+    if (amount <= 0) continue;
+    const materialVolume = buyVolume(market.volumes[shardId], buyMode);
+    volume = Math.min(volume, materialVolume);
+    limit = Math.min(limit, (materialVolume * CHAIN_BATCH_SIZE) / amount);
+  }
+  const shardsPerHour = limit * marketShare;
+
+  let fillHours = Infinity;
+  if (shardsPerHour > 0) {
+    fillHours = 0;
+    if (buyMode === "order") {
+      for (const [shardId, amount] of materials) {
+        if (amount > 0) fillHours = Math.max(fillHours, buyOrderHours(shardId, (shardsPerHour * amount) / CHAIN_BATCH_SIZE, market));
+      }
+    }
+    if (sellMode === "offer") fillHours = Math.max(fillHours, sellOfferHours(outputId, shardsPerHour, market));
+  }
+  return { volume, shardsPerHour, fillHours };
+};
 
 /**
  * The cheapest recipe for every shard that can be fused, and its cost per shard made, with
@@ -154,7 +196,7 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
     const stats = collectTreeStats(tree, params);
     const materials = stats.totalQuantities;
     const profit = price * keep - costPerShard;
-    const volume = settings.sellMode === "offer" ? (market.volumes[outputId]?.instantBuy ?? 0) : (market.volumes[outputId]?.instantSell ?? 0);
+    const { volume, shardsPerHour, fillHours } = chainLiquidity(outputId, materials, market, settings);
     rows.push({
       outputId,
       recipe,
@@ -168,6 +210,9 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
       batchProfit: profit * CHAIN_BATCH_SIZE,
       materials,
       volume,
+      shardsPerHour,
+      profitPerHour: profit > 0 ? profit * shardsPerHour : 0,
+      fillHours,
       maxSpread: worstSpread([outputId, ...materials.keys()], market.orderBooks),
       usesOverride: market.sellOverrides.has(outputId) || [...materials.keys()].some((id) => market.buyOverrides.has(id)),
     });

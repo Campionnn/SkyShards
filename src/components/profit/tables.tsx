@@ -413,8 +413,22 @@ const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: O
   },
   numberColumn("batchProfit", `Profit ×${CHAIN_BATCH_SIZE}`, `Profit for a batch of ${CHAIN_BATCH_SIZE} shards`, (row) => row.batchProfit, show.best),
   numberColumn("fusionsPerBatch", "Fusions", `Fusions for a batch of ${CHAIN_BATCH_SIZE}, counting every step`, (row) => row.fusionsPerBatch, show.count),
-  numberColumn("volume", "Volume/h", "Shards of the result the Bazaar takes per hour on your selling side (7-day average)", (row) => row.volume, show.volume),
+  numberColumn("volume", "Volume/h", "Hourly Bazaar volume of the least traded shard in this chain (result and materials)", (row) => row.volume, show.volume),
+  numberColumn(
+    "shardsPerHour",
+    "Max/h",
+    "Shards of the result per hour the market allows at your market share: selling it and buying every material",
+    (row) => row.shardsPerHour,
+    show.quantity,
+  ),
+  numberColumn("profitPerHour", "Profit/h", "Profit/shard × Max/h", (row) => row.profitPerHour),
   worstSpreadColumn<ChainRow>(),
+  hoursColumn(
+    "fillHours",
+    "Fill time",
+    "Time until an hour's worth of orders fills, waiting behind the orders at the best price: the slowest of buying the materials and selling the result. Instant trades don't wait.",
+    (row) => row.fillHours,
+  ),
 ];
 
 export const chainTable: TableConfig<ChainRow> = {
