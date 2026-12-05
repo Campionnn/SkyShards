@@ -31,25 +31,66 @@ export interface MarketSettings {
   marketShare: number;
 }
 
+/** Prices per shard for both ways of buying and both ways of selling. */
+export interface PriceSides {
+  /** What you pay: `instant` = the cheapest sell offer, `order` = the highest buy order (with your overrides). */
+  buy: Record<BuyMode, Record<string, number>>;
+  /** What you get before tax: `instant` = the highest buy order, `offer` = the cheapest sell offer (always live). */
+  sell: Record<SellMode, Record<string, number>>;
+}
+
 /** Everything the calculations read about the Bazaar. */
 export interface MarketData {
   /** Price per shard when buying, with the user's overrides applied. */
   buyPrices: Record<string, number>;
-  /** Price per shard when selling (before tax), with the user's overrides applied. */
+  /** Price per shard when selling (before tax): always the live Bazaar price. */
   sellPrices: Record<string, number>;
   volumes: Record<string, ShardVolume>;
   orderBooks: Record<string, OrderBook>;
-  /** Shards whose buy / sell price is a user override rather than a Bazaar price. */
+  /** Shards whose buy price is a user override rather than a Bazaar price. */
   buyOverrides: ReadonlySet<string>;
-  sellOverrides: ReadonlySet<string>;
   /**
-   * Both price sides, with overrides applied, for comparing strategies regardless of the
-   * selected modes: `sellOffer` is what instant buys pay and sell offers ask; `buyOrder` is
-   * what instant sells get and buy orders bid. Optional: without them, only the selected
-   * strategy is priced.
+   * Every buying and selling price, for comparing strategies regardless of the selected modes.
+   * Optional: without it, only the selected strategy is priced.
    */
-  sides?: { sellOffer: Record<string, number>; buyOrder: Record<string, number> };
+  sides?: PriceSides;
 }
+
+/** Live Bazaar prices of one order-book side each, as `DataService.loadShardCosts` returns them. */
+export interface BazaarPrices {
+  /** The cheapest sell offer: what instant buys pay and new sell offers ask. */
+  sellOffer: Record<string, number>;
+  /** The highest buy order: what instant sells get and new buy orders bid. */
+  buyOrder: Record<string, number>;
+}
+
+/** The Shards page's price overrides, stored per calculator price source: what you pay buying instantly, or with a buy order. */
+export interface PriceOverrides {
+  instantBuy: ReadonlyMap<string, number>;
+  buyOrder: ReadonlyMap<string, number>;
+}
+
+/**
+ * The prices the calculations use. A price override says what *you pay* for a shard, so it only
+ * replaces the buying price of its own price source (instant buy or buy order); selling always
+ * uses the live Bazaar (pages-audit B1).
+ */
+export const marketPrices = (
+  bazaar: BazaarPrices,
+  overrides: PriceOverrides,
+  buyMode: BuyMode,
+  sellMode: SellMode,
+): Omit<MarketData, "volumes" | "orderBooks"> => {
+  const sides: PriceSides = {
+    buy: {
+      instant: { ...bazaar.sellOffer, ...Object.fromEntries(overrides.instantBuy) },
+      order: { ...bazaar.buyOrder, ...Object.fromEntries(overrides.buyOrder) },
+    },
+    sell: { instant: bazaar.buyOrder, offer: bazaar.sellOffer },
+  };
+  const applied = buyMode === "instant" ? overrides.instantBuy : overrides.buyOrder;
+  return { buyPrices: sides.buy[buyMode], sellPrices: sides.sell[sellMode], buyOverrides: new Set(applied.keys()), sides };
+};
 
 /**
  * Profit per fusion with both legs priced by the opposite strategies: instant (buy at the
@@ -57,7 +98,7 @@ export interface MarketData {
  * buy order, sell offer at the cheapest sell offer). Null when a price is missing.
  */
 const strategyProfit = (
-  sides: NonNullable<MarketData["sides"]>,
+  sides: PriceSides,
   inputs: [string, string],
   inputAmounts: [number, number],
   outputId: string,
@@ -65,8 +106,8 @@ const strategyProfit = (
   keep: number,
   patient: boolean,
 ): number | null => {
-  const buy = patient ? sides.buyOrder : sides.sellOffer;
-  const sell = patient ? sides.sellOffer : sides.buyOrder;
+  const buy = patient ? sides.buy.order : sides.buy.instant;
+  const sell = patient ? sides.sell.offer : sides.sell.instant;
   const price1 = buy[inputs[0]];
   const price2 = buy[inputs[1]];
   const outputPrice = sell[outputId];
@@ -122,7 +163,7 @@ const buyFill = (shardId: string, amount: number, market: MarketData, mode: BuyM
 /** Selling `amount` shards at once (price before tax). */
 const sellFill = (shardId: string, amount: number, market: MarketData, mode: SellMode): Fill => {
   const book = market.orderBooks[shardId];
-  if (mode === "offer" || market.sellOverrides.has(shardId) || !book) return { amount, average: market.sellPrices[shardId] ?? 0 };
+  if (mode === "offer" || !book) return { amount, average: market.sellPrices[shardId] ?? 0 };
   return takeFromBook(book.buyOrders, amount);
 };
 
@@ -131,18 +172,23 @@ export const countOrders = (levels: OrderLevel[] | undefined): number => (levels
 
 /**
  * Hours until an order of `amount` placed at the best price fills: everything already waiting at
- * that price goes first, then yours, at `volumePerHour`. Infinity when that side doesn't trade.
+ * that price goes first, at the full `volumePerHour`; then yours, at your `marketShare` of it (the
+ * same share every per-hour figure assumes, pages-audit B3). Infinity when that side doesn't trade.
  */
-export const hoursToFill = (levels: OrderLevel[] | undefined, amount: number, volumePerHour: number): number =>
-  volumePerHour > 0 ? ((levels?.[0]?.amount ?? 0) + amount) / volumePerHour : Infinity;
+export const hoursToFill = (levels: OrderLevel[] | undefined, amount: number, volumePerHour: number, marketShare: number): number => {
+  if (volumePerHour <= 0) return Infinity;
+  const queue = (levels?.[0]?.amount ?? 0) / volumePerHour;
+  if (amount <= 0) return queue;
+  return marketShare > 0 ? queue + amount / (volumePerHour * marketShare) : Infinity;
+};
 
 /** Hours to fill a buy order: it waits behind the buy orders at the top and fills with instant sells. */
-export const buyOrderHours = (shardId: string, amount: number, market: MarketData) =>
-  hoursToFill(market.orderBooks[shardId]?.buyOrders, amount, market.volumes[shardId]?.instantSell ?? 0);
+export const buyOrderHours = (shardId: string, amount: number, market: MarketData, marketShare: number) =>
+  hoursToFill(market.orderBooks[shardId]?.buyOrders, amount, market.volumes[shardId]?.instantSell ?? 0, marketShare);
 
 /** Hours to fill a sell offer: it waits behind the sell offers at the top and fills with instant buys. */
-export const sellOfferHours = (shardId: string, amount: number, market: MarketData) =>
-  hoursToFill(market.orderBooks[shardId]?.sellOffers, amount, market.volumes[shardId]?.instantBuy ?? 0);
+export const sellOfferHours = (shardId: string, amount: number, market: MarketData, marketShare: number) =>
+  hoursToFill(market.orderBooks[shardId]?.sellOffers, amount, market.volumes[shardId]?.instantBuy ?? 0, marketShare);
 
 /** One fusion recipe, with what the calculations need from it. */
 interface Fusion {
@@ -216,7 +262,7 @@ export interface FarmingRow {
   spread: Spread | null;
   /** Sell offers already listed: the players you compete with when selling. */
   competitors: number;
-  /** Hours to sell an hour's worth: 0 when selling instantly, else the sell offer queue time. */
+  /** Hours to sell an hour's worth: 0 when selling instantly, else the sell offer's hoursToFill. */
   sellHours: number;
 }
 
@@ -242,7 +288,7 @@ export const getFarmingRows = (data: Data, market: MarketData, settings: MarketS
       realCoinsPerHour: fill.amount * realPrice * keep,
       spread: getSpread(market.orderBooks[shardId]),
       competitors: countOrders(market.orderBooks[shardId]?.sellOffers),
-      sellHours: settings.sellMode === "instant" ? 0 : sellOfferHours(shardId, sellable, market),
+      sellHours: settings.sellMode === "instant" ? 0 : sellOfferHours(shardId, sellable, market, settings.marketShare),
     });
   }
   return rows;
@@ -329,8 +375,9 @@ export const getFusionRows = (data: Data, market: MarketData, settings: MarketSe
 
       // Orders queue behind the best price; instant trades don't wait.
       fillHours = 0;
-      if (buyMode === "order") for (const [shardId, amount] of needed) fillHours = Math.max(fillHours, buyOrderHours(shardId, fusionsPerHour * amount, market));
-      if (sellMode === "offer") fillHours = Math.max(fillHours, sellOfferHours(outputId, fusionsPerHour * outputQuantity, market));
+      if (buyMode === "order")
+        for (const [shardId, amount] of needed) fillHours = Math.max(fillHours, buyOrderHours(shardId, fusionsPerHour * amount, market, marketShare));
+      if (sellMode === "offer") fillHours = Math.max(fillHours, sellOfferHours(outputId, fusionsPerHour * outputQuantity, market, marketShare));
     }
 
     rows.push({
@@ -429,7 +476,10 @@ export const getFlipRows = (market: MarketData, settings: Pick<MarketSettings, "
       tenPercentProfitPerHour: tenPercentProfit > 0 ? tenPercentProfit * flipsPerHour : 0,
       buyOrderCount: countOrders(book.buyOrders),
       sellOfferCount: countOrders(book.sellOffers),
-      fillHours: flipsPerHour > 0 ? buyOrderHours(shardId, flipsPerHour, market) + sellOfferHours(shardId, flipsPerHour, market) : Infinity,
+      fillHours:
+        flipsPerHour > 0
+          ? buyOrderHours(shardId, flipsPerHour, market, settings.marketShare) + sellOfferHours(shardId, flipsPerHour, market, settings.marketShare)
+          : Infinity,
     });
   }
   return rows;
@@ -550,7 +600,7 @@ export interface InventoryRow {
   spread: Spread | null;
   /** Sell offers already listed: who you compete with when selling. */
   competitors: number;
-  /** Hours to sell the whole stack: 0 when selling instantly, else the sell offer queue time. */
+  /** Hours to sell the whole stack: 0 when selling instantly, else the sell offer's hoursToFill. */
   sellHours: number;
 }
 
@@ -572,7 +622,7 @@ export const getInventoryRows = (data: Data, market: MarketData, settings: Marke
       realValue: fill.amount * fill.average * keep,
       spread: getSpread(market.orderBooks[shardId]),
       competitors: countOrders(market.orderBooks[shardId]?.sellOffers),
-      sellHours: settings.sellMode === "instant" ? 0 : sellOfferHours(shardId, owned, market),
+      sellHours: settings.sellMode === "instant" ? 0 : sellOfferHours(shardId, owned, market, settings.marketShare),
     });
   }
   return rows;

@@ -12,7 +12,16 @@ import { segmentClass } from "../components/profit/styles";
 import { chainTable, farmFusionTable, farmingTable, flipTable, fusionTable, inventoryTable } from "../components/profit/tables";
 import { TAX_PRESETS, taxMultiplierFrom, taxMultiplierSource } from "../components/profit/tax";
 import type { Loaded } from "../components/profit/types";
-import { CalculationService, DataService, buildCalculationParams, type BuyMode, type MarketSettings, type SellMode } from "../services";
+import {
+  CalculationService,
+  DataService,
+  buildCalculationParams,
+  marketPrices,
+  type BuyMode,
+  type MarketSettings,
+  type PriceOverrides,
+  type SellMode,
+} from "../services";
 import { calculateMultipliers } from "../services/fusionMath";
 import type { ElectionData } from "../types/hypixelApiTypes";
 import { loadCustomPrices } from "../utilities";
@@ -20,8 +29,7 @@ import { useInventoryState } from "./calculator/useInventoryState";
 import type { CalculationFormData } from "../schemas";
 import type { ShardLevelKey } from "../constants";
 
-/** Bazaar prices with the user's overrides for the same order-book side on top. */
-const withOverrides = (bazaar: Record<string, number>, overrides: Map<string, number>) => ({ ...bazaar, ...Object.fromEntries(overrides) });
+const NO_PRICE_OVERRIDES: PriceOverrides = { instantBuy: new Map(), buyOrder: new Map() };
 
 /** Author credit and support link shown at the top of the page. Leave SUPPORT_URL empty to hide the button. */
 const AUTHOR_NAME = "MoltenOre";
@@ -128,9 +136,7 @@ export const ProfitPage = () => {
       const dataService = DataService.getInstance();
       // loadShardCosts(true) is the lowest sell offer (instant buy / sell offer price),
       // loadShardCosts(false) the highest buy order (buy order / instant sell price).
-      // Price overrides are stored per side the same way, so each side gets its own.
-      const buyFromOffers = buyMode === "instant";
-      const sellToOffers = sellMode === "offer";
+      // Price overrides are stored per calculator price source and only change what you pay.
       const [data, sellOfferPrices, buyOrderPrices, volumes, orderBooks, updatedAt] = await Promise.all([
         CalculationService.getInstance().parseData(params),
         dataService.loadShardCosts(true),
@@ -139,20 +145,11 @@ export const ProfitPage = () => {
         dataService.loadShardOrderBooks(),
         dataService.loadBazaarUpdatedAt(),
       ]);
-      const noOverrides = new Map<string, number>();
-      const sellOfferOverrides = useOverrides ? loadCustomPrices(true) : noOverrides;
-      const buyOrderOverrides = useOverrides ? loadCustomPrices(false) : noOverrides;
-      const sides = { sellOffer: withOverrides(sellOfferPrices, sellOfferOverrides), buyOrder: withOverrides(buyOrderPrices, buyOrderOverrides) };
-      const buyOverrides = buyFromOffers ? sellOfferOverrides : buyOrderOverrides;
-      const sellOverrides = sellToOffers ? sellOfferOverrides : buyOrderOverrides;
+      const overrides = useOverrides ? { instantBuy: loadCustomPrices(true), buyOrder: loadCustomPrices(false) } : NO_PRICE_OVERRIDES;
       if (!cancelled) {
         setMarket({
           data,
-          buyPrices: buyFromOffers ? sides.sellOffer : sides.buyOrder,
-          sellPrices: sellToOffers ? sides.sellOffer : sides.buyOrder,
-          buyOverrides: new Set(buyOverrides.keys()),
-          sellOverrides: new Set(sellOverrides.keys()),
-          sides,
+          ...marketPrices({ sellOffer: sellOfferPrices, buyOrder: buyOrderPrices }, overrides, buyMode, sellMode),
           volumes,
           orderBooks,
           crocodileMultiplier: calculateMultipliers(params).crocodileMultiplier,
@@ -209,7 +206,7 @@ export const ProfitPage = () => {
   // Once there are shards the prompt is gone, so the same button sits next to the search box instead.
   const inventoryToolbar = inventory.size > 0 && <InventoryButton onClick={openInventory} hasInventory />;
 
-  const overrideCount = loaded ? new Set([...loaded.buyOverrides, ...loaded.sellOverrides]).size : 0;
+  const overrideCount = loaded ? loaded.buyOverrides.size : 0;
 
   return (
     <div className="min-h-screen px-2 sm:px-4 py-4">

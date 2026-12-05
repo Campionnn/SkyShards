@@ -11,6 +11,7 @@ import {
   getInventoryRows,
   getSpread,
   hoursToFill,
+  marketPrices,
   takeFromBook,
   worstSpread,
   type MarketData,
@@ -68,7 +69,6 @@ const market = (overrides: Partial<MarketData> = {}): MarketData => ({
     R: { sellOffers: [level(200, 1000)], buyOrders: [level(180, 1000)] },
   },
   buyOverrides: new Set(),
-  sellOverrides: new Set(),
   ...overrides,
 });
 
@@ -94,8 +94,12 @@ describe("helpers", () => {
     expect(countOrders([level(1, 1, 2), level(2, 1, 3)])).toBe(5);
     expect(countOrders(undefined)).toBe(0);
     // 10 already waiting at the best price, plus 30 of ours, at 20 per hour.
-    expect(hoursToFill([level(5, 10), level(4, 99)], 30, 20)).toBe(2);
-    expect(hoursToFill([], 30, 0)).toBe(Infinity);
+    expect(hoursToFill([level(5, 10), level(4, 99)], 30, 20, 1)).toBe(2);
+    // The queue drains at the full 20/h, ours fills at our half of it (pages-audit B3).
+    expect(hoursToFill([level(5, 10), level(4, 99)], 30, 20, 0.5)).toBe(10 / 20 + 30 / 10);
+    expect(hoursToFill([level(5, 10)], 0, 20, 0)).toBe(0.5);
+    expect(hoursToFill([level(5, 10)], 30, 20, 0)).toBe(Infinity);
+    expect(hoursToFill([], 30, 0, 1)).toBe(Infinity);
   });
 
   it("works out the spread and the in-game 10% of spread offer", () => {
@@ -149,11 +153,14 @@ describe("getFusionRows", () => {
   });
 
   it("keeps override prices fixed instead of walking the book", () => {
-    const overridden = market({ sellPrices: { ...market().sellPrices, C: 500 }, sellOverrides: new Set(["C"]) });
-    const fusion = row(getFusionRows(data, overridden, INSTANT, 1));
-    expect(fusion.revenue).toBe(500);
-    expect(fusion.realFusionsPerHour).toBe(fusion.fusionsPerHour);
-    expect(fusion.realProfit).toBeCloseTo(500 - 250);
+    // A's book holds 1000 at 100; your override says you pay 60, however many you buy.
+    const books = { ...market().orderBooks, A: { sellOffers: [level(100, 1)], buyOrders: [level(90, 1000)] } };
+    const overridden = market({ buyPrices: { ...market().buyPrices, A: 60 }, buyOverrides: new Set(["A"]), orderBooks: books });
+    const fusion = row(getFusionRows(data, overridden, { ...INSTANT, marketShare: 0.1 }, 1));
+    expect(fusion.cost).toBe(2 * 60 + 50);
+    // 2 fusions/h at 10 %: A's one listed shard doesn't limit them, C's two buy orders do.
+    expect(fusion.realFusionsPerHour).toBeCloseTo(2);
+    expect(fusion.realProfit).toBeCloseTo((360 + 300) / 2 - (2 * 60 + 50));
   });
 
   it("uses sell offer volume and queue time when selling with a sell offer", () => {
@@ -173,7 +180,7 @@ describe("getFusionRows", () => {
   });
 
   it("prices instant and patient strategies from both sides, whatever the selected modes", () => {
-    const sides = { sellOffer: market().buyPrices, buyOrder: market().sellPrices };
+    const sides = { buy: { instant: market().buyPrices, order: market().sellPrices }, sell: { instant: market().sellPrices, offer: market().buyPrices } };
     const fusion = row(getFusionRows(data, market({ sides }), { ...INSTANT, buyMode: "order", sellMode: "offer", taxPercent: 10 }, 1));
     // Instant: buy at the sell offers (2×100 + 50), sell at the buy order (360).
     expect(fusion.instantProfit).toBeCloseTo(360 * 0.9 - 250);
@@ -260,5 +267,27 @@ describe("getInventoryRows", () => {
     expect(stack.value).toBe(5 * 360);
     // The book only takes 2 of the 5.
     expect(stack.realValue).toBe(360 + 300);
+  });
+});
+
+describe("marketPrices", () => {
+  const bazaar = { sellOffer: { A: 100, B: 50 }, buyOrder: { A: 90, B: 45 } };
+  const overrides = { instantBuy: new Map([["A", 70]]), buyOrder: new Map([["B", 40]]) };
+
+  it("uses an override only as the buying price of its own price source (pages-audit B1)", () => {
+    const instant = marketPrices(bazaar, overrides, "instant", "instant");
+    expect(instant.buyPrices).toEqual({ A: 70, B: 50 });
+    expect(instant.sellPrices).toEqual({ A: 90, B: 45 });
+    expect([...instant.buyOverrides]).toEqual(["A"]);
+    const patient = marketPrices(bazaar, overrides, "order", "offer");
+    expect(patient.buyPrices).toEqual({ A: 90, B: 40 });
+    // Sell offers sell at the live ask, never at the instant-buy override.
+    expect(patient.sellPrices).toEqual({ A: 100, B: 50 });
+    expect([...patient.buyOverrides]).toEqual(["B"]);
+  });
+
+  it("prices every strategy's buying with overrides and its selling live", () => {
+    const { sides } = marketPrices(bazaar, overrides, "instant", "instant");
+    expect(sides).toEqual({ buy: { instant: { A: 70, B: 50 }, order: { A: 90, B: 40 } }, sell: { instant: { A: 90, B: 45 }, offer: { A: 100, B: 50 } } });
   });
 });

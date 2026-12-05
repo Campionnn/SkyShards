@@ -1,5 +1,6 @@
 export { CalculationService } from "./calculationService";
 export { buildCalculationParams } from "./calculationParams";
+export { engineClient, isAbortError, type WorkerProgress } from "./engineClient";
 export { InvCalculationService, InventoryPlanner } from "./invCalculationService";
 export { optimizeAttributes, RARITY_ORDER, MIN_SAVINGS_SHARE, NON_ATTRIBUTE_SHARDS } from "./attributeOptimizer";
 export type { AttributeOptimization, AbsorbStep, CompletionStep, Rarity } from "./attributeOptimizer";
@@ -15,6 +16,10 @@ export {
   getSpread,
   countOrders,
   worstSpread,
+  marketPrices,
+  type BazaarPrices,
+  type PriceOverrides,
+  type PriceSides,
   type BuyMode,
   type SellMode,
   type MarketData,

@@ -66,7 +66,7 @@ export interface ChainRow {
   fillHours: number;
   /** Largest spread among the result and every bought material, as a share of the buy order. */
   maxSpread: number;
-  /** Whether any price on the path is one of the user's overrides. */
+  /** Whether any material is bought at one of the user's price overrides. */
   usesOverride: boolean;
 }
 
@@ -125,10 +125,10 @@ const chainLiquidity = (outputId: string, materials: Map<string, number>, market
     fillHours = 0;
     if (buyMode === "order") {
       for (const [shardId, amount] of materials) {
-        if (amount > 0) fillHours = Math.max(fillHours, buyOrderHours(shardId, (shardsPerHour * amount) / CHAIN_BATCH_SIZE, market));
+        if (amount > 0) fillHours = Math.max(fillHours, buyOrderHours(shardId, (shardsPerHour * amount) / CHAIN_BATCH_SIZE, market, marketShare));
       }
     }
-    if (sellMode === "offer") fillHours = Math.max(fillHours, sellOfferHours(outputId, shardsPerHour, market));
+    if (sellMode === "offer") fillHours = Math.max(fillHours, sellOfferHours(outputId, shardsPerHour, market, marketShare));
   }
   return { volume, shardsPerHour, fillHours };
 };
@@ -230,7 +230,7 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
       profitPerHour: profit > 0 ? profit * shardsPerHour : 0,
       fillHours,
       maxSpread: worstSpread([outputId, ...materials.keys()], market.orderBooks),
-      usesOverride: market.sellOverrides.has(outputId) || [...materials.keys()].some((id) => market.buyOverrides.has(id)),
+      usesOverride: [...materials.keys()].some((id) => market.buyOverrides.has(id)),
     });
   }
   return { rows, pricedData, treeFor };

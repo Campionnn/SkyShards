@@ -14,7 +14,7 @@ import { CalculationService } from "./calculationService";
 import type { ChainRow } from "./chainProfit";
 import { DataService } from "./dataService";
 import { calculateMultipliers } from "./fusionMath";
-import type { FarmFusionRow, FarmingRow, FlipRow, FusionRow, InventoryRow, MarketSettings } from "./profitCalculator";
+import { marketPrices, type FarmFusionRow, type FarmingRow, type FlipRow, type FusionRow, type InventoryRow, type MarketSettings } from "./profitCalculator";
 
 /*
  * Golden rows of the Profits page on a committed, trimmed REAL Bazaar snapshot
@@ -28,10 +28,10 @@ import type { FarmFusionRow, FarmingRow, FlipRow, FusionRow, InventoryRow, Marke
  * The snapshots are the first page (PAGE_SIZE rows) a player sees with the default filters.
  *
  * These pin TODAY's numbers, including behaviour the review in
- * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (B1 override
- * semantics, B3 fill time, B5 Kraken key cost). P6 fixes are expected to change those snapshots:
- * review the diff, then update it in the same commit as the fix. Fixed so far: A1 (chains blind
- * spot), A3 (chain liquidity), A4 (chain loops), A5 (one batch model).
+ * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (B3 fill time,
+ * B5 Kraken key cost). P6 fixes are expected to change those snapshots: review the diff, then
+ * update it in the same commit as the fix. Fixed so far: A1 (chains blind spot), A3 (chain
+ * liquidity), A4 (chain loops), A5 (one batch model), B1 (overrides only on buying).
  * Like the engine goldens they also move with public/fusion-data.json (update-fusions.yml
  * refreshes every __snapshots__ folder under src/ on a data sync).
  */
@@ -109,21 +109,16 @@ interface Scenario {
   overrides?: { instantBuy?: Record<string, number>; buyOrder?: Record<string, number> };
 }
 
-/** Bazaar prices with the user's overrides for the same order-book side on top (ProfitPage.tsx:24). */
-const withOverrides = (bazaar: Record<string, number>, overrides: Map<string, number>) => ({ ...bazaar, ...Object.fromEntries(overrides) });
-
 const overrideMap = (byInternalId: Record<string, number> | undefined) =>
   new Map(Object.entries(byInternalId ?? {}).map(([internalId, price]) => [idOf(internalId), price]));
 
-/** ProfitPage.tsx:121-182 without React: the same calls in the same order; overrides come from the scenario instead of localStorage. */
+/** ProfitPage.tsx's load effect and tax without React: the same calls in the same order; overrides come from the scenario instead of localStorage. */
 const loadScenario = async (scenario: Scenario): Promise<{ loaded: Loaded; market: MarketSettings; settings: ProfitSettings }> => {
   const form = { ...DEFAULT_FORM, ...scenario.form };
   const settings: ProfitSettings = { ...DEFAULT_PROFIT_SETTINGS, ...scenario.settings };
   const { buyMode, sellMode, useOverrides } = settings;
   const params = await buildCalculationParams({ ...form, ironManView: true }, {}, new Map());
   const dataService = DataService.getInstance();
-  const buyFromOffers = buyMode === "instant";
-  const sellToOffers = sellMode === "offer";
   const [data, sellOfferPrices, buyOrderPrices, volumes, orderBooks, updatedAt] = await Promise.all([
     CalculationService.getInstance().parseData(params),
     dataService.loadShardCosts(true),
@@ -132,19 +127,12 @@ const loadScenario = async (scenario: Scenario): Promise<{ loaded: Loaded; marke
     dataService.loadShardOrderBooks(),
     dataService.loadBazaarUpdatedAt(),
   ]);
-  const noOverrides = new Map<string, number>();
-  const sellOfferOverrides = useOverrides ? overrideMap(scenario.overrides?.instantBuy) : noOverrides;
-  const buyOrderOverrides = useOverrides ? overrideMap(scenario.overrides?.buyOrder) : noOverrides;
-  const sides = { sellOffer: withOverrides(sellOfferPrices, sellOfferOverrides), buyOrder: withOverrides(buyOrderPrices, buyOrderOverrides) };
-  const buyOverrides = buyFromOffers ? sellOfferOverrides : buyOrderOverrides;
-  const sellOverrides = sellToOffers ? sellOfferOverrides : buyOrderOverrides;
+  const overrides = useOverrides
+    ? { instantBuy: overrideMap(scenario.overrides?.instantBuy), buyOrder: overrideMap(scenario.overrides?.buyOrder) }
+    : { instantBuy: new Map<string, number>(), buyOrder: new Map<string, number>() };
   const loaded: Loaded = {
     data,
-    buyPrices: buyFromOffers ? sides.sellOffer : sides.buyOrder,
-    sellPrices: sellToOffers ? sides.sellOffer : sides.buyOrder,
-    buyOverrides: new Set(buyOverrides.keys()),
-    sellOverrides: new Set(sellOverrides.keys()),
-    sides,
+    ...marketPrices({ sellOffer: sellOfferPrices, buyOrder: buyOrderPrices }, overrides, buyMode, sellMode),
     volumes,
     orderBooks,
     crocodileMultiplier: calculateMultipliers(params).crocodileMultiplier,
@@ -388,8 +376,9 @@ describe("Kraken with Kuudra T5 (pages-audit B5)", () => {
 
 describe("price overrides (pages-audit B1)", () => {
   // Shards-page overrides mean "what I pay" per calculator price source: instant buy, or buy order.
-  // The Profits page reuses each one for its whole order-book side, so a buy-order override becomes
-  // an instant-SELL price, and an instant-buy override a sell-OFFER price.
+  // They only replace the buying price of their own source; sales always use the live Bazaar.
+  // (Before that fix, a buy-order override became an instant-SELL price, and an instant-buy
+  // override a sell-OFFER price.)
   const overrides = { instantBuy: { SHARD_BAMBULEAF: 1 }, buyOrder: { SHARD_BAMBLOOM: 1_000_000 } };
 
   it.each([
@@ -403,7 +392,6 @@ describe("price overrides (pages-audit B1)", () => {
     const touchesOverride = (r: FusionRow) => r.outputId === bambloom || r.inputs.includes(bambuleaf);
     expect({
       buyOverrides: [...s.loaded.buyOverrides].map((id) => name(data, id)),
-      sellOverrides: [...s.loaded.sellOverrides].map((id) => name(data, id)),
       farming: firstPage(farmingTable, s, (r) => farmingLine(data, r), { where: (r) => r.shardId === bambuleaf, filters: false }),
       fusions: firstPage(fusionTable, s, (r) => fusionLine(data, r), { limit: 5, where: touchesOverride, filters: false }),
       chain: firstPage(chainTable, s, chainLine(s.loaded), { where: (r) => r.outputId === bambloom, filters: false }),

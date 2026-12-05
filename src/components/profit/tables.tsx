@@ -194,21 +194,21 @@ const inputsColumn = <R,>(
 
 // ─── Farming ───
 
-const farmingColumns = ({ data, sellOverrides }: Loaded, openBook: OpenBook): ColumnDef<FarmingRow>[] => {
-  const overridden = (row: FarmingRow) => sellOverrides.has(row.shardId);
+// Sale prices are always live Bazaar prices (price overrides only apply to buying), so only cost
+// columns can carry the override marker.
+const farmingColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<FarmingRow>[] => {
   return [
     shardColumn(data, openBook),
     numberColumn("rate", "Rate/h", "Shards you hunt per hour", (row) => row.rate, show.quantity),
-    priceColumn("price", "Price", "Sale price per shard, before tax", (row) => row.price, overridden),
+    numberColumn("price", "Price", "Sale price per shard, before tax", (row) => row.price),
     numberColumn("volume", "Volume/h", "Shards the Bazaar takes per hour on your selling side (7-day average)", (row) => row.volume, show.volume),
     ...spreadColumns<FarmingRow>(true),
     numberColumn("realisticCoinsPerHour", "Realistic/h", "Coins/h, selling at most your market share of the volume", (row) => row.realisticCoinsPerHour),
-    priceColumn(
+    numberColumn(
       "realPrice",
       "Real price",
       "Average sale price when selling an hour's worth at once, from the order book (instant sell only)",
       (row) => row.realPrice,
-      overridden,
     ),
     numberColumn(
       "realCoinsPerHour",
@@ -227,7 +227,7 @@ const farmingColumns = ({ data, sellOverrides }: Loaded, openBook: OpenBook): Co
     hoursColumn(
       "sellHours",
       "Sell time",
-      "Time to sell an hour's worth: instant when selling instantly, else how long your sell offer waits behind the ones at the best price",
+      "Time to sell an hour's worth: instant when selling instantly, else how long your sell offer waits behind the ones at the best price, then yours at your market share of the volume",
       (row) => row.sellHours,
     ),
   ];
@@ -250,7 +250,7 @@ export const farmingTable: TableConfig<FarmingRow> = {
 
 // ─── Fusions ───
 
-const fusionColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: OpenBook): ColumnDef<FusionRow>[] => {
+const fusionColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): ColumnDef<FusionRow>[] => {
   const inputsOverridden = (row: FusionRow) => buyOverrides.has(row.inputs[0]) || buyOverrides.has(row.inputs[1]);
   return [
     inputsColumn<FusionRow>(
@@ -262,20 +262,14 @@ const fusionColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: 
     ),
     resultColumn(data, openBook),
     priceColumn("cost", "Cost", "Coins to buy the inputs of one fusion", (row) => row.cost, inputsOverridden),
-    priceColumn(
-      "revenue",
-      "Value",
-      "What the result of one fusion sells for, after tax",
-      (row) => row.revenue,
-      (row) => sellOverrides.has(row.outputId),
-    ),
+    numberColumn("revenue", "Value", "What the result of one fusion sells for, after tax", (row) => row.revenue),
     {
       id: "profit",
       label: "Profit",
       title: "Value minus cost, per fusion",
       sortValue: (row) => row.profit,
       render: (row) => {
-        const overridden = inputsOverridden(row) || sellOverrides.has(row.outputId);
+        const overridden = inputsOverridden(row);
         return (
           <span className={`font-medium ${overridden ? "text-amber-300" : coinClass(row.profit)}`} title={overridden ? "Uses your price overrides" : undefined}>
             {formatLargeNumber(row.profit)}
@@ -319,7 +313,7 @@ const fusionColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: 
     hoursColumn(
       "fillHours",
       "Fill time",
-      "Time until an hour's worth of orders fills, waiting behind the orders at the best price: the slowest of buying the inputs and selling the result. Instant trades don't wait.",
+      "Time until an hour's worth of orders fills, waiting behind the orders at the best price, then yours at your market share of the volume: the slowest of buying the inputs and selling the result. Instant trades don't wait.",
       (row) => row.fillHours,
     ),
   ];
@@ -358,7 +352,7 @@ const chainsFor = (loaded: Loaded, settings: MarketSettings): ChainResult => {
   return result;
 };
 
-const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: OpenBook): ColumnDef<ChainRow>[] => [
+const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): ColumnDef<ChainRow>[] => [
   resultColumn(data, openBook),
   inputsColumn<ChainRow>(
     "recipe",
@@ -382,13 +376,7 @@ const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: O
     (row) => row.costPerShard,
     (row) => [...row.materials.keys()].some((id) => buyOverrides.has(id)),
   ),
-  priceColumn(
-    "price",
-    "Sells for",
-    "Sale price per shard, before tax",
-    (row) => row.price,
-    (row) => sellOverrides.has(row.outputId),
-  ),
+  numberColumn("price", "Sells for", "Sale price per shard, before tax", (row) => row.price),
   {
     id: "profit",
     label: "Profit/shard",
@@ -432,7 +420,7 @@ const chainColumns = ({ data, buyOverrides, sellOverrides }: Loaded, openBook: O
   hoursColumn(
     "fillHours",
     "Fill time",
-    "Time until an hour's worth of orders fills, waiting behind the orders at the best price: the slowest of buying the materials and selling the result. Instant trades don't wait.",
+    "Time until an hour's worth of orders fills, waiting behind the orders at the best price, then yours at your market share of the volume: the slowest of buying the materials and selling the result. Instant trades don't wait.",
     (row) => row.fillHours,
   ),
 ];
@@ -492,7 +480,7 @@ const flipColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<FlipRow>[]
   hoursColumn(
     "fillHours",
     "Fill time",
-    "Time for an hour's worth to go through both queues at the best prices: first your buy order, then your sell offer",
+    "Time for an hour's worth to go through both queues at the best prices: first your buy order, then your sell offer, each waiting behind the orders at the best price, then yours at your market share of the volume",
     (row) => row.fillHours,
   ),
 ];
@@ -573,8 +561,7 @@ export const farmFusionTable: TableConfig<FarmFusionRow> = {
 
 // ─── Inventory ───
 
-const inventoryColumns = ({ data, sellOverrides }: Loaded, openBook: OpenBook): ColumnDef<InventoryRow>[] => {
-  const overridden = (row: InventoryRow) => sellOverrides.has(row.shardId);
+const inventoryColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<InventoryRow>[] => {
   /** A price, or a dash for shards that aren't on the Bazaar. */
   const optionalPrice = (value: (row: InventoryRow) => number | null, id: string, label: string, title: string): ColumnDef<InventoryRow> => ({
     id,
@@ -583,13 +570,7 @@ const inventoryColumns = ({ data, sellOverrides }: Loaded, openBook: OpenBook): 
     sortValue: (row) => value(row) ?? -1,
     render: (row) => {
       const price = value(row);
-      return price === null ? (
-        dash
-      ) : (
-        <span className="text-slate-300">
-          <Price value={price} overridden={overridden(row)} />
-        </span>
-      );
+      return price === null ? dash : show.coins(price);
     },
   });
   return [
@@ -616,7 +597,7 @@ const inventoryColumns = ({ data, sellOverrides }: Loaded, openBook: OpenBook): 
     hoursColumn(
       "sellHours",
       "Sell time",
-      "Time to sell the whole stack: instant when selling instantly, else how long your sell offer waits behind the ones at the best price",
+      "Time to sell the whole stack: instant when selling instantly, else how long your sell offer waits behind the ones at the best price, then yours at your market share of the volume",
       (row) => row.sellHours,
     ),
   ];

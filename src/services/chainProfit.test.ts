@@ -45,8 +45,7 @@ const market: MarketData = {
       { sellOffers: [level(buyPrices[id as keyof typeof buyPrices])], buyOrders: [level(sellPrices[id as keyof typeof sellPrices])] },
     ]),
   ),
-  buyOverrides: new Set(),
-  sellOverrides: new Set(["T"]),
+  buyOverrides: new Set(["A"]),
 };
 
 const SETTINGS: MarketSettings = { buyMode: "instant", sellMode: "instant", taxPercent: 0, marketShare: 1 };
@@ -84,9 +83,10 @@ describe("getChainRows", () => {
     expect(instant.shardsPerHour).toBeCloseTo(2.5);
     expect(instant.profitPerHour).toBeCloseTo(60 * 2.5);
     expect(instant.fillHours).toBe(0);
-    // With a sell offer, T waits behind the 1000 already offered and fills with instant buys (50/h).
+    // With a sell offer, T waits behind the 1000 already offered, which fill with instant buys
+    // (50/h), then ours fill at our half of that.
     const offer = getChainRows(data, liquid, { ...SETTINGS, sellMode: "offer", marketShare: 0.5 }, 0).rows.find((r) => r.outputId === "T")!;
-    expect(offer.fillHours).toBeCloseTo((1000 + 2.5) / 50);
+    expect(offer.fillHours).toBeCloseTo(1000 / 50 + 2.5 / 25);
     // Without volume data nothing can be traded.
     expect(row("T").shardsPerHour).toBe(0);
     expect(row("T").fillHours).toBe(Infinity);
@@ -101,7 +101,7 @@ describe("getChainRows", () => {
       recipes: { E: [two("F", "C")], F: [two("A", "B")] },
     };
     const prices = { A: 10, B: 20, C: 30, E: 1000, F: 1000 };
-    const batchMarket: MarketData = { ...market, buyPrices: prices, sellPrices: { ...prices, E: 40 }, sellOverrides: new Set() };
+    const batchMarket: MarketData = { ...market, buyPrices: prices, sellPrices: { ...prices, E: 40 } };
     const e = getChainRows(batchData, batchMarket, SETTINGS, 0).rows.find((r) => r.outputId === "E")!;
     expect(e.costPerShard).toBeCloseTo(22.5);
     expect(Object.fromEntries(e.materials)).toEqual({ A: 3, B: 3, C: 5 });
@@ -118,7 +118,7 @@ describe("getChainRows", () => {
       recipes: { R: [{ inputs: ["A", "B"], outputQuantity: 1, isReptile: true }] },
     };
     const prices = { A: 10, B: 20, R: 1000 };
-    const r = getChainRows(reptileData, { ...market, buyPrices: prices, sellPrices: { ...prices, R: 50 }, sellOverrides: new Set() }, SETTINGS, 10).rows[0];
+    const r = getChainRows(reptileData, { ...market, buyPrices: prices, sellPrices: { ...prices, R: 50 } }, SETTINGS, 10).rows[0];
     expect(r.batchShards).toBeCloseTo(10.8);
     expect(r.batchCost).toBeCloseTo(9 * 30);
     expect(r.batchProfit).toBeCloseTo(10.8 * 50 - 9 * 30);
@@ -154,7 +154,7 @@ describe("getChainRows", () => {
       recipes: { X: [reptile("Y", "A")], Y: [reptile("X", "B")] },
     };
     const prices = { A: 10, B: 10, X: 1000, Y: 1000 };
-    const loopMarket: MarketData = { ...market, buyPrices: prices, sellPrices: prices, sellOverrides: new Set() };
+    const loopMarket: MarketData = { ...market, buyPrices: prices, sellPrices: prices };
     const loop = getChainRows(loopData, loopMarket, SETTINGS, 10);
     expect(loop.rows.map((r) => r.outputId).sort()).toEqual(["X", "Y"]);
     expect(loop.treeFor("X").method).toBe("cycle");
