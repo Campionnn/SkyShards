@@ -4,7 +4,7 @@ import { remainingToMax } from "../components/calculator/targetQuantity";
 import { maxQuantityForRarity } from "../constants";
 import { DataService } from "./dataService";
 import { calculateMultipliers, getEffectiveOutputQuantity } from "./fusionMath";
-import { FakeStorage, coinValueRates, installInProcessWorker, loadFusionJson, makeForm, roundSig } from "../test/fixtures";
+import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm, roundSig } from "../test/fixtures";
 import type { CalculationFormData } from "../schemas";
 import type { CalculationResult, Data } from "../types/types";
 
@@ -20,8 +20,8 @@ import type { CalculationResult, Data } from "../types/types";
  *
  * Everything goes through the functions the page calls (`calculateStandard` and
  * `calculateInventory` in pages/calculator/calculations.ts), so the form -> params
- * mapping, the worker protocol, the multi-shard merge and `combineResults` all run as
- * shipped. The worker itself runs in-process (`installInProcessWorker`), the Bazaar is
+ * mapping, engineClient and the worker protocol, the multi-shard merge and `combineResults`
+ * all run as shipped. The engine worker runs in-process (`installInProcessEngineWorker`), the Bazaar is
  * the deterministic `coinValueRates()` fixture, and localStorage is empty.
  *
  * Units: Ironman figures are hours, Normal-profile figures are coins. Floats are
@@ -157,9 +157,7 @@ const standard = async (form: CalculationFormData): Promise<StandardOutcome> => 
 
 beforeAll(async () => {
   FakeStorage.install();
-  // Fixed so the multi-shard chunking (and the merge across chunks) is the same on every machine.
-  vi.stubGlobal("navigator", { hardwareConcurrency: 4 });
-  await installInProcessWorker(() => import("../workers/calculationWorker"));
+  await installInProcessEngineWorker(() => import("../workers/engine.worker"));
   const bazaar = coinValueRates();
   vi.spyOn(DataService.getInstance(), "loadShardCosts").mockImplementation(async () => bazaar);
 });
@@ -221,8 +219,8 @@ const MULTI_SETS: { profile: ProfileName; title: string; selection: [string, num
     ],
   },
   {
-    // Six targets with four workers available: three chunks of two targets, so each
-    // worker's breakdown covers two targets and the chunks are merged.
+    // Six targets (written for the old design, which split them over four workers and
+    // merged each worker's breakdown; the engine now does all six in one request).
     profile: "ironman maxed",
     title: "C4 ×96, R13 ×10, R8 ×48, L6 ×24, E30 ×32, R54 ×48",
     selection: [

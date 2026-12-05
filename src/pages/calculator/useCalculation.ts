@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CalculationFormData } from "../../schemas";
 import type { RecipeOverride } from "../../types/types";
-import type { WorkerProgress } from "../../services/workerCalculationService";
+import { isAbortError, type WorkerProgress } from "../../services/engineClient";
 import { calculateInventory, calculateStandard, type CalculationOutcome, type InventoryInputs, type RunCallbacks } from "./calculations";
 
 export interface CalculationInputs extends InventoryInputs {
@@ -10,8 +10,9 @@ export interface CalculationInputs extends InventoryInputs {
   useInventory: boolean;
 }
 
-/** Failures that just mean "nothing to show" rather than a bug worth logging. */
-const isExpectedFailure = (err: unknown) => err instanceof Error && (err.message === "Worker calculation failed" || err.message.includes("not found"));
+/** Failures that just mean "nothing to show" (or "a newer run took over") rather than a bug worth logging. */
+const isExpectedFailure = (err: unknown) =>
+  isAbortError(err) || (err instanceof Error && (err.message === "Worker calculation failed" || err.message.includes("not found")));
 
 /**
  * Debounced, cancellable calculation runs for the calculator page.

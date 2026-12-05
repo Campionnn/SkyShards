@@ -1,12 +1,15 @@
 import type { CalculationFormData } from "../../schemas";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../../types/types";
-import { CalculationService, DataService, InvCalculationService, buildCalculationParams, optimizeAttributes, type AttributeOptimization } from "../../services";
+import { DataService, buildCalculationParams, type AttributeOptimization } from "../../services";
 import type { OptimizerSettings } from "../../utilities";
-import { calculateMultipleShardsParallel, calculateOptimalPathWithWorker, type WorkerProgress } from "../../services/workerCalculationService";
+import { engineClient, type WorkerProgress } from "../../services/engineClient";
 
 /**
  * The calculator page's calculation runs, independent of React. Each resolves to null
  * when the form has no valid target, and calls `onStart` once it actually begins.
+ *
+ * The work happens in the engine worker (services/engineClient). A run whose `signal`
+ * is aborted, or that a newer run supersedes, rejects with an AbortError.
  */
 
 type CustomRates = { [shardId: string]: number | undefined };
@@ -54,12 +57,6 @@ const resolveShardKey = async (name: string): Promise<string | undefined> => {
   return nameToKey[name.toLowerCase()];
 };
 
-/** Resolve the worker's promise, terminating the worker if the run is aborted first. */
-const runWorker = <T>({ promise, cancel }: { promise: Promise<T>; cancel: () => void }, signal: AbortSignal): Promise<T> => {
-  signal.addEventListener("abort", cancel, { once: true });
-  return promise;
-};
-
 /** Combine per-shard results into one materials total. */
 const combineResults = (results: CalculationResult[], totalShardsRequested: number): CalculationResult => {
   const totalQuantities = new Map<string, number>();
@@ -82,12 +79,12 @@ const combineResults = (results: CalculationResult[], totalShardsRequested: numb
     totalQuantities,
     craftTime,
     tree: null,
-    // The worker service already merges the breakdown across shards into the first result.
+    // The engine gives every result the breakdown merged across shards.
     materialBreakdown: results[0]?.materialBreakdown,
   };
 };
 
-/** Multi-shard ("materials only") mode: every selected shard in parallel workers, totals combined. */
+/** Multi-shard ("materials only") mode: every selected shard against one solve, totals combined. */
 const calculateMaterials = async (formData: CalculationFormData, customRates: CustomRates, recipeOverrides: RecipeOverride[], run: RunCallbacks) => {
   const selectedShardKeys = formData.selectedShardKeys ?? [];
   if (selectedShardKeys.length === 0) return null;
@@ -102,11 +99,13 @@ const calculateMaterials = async (formData: CalculationFormData, customRates: Cu
   }
   const targets = selectedShardKeys.map((shard) => ({ shard, quantity: quantities.get(shard) || 1 }));
 
-  const results = await runWorker(calculateMultipleShardsParallel(targets, params, recipeOverrides, run.onProgress), run.signal);
+  const { results, data } = await engineClient.request(
+    { kind: "multi", params, overrides: recipeOverrides, targets },
+    { signal: run.signal, onProgress: run.onProgress },
+  );
   // Results come back in `targets` order.
   const perShardResults = new Map(results.map((result, index) => [targets[index].shard, result]));
   const totalShardsRequested = Array.from(quantities.values()).reduce((sum, quantity) => sum + quantity, 0) || selectedShardKeys.length;
-  const data = await CalculationService.getInstance().parseData(params);
 
   return {
     mode: "standard",
@@ -119,7 +118,7 @@ const calculateMaterials = async (formData: CalculationFormData, customRates: Cu
   } satisfies StandardOutcome;
 };
 
-/** The worker-based calculation: one target shard, or every selected shard in multi-shard mode. */
+/** The standard calculation: one target shard, or every selected shard in multi-shard mode. */
 export const calculateStandard = async (
   formData: CalculationFormData,
   customRates: CustomRates,
@@ -135,8 +134,10 @@ export const calculateStandard = async (
   if (run.signal.aborted) return null;
   run.onStart({ phase: "parsing", progress: 0, message: "Starting..." });
 
-  const result = await runWorker(calculateOptimalPathWithWorker(shardKey, formData.quantity, params, recipeOverrides, run.onProgress), run.signal);
-  const data = await CalculationService.getInstance().parseData(params);
+  const { result, data } = await engineClient.request(
+    { kind: "single", params, overrides: recipeOverrides, target: shardKey, quantity: formData.quantity },
+    { signal: run.signal, onProgress: run.onProgress },
+  );
 
   return { mode: "standard", result, data, params, targetShardName: formData.shard, targetShardKey: shardKey, perShardResults: new Map() };
 };
@@ -147,7 +148,10 @@ export interface InventoryInputs {
   ownedAttributes: Map<string, number>;
 }
 
-/** Inventory-aware calculation (main thread, not cancellable): owned shards substitute for gathering. */
+/** The inventory minus the shards marked "don't use". */
+const usableInventory = (inventory: Map<string, number>, disabledShards: Set<string>) => new Map([...inventory].filter(([id]) => !disabledShards.has(id)));
+
+/** Inventory-aware calculation: owned shards substitute for gathering. */
 export const calculateInventory = async (
   formData: CalculationFormData,
   customRates: CustomRates,
@@ -162,16 +166,18 @@ export const calculateInventory = async (
   if (run.signal.aborted) return null;
   run.onStart(null);
 
-  const usableInventory = new Map([...inventory].filter(([id]) => !disabledShards.has(id)));
-  const result = await InvCalculationService.getInstance().calculateOptimalPath(
-    shardKey,
-    formData.quantity,
-    params,
-    usableInventory,
-    recipeOverrides,
-    ownedAttributes,
+  const { result, data } = await engineClient.request(
+    {
+      kind: "inventory",
+      params,
+      overrides: recipeOverrides,
+      target: shardKey,
+      quantity: formData.quantity,
+      inventory: usableInventory(inventory, disabledShards),
+      ownedAttributes,
+    },
+    { signal: run.signal, onProgress: run.onProgress },
   );
-  const data = await CalculationService.getInstance().parseData(params);
 
   return { mode: "inventory", result, data, params, targetShardName: formData.shard, targetShardKey: shardKey };
 };
@@ -195,13 +201,18 @@ export const optimizeInventory = async (
 ): Promise<InventoryOptimizationOutcome> => {
   const params = await buildCalculationParams(formData, customRates);
   signal.throwIfAborted();
-  const planner = await InvCalculationService.getInstance().createPlanner(params, recipeOverrides, ownedAttributes);
-  const usableInventory = new Map([...inventory].filter(([id]) => !disabledShards.has(id)));
-  const plan = await optimizeAttributes(planner, usableInventory, ownedAttributes, {
-    signal,
-    onProgress,
-    rarityOrder: settings.rarityOrder,
-    minSavingsShare: settings.minSavingsPercent / 100,
-  });
-  return { plan, data: planner.data, ironManView: formData.ironManView };
+  const { plan, data } = await engineClient.request(
+    {
+      kind: "optimize",
+      params,
+      overrides: recipeOverrides,
+      inventory: usableInventory(inventory, disabledShards),
+      ownedAttributes,
+      rarityOrder: settings.rarityOrder,
+      minSavingsShare: settings.minSavingsPercent / 100,
+    },
+    // Solving and loading count as not started; the planning itself reports its share done.
+    { signal, onProgress: ({ phase, progress }) => onProgress(phase === "parsing" || phase === "computing" ? 0 : progress) },
+  );
+  return { plan, data, ironManView: formData.ironManView };
 };
