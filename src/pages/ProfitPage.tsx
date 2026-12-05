@@ -6,6 +6,7 @@ import { ToggleSwitch } from "../components/ui";
 import { InventoryManagementModal } from "../components/modals";
 import { ActiveTable } from "../components/profit/ActiveTable";
 import { NumberSetting, Segmented } from "../components/profit/controls";
+import { isStale, pricesAge, useNow } from "../components/profit/freshness";
 import { OrderBookModal } from "../components/profit/OrderBookModal";
 import { loadSettings, saveSettings, type ProfitSettings, type TableId } from "../components/profit/profitSettings";
 import { segmentClass } from "../components/profit/styles";
@@ -37,28 +38,6 @@ const AUTHOR_NAME = "MoltenOre";
 const AUTHOR_URL = "https://github.com/MoltenOre";
 const SUPPORT_URL = "https://ko-fi.com/moltenore";
 
-/** Hypixel refreshes the Bazaar about once a minute; older prices are refetched when the tab is focused again. */
-const STALE_AFTER_MS = 60_000;
-
-/** "just now", "45s ago", "3m ago", "2h ago". */
-const formatAge = (ms: number) => {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  if (seconds < 5) return "just now";
-  if (seconds < 60) return `${seconds}s ago`;
-  const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes}m ago` : `${Math.round(minutes / 60)}h ago`;
-};
-
-/** The current time, updated every few seconds while mounted. */
-const useNow = (intervalMs: number) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), intervalMs);
-    return () => window.clearInterval(timer);
-  }, [intervalMs]);
-  return now;
-};
-
 /** Opens the inventory modal: "Import inventory" while it is empty, "Manage inventory" after. */
 const InventoryButton = ({ onClick, hasInventory }: { onClick: () => void; hasInventory: boolean }) => (
   <button
@@ -81,7 +60,8 @@ export const ProfitPage = () => {
   const [settings, setSettings] = useState<ProfitSettings>(loadSettings);
   // Everything but the inventory, which is added below so importing it doesn't refetch the Bazaar.
   const [market, setMarket] = useState<Omit<Loaded, "inventory"> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The last load failed; the tables (if any) still show the prices loaded before.
+  const [failed, setFailed] = useState(false);
   const [bookShardId, setBookShardId] = useState<string | null>(null);
   // Bumped to refetch the Bazaar; the effect below reloads whenever it changes.
   const [reloadKey, setReloadKey] = useState(0);
@@ -104,12 +84,14 @@ export const ProfitPage = () => {
   }, []);
 
   const loaded: Loaded | null = useMemo(() => market && { ...market, inventory }, [market, inventory]);
+  // "3m ago" for the shown prices, null when their age is unknown.
+  const age = loaded ? pricesAge(loaded.updatedAt, now) : null;
 
   // Coming back to the tab after a while: the prices are probably stale, so fetch new ones.
   const updatedAt = loaded?.updatedAt;
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible" && updatedAt !== undefined && Date.now() - updatedAt > STALE_AFTER_MS) refresh();
+      if (document.visibilityState === "visible" && updatedAt !== undefined && isStale(updatedAt, Date.now())) refresh();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -129,7 +111,7 @@ export const ProfitPage = () => {
 
   useEffect(() => {
     let cancelled = false;
-    setError(null);
+    setFailed(false);
     (async () => {
       // Rates always come from the player's own hunting rates (ironman mode), with the
       // calculator's Hunting Fortune, pets and rate overrides applied. Kuudra keys are charged
@@ -163,7 +145,7 @@ export const ProfitPage = () => {
     })()
       .catch((loadError: unknown) => {
         console.error(loadError);
-        if (!cancelled) setError("Could not load shard data or Bazaar prices. Please try again later.");
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (!cancelled) setRefreshing(false);
@@ -242,8 +224,8 @@ export const ProfitPage = () => {
                 |
               </span>
               {loaded && (
-                <span title={new Date(loaded.updatedAt).toLocaleString()}>
-                  Bazaar prices from <span className="text-slate-300">{formatAge(now - loaded.updatedAt)}</span>
+                <span title={loaded.updatedAt === null ? undefined : new Date(loaded.updatedAt).toLocaleString()}>
+                  Bazaar prices from{age === null && ":"} <span className="text-slate-300">{age ?? "unknown"}</span>
                 </span>
               )}
               <button
@@ -382,8 +364,14 @@ export const ProfitPage = () => {
           </div>
         </div>
 
-        {error && <p className="text-center text-red-400 py-6">{error}</p>}
-        {!error && !loaded && (
+        {failed && (
+          <p className="text-center text-red-400 py-6">
+            {loaded
+              ? `Could not refresh Bazaar prices; showing prices from${age === null ? ": unknown" : ` ${age}`}.`
+              : "Could not load shard data or Bazaar prices. Please try again later."}
+          </p>
+        )}
+        {!failed && !loaded && (
           <div className="flex items-center justify-center py-16">
             <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
           </div>
@@ -403,6 +391,7 @@ export const ProfitPage = () => {
             data={loaded.data}
             shardId={bookShardId}
             book={bookShardId ? loaded.orderBooks[bookShardId] : undefined}
+            pricesAge={age}
             onClose={() => setBookShardId(null)}
           />
         )}

@@ -14,8 +14,8 @@ export interface Loaded extends MarketData {
   farmCosts: Record<string, number>;
   /** The player's shards from the Calculator's inventory import: shard id to count. */
   inventory: ReadonlyMap<string, number>;
-  /** When Hypixel last refreshed the Bazaar snapshot these prices come from (ms since epoch). */
-  updatedAt: number;
+  /** When Hypixel last refreshed the Bazaar snapshot these prices come from (ms since epoch), or null when unknown. */
+  updatedAt: number | null;
 }
 
 /** Opens a shard's order book. */

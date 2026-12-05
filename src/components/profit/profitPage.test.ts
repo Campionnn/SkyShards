@@ -3,6 +3,7 @@ import { DEFAULT_PROFIT_SETTINGS, parseProfitSettings } from "./profitSettings";
 import { taxMultiplierFrom, taxMultiplierSource } from "./tax";
 import type { ElectionData } from "../../types/hypixelApiTypes";
 import { filterRows, formatHours, moveColumn, orderColumns, sortRows } from "./tableState";
+import { formatAge, isStale, pricesAge } from "./freshness";
 import type { ColumnDef, TableConfig } from "./types";
 
 describe("parseProfitSettings", () => {
@@ -108,6 +109,23 @@ describe("mayor tax", () => {
     expect(taxMultiplierFrom(election({ name: "Aatrox", perks: [{ name: "SLASHED Pricing" }] }))).toBe(1);
     expect(taxMultiplierFrom(null)).toBe(1);
     expect(taxMultiplierSource(null)).toBeNull();
+  });
+});
+
+describe("price age", () => {
+  it("says how old the prices are", () => {
+    expect(formatAge(2_000)).toBe("just now");
+    expect(formatAge(45_000)).toBe("45s ago");
+    expect(formatAge(3 * 60_000)).toBe("3m ago");
+    expect(formatAge(2 * 3_600_000)).toBe("2h ago");
+    expect(pricesAge(1_000, 46_000)).toBe("45s ago");
+  });
+
+  it("keeps an unknown age unknown, and treats it as stale (pages-audit C2)", () => {
+    expect(pricesAge(null, 46_000)).toBeNull();
+    expect(isStale(null, 46_000)).toBe(true);
+    expect(isStale(0, 60_000)).toBe(false);
+    expect(isStale(0, 60_001)).toBe(true);
   });
 });
 

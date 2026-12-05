@@ -86,10 +86,13 @@ export class DataService {
     this.orderBookCache = null;
   }
 
-  /** When Hypixel last updated the cached Bazaar snapshot (ms since epoch), loading it if needed. */
-  async loadBazaarUpdatedAt(): Promise<number> {
+  /**
+   * When Hypixel last updated the cached Bazaar snapshot (ms since epoch), loading it if needed;
+   * null when the response doesn't say, so callers can show the age as unknown.
+   */
+  async loadBazaarUpdatedAt(): Promise<number | null> {
     const bazaar = await this.loadBazaar();
-    return typeof bazaar.lastUpdated === "number" && Number.isFinite(bazaar.lastUpdated) ? bazaar.lastUpdated : Date.now();
+    return typeof bazaar.lastUpdated === "number" && Number.isFinite(bazaar.lastUpdated) ? bazaar.lastUpdated : null;
   }
 
   /**

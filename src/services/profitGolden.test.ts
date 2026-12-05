@@ -288,7 +288,7 @@ describe("fixture", () => {
       dataService.loadShardCosts(true),
       dataService.loadShardCosts(false),
     ]);
-    expect(new Date(updatedAt).toISOString()).toBe("2026-12-05T19:20:56.793Z");
+    expect(updatedAt === null ? null : new Date(updatedAt).toISOString()).toBe("2026-12-05T19:20:56.793Z");
     expect({
       books: Object.keys(books).length,
       volumes: Object.keys(volumes).length,

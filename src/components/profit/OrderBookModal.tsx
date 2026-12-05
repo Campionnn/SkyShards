@@ -51,7 +51,20 @@ const OrderSide = ({ title, levels }: { title: string; levels: OrderLevel[] }) =
   );
 };
 
-export const OrderBookModal = ({ data, shardId, book, onClose }: { data: Data; shardId: string | null; book: OrderBook | undefined; onClose: () => void }) => {
+export const OrderBookModal = ({
+  data,
+  shardId,
+  book,
+  pricesAge,
+  onClose,
+}: {
+  data: Data;
+  shardId: string | null;
+  book: OrderBook | undefined;
+  /** How old the snapshot is ("3m ago"), or null when unknown. */
+  pricesAge: string | null;
+  onClose: () => void;
+}) => {
   const navigate = useNavigate();
   const [showList, setShowList] = useState(false);
   // Clicking the shard in the heading (the second click) goes to the Shards page, showing only that shard.
@@ -90,7 +103,8 @@ export const OrderBookModal = ({ data, shardId, book, onClose }: { data: Data; s
             <p className="text-sm text-slate-400">This shard isn't on the Bazaar.</p>
           )}
           <p className="text-xs text-slate-500">
-            The Bazaar API shows the top 30 price levels per side, as of when this page loaded. Click the shard's name above to open it on the Shards page.
+            The Bazaar API shows the top 30 price levels per side, from the snapshot loaded{pricesAge === null ? ": unknown" : ` ${pricesAge}`}. Click the
+            shard's name above to open it on the Shards page.
           </p>
         </>
       )}
