@@ -3,7 +3,9 @@ import {
   KARMA,
   MAX_HUNTING_FORTUNE,
   MAX_KARMA_FORTUNE,
+  MAX_SAFARI_HUNTING_FORTUNE,
   MODIFIERS,
+  SAFARI_HUNTING_FORTUNE,
   effectiveRate,
   getsHuntingFortune,
   huntingFortune,
@@ -203,7 +205,6 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 244.08 = (181 + 10 bestiary + 5 Large Pocket Black Hole + 20 karma) × 1.13 on a Common Combat black-hole shard");
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
-  it.todo("C2: a Critter Safari shard gets only Safari Hunting Fortune (max 69 = 30 belt + 4 Majestic + 25 Hotspot + 10 Eagle pets), no flat HF or karma");
   it.todo("C9: Python shortens only the capture animation: rate × 1 / (1 − animation share × 65%), not × 1.65");
 });
 
@@ -282,5 +283,17 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
       expect(rateOf(internalId, { noWoodenBait: true }).rate, internalId).toBe(baseOf(internalId));
     }
     expect(rateOf("SHARD_SILENTDEPTH", { noWoodenBait: true }).rate).toBeCloseTo(baseOf("SHARD_SILENTDEPTH") * 0.05, 9);
+  });
+
+  it("C2: a Critter Safari shard gets only Safari Hunting Fortune (wiki max 69), no flat Hunting Fortune or karma", () => {
+    expect(SAFARI_HUNTING_FORTUNE.reduce((sum, { bonus }) => sum + bonus, 0)).toBe(69);
+    expect(MAX_SAFARI_HUNTING_FORTUNE).toBe(34);
+    const flitter = baseOf("SHARD_FLITTER");
+    expect(rateOf("SHARD_FLITTER", MAXED).rate).toBe(flitter);
+    expect(rateOf("SHARD_FLITTER", { ...MAXED, safariFortune: 34 }).rate).toBeCloseTo(flitter * 1.34, 9);
+    expect(rateOf("SHARD_FLITTER", { ...MAXED, safariFortune: 69 })).toMatchObject({ fortune: 69, method: "safari" });
+    // Safari Hunting Fortune touches nothing else.
+    expect(rateOf(PHANPYRE, { safariFortune: 69 }).rate).toBe(baseOf(PHANPYRE));
+    expect(rateOf(BOGGED, { safariFortune: 69 }).rate).toBe(baseOf(BOGGED));
   });
 });

@@ -22,53 +22,11 @@ const idByInternalId = new Map(SHARD_IDS.map((shardId) => [fusionJson.shards[sha
 const loreOf = (internalId: string) => parseHowToHunt(descriptions[idByInternalId.get(internalId)!]);
 
 /**
- * Entries whose `rateMethod` is not in the shard's lore. The table was seeded to keep the
- * old hand lists' numbers, so these are today's known-wrong treatments, by the correction
- * class that fixes them (with `review` in the table: the D6 review list). A correction
- * commit removes its shards from here; anything else showing up is new drift.
+ * Entries whose `rateMethod` is not in the shard's lore, by correction class. The table was
+ * seeded (2026-12) to keep the old hand lists' numbers; every such difference has since been
+ * corrected (owner decision D6). Anything showing up here now is new drift: classify it.
  */
-const KNOWN_DIFFERENCES: Partial<Record<CorrectionClass, string[]>> = {
-  C2: [
-    "SHARD_FLITTER",
-    "SHARD_TEPID",
-    "SHARD_CAVERNFISH",
-    "SHARD_STRONGARM",
-    "SHARD_SHYWORM",
-    "SHARD_FOXTROT",
-    "SHARD_POLARIS",
-    "SHARD_TREEFROG",
-    "SHARD_AREITA",
-    "SHARD_BLUEBIRD",
-    "SHARD_DUPLICO",
-    "SHARD_LITTERBUG",
-    "SHARD_GAZER",
-    "SHARD_HONEYBUG",
-    "SHARD_SHUDDERSQUID",
-    "SHARD_SOLSNATCHER",
-    "SHARD_DRIFTLING",
-    "SHARD_WOODCHUCKER",
-    "SHARD_BLOODBAT",
-    "SHARD_SNOOZLE",
-    "SHARD_PARAKEET",
-    "SHARD_ROCKMITE",
-    "SHARD_SCRAPPY",
-    "SHARD_HIDEYHO",
-    "SHARD_MANTIS_SHRIMP",
-    "SHARD_CHUCKWALLA",
-    "SHARD_HIDEONFLOOR",
-    "SHARD_GIMMIEGOLD",
-    "SHARD_BILLYGOAT",
-    "SHARD_HIDEONWALL",
-    "SHARD_NOZZLENOSE",
-    "SHARD_FLUFFLING",
-    "SHARD_TROODON",
-    "SHARD_GEMZIE",
-    "SHARD_DOOMSPIRAL",
-    "SHARD_MACAW",
-    "SHARD_RAINBUG",
-    "SHARD_WUMPA",
-  ],
-};
+const KNOWN_DIFFERENCES: Partial<Record<CorrectionClass, string[]>> = {};
 
 const FISHING = new Set(["fishing", "star_bait"]);
 

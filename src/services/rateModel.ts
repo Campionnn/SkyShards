@@ -22,7 +22,7 @@ export const CHAMELEON_INTERNAL_ID = "SHARD_CHAMELEON";
 /**
  * Methods Hunting Fortune applies to, and with it karma. Fishing and Star Bait
  * catches are unverified (the wiki is silent; Hotspot fishing is affected): kept, as before.
- * Safari, Honeyhives, Tree-Gift shard items and every non-hunting source don't get it.
+ * Safari (Safari Hunting Fortune only), Honeyhives, Tree-Gift shard items and every non-hunting source don't get it.
  */
 export const HUNTING_FORTUNE_METHODS: ReadonlySet<AcquisitionMethod> = new Set<AcquisitionMethod>([
   "black_hole",
@@ -87,9 +87,25 @@ export const UNIVERSAL_HUNTING_FORTUNE: readonly { bonus: number; source: string
 /** What "Max Stats" sets Hunting Fortune to. */
 export const MAX_HUNTING_FORTUNE = UNIVERSAL_HUNTING_FORTUNE.reduce((sum, { bonus }) => sum + bonus, 0);
 
+/**
+ * The only Hunting Fortune that counts inside the Critter Safari ("most sources of HF do
+ * not apply within the Critter Safari", wiki Hunting Fortune page), at its maximum.
+ * `alwaysOn`: gear that is always worn; Hotspots and Eagle pets depend on the moment.
+ */
+export const SAFARI_HUNTING_FORTUNE: readonly { bonus: number; source: string; alwaysOn: boolean }[] = [
+  { bonus: 30, source: "Safari Belt (Max Haunted Biome Milestone)", alwaysOn: true },
+  { bonus: 4, source: "Safari Belt Mythic Reforge", alwaysOn: true },
+  { bonus: 25, source: "Hunting Hotspot", alwaysOn: false },
+  { bonus: 10, source: "Eagle pets (+2.5 each)", alwaysOn: false },
+];
+
+/** What "Max Stats" sets Safari Hunting Fortune to: the always-on gear (34 of the wiki's 69). */
+export const MAX_SAFARI_HUNTING_FORTUNE = SAFARI_HUNTING_FORTUNE.reduce((sum, { bonus, alwaysOn }) => (alwaysOn ? sum + bonus : sum), 0);
+
 export type RateStage = "base" | "rate" | "fortuneAdd" | "fortuneMult" | "override";
 
-export type RateStepId = "baseRate" | "customRate" | "kraken" | "woodenBait" | "python" | "huntingFortune" | "karma" | "kingCobra" | "chameleon";
+export type RateStepId =
+  "baseRate" | "customRate" | "kraken" | "woodenBait" | "python" | "huntingFortune" | "karma" | "safariFortune" | "kingCobra" | "chameleon";
 
 /** One applied step: `value` is the rate (base), a factor (rate, fortuneMult), fortune added (fortuneAdd) or the new rate (override). */
 export interface RateStep {
@@ -182,6 +198,15 @@ export const MODIFIERS: readonly Modifier[] = [
       const karma = karmaOf(c);
       return karma ? `${karma.shard} ${c.params[karma.level]} (${karma.attribute})` : "";
     },
+  },
+  {
+    // Instead of Hunting Fortune and karma, not on top: inside the Safari only the belt, Hotspots and Eagle pets count.
+    id: "safariFortune",
+    stage: "fortuneAdd",
+    appliesTo: (c) => c.method === "safari",
+    // ?? 0: params built before the field existed (old saved forms, other callers) mean none.
+    value: (c) => c.params.safariFortune ?? 0,
+    label: () => "Safari Hunting Fortune",
   },
   {
     id: "kingCobra",

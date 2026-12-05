@@ -27,6 +27,7 @@ export const buildCalculationParams = async (
           ...Object.fromEntries(customPrices),
         },
     hunterFortune: formData.hunterFortune,
+    safariFortune: formData.safariFortune ?? 0,
     excludeChameleon: formData.excludeChameleon,
     frogBonus: formData.frogBonus,
     newtLevel: formData.newtLevel,

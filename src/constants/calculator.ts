@@ -54,6 +54,7 @@ export const KUUDRA_TIERS = [
 export const DEFAULT_CALCULATION_PARAMS: CalculationParams = {
   customRates: {},
   hunterFortune: 0,
+  safariFortune: 0,
   excludeChameleon: false,
   frogBonus: false,
   newtLevel: 0,

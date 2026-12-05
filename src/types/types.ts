@@ -109,6 +109,8 @@ export type RecipeTree = DirectTreeNode | FusionTreeNode<RecipeTree> | CycleTree
 export interface CalculationParams {
   customRates: { [shardId: string]: number };
   hunterFortune: number;
+  /** Hunting Fortune that counts inside the Critter Safari (Safari Belt, Hotspot, Eagle pets); Safari shards get only this. */
+  safariFortune: number;
   excludeChameleon: boolean;
   frogBonus: boolean;
   newtLevel: number;

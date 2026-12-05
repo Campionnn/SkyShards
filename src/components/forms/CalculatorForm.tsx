@@ -12,7 +12,7 @@ import { Tooltip, ToggleSwitch } from "../ui";
 import type { Shard } from "../../types/types";
 import { MultiSelectShardModal } from "../modals";
 import { DataService } from "../../services";
-import { HunterFortuneTooltip, MAX_HUNTER_FORTUNE } from "./HunterFortuneTooltip";
+import { HunterFortuneTooltip, MAX_HUNTER_FORTUNE, MAX_SAFARI_FORTUNE, SafariFortuneTooltip } from "./HunterFortuneTooltip";
 
 interface CalculatorFormProps {
   onSubmit: (data: CalculationFormData) => void;
@@ -147,12 +147,13 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
 
   useEffect(() => setCraftPenaltyInput(""), [form.ironManView]);
 
-  const handleMaxStats = () => update({ hunterFortune: MAX_HUNTER_FORTUNE, ...allLevels(10), kuudraTier: "t5" });
+  const handleMaxStats = () => update({ hunterFortune: MAX_HUNTER_FORTUNE, safariFortune: MAX_SAFARI_FORTUNE, ...allLevels(10), kuudraTier: "t5" });
 
   // Keeps the target, the profile mode and its price source, and the multi-shard selection.
   const handleReset = () => {
     update({
       hunterFortune: 0,
+      safariFortune: 0,
       excludeChameleon: false,
       frogBonus: false,
       ...allLevels(0),
@@ -390,6 +391,27 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
                   value={form.hunterFortune === 0 ? "" : form.hunterFortune}
                   placeholder="0"
                   onChange={(e) => update({ hunterFortune: Number(e.target.value) })}
+                  onWheel={blurOnWheel}
+                  className="w-full px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50 focus:border-fuchsia-500/50 transition-colors duration-200"
+                />
+              </div>
+            )}
+
+            {form.ironManView && (
+              <div>
+                <SectionTitle color="fuchsia" className="mb-2">
+                  <span>Safari Hunting Fortune</span>
+                  <div className="-mb-[5px]">
+                    <SafariFortuneTooltip />
+                  </div>
+                </SectionTitle>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={form.safariFortune ? form.safariFortune : ""}
+                  placeholder="0"
+                  onChange={(e) => update({ safariFortune: Number(e.target.value) })}
                   onWheel={blurOnWheel}
                   className="w-full px-3 py-2 text-sm bg-white/5 border border-white/10 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-fuchsia-500/50 focus:border-fuchsia-500/50 transition-colors duration-200"
                 />

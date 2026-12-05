@@ -38,6 +38,7 @@ const CUSTOMISED = makeForm({
   shard: "Lizard King",
   quantity: 18,
   hunterFortune: 123.5,
+  safariFortune: 21.5,
   excludeChameleon: true,
   frogBonus: true,
   newtLevel: 1,
@@ -63,6 +64,7 @@ const CUSTOMISED = makeForm({
 
 const SETTINGS = {
   hunterFortune: 123.5,
+  safariFortune: 21.5,
   excludeChameleon: true,
   frogBonus: true,
   newtLevel: 1,
@@ -96,6 +98,12 @@ describe("buildCalculationParams — settings", () => {
     const params = await buildCalculationParams({ ...CUSTOMISED, ironManView: false }, { C1: 10 });
 
     expect(params).toStrictEqual({ ...SETTINGS, customRates: { ...BAZAAR.instantBuy }, rateAsCoinValue: true });
+  });
+
+  it("reads a form saved before Safari Hunting Fortune existed as 0", async () => {
+    const older = { ...CUSTOMISED };
+    delete older.safariFortune;
+    expect((await buildCalculationParams(older, {})).safariFortune).toBe(0);
   });
 
   it("passes craft penalty and money per hour through untouched", async () => {

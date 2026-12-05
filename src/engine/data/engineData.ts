@@ -61,6 +61,7 @@ export const dataKey = (params: CalculationParams): string =>
   stableStringify({
     customRates: sortedRates(params.customRates),
     hunterFortune: params.hunterFortune,
+    safariFortune: params.safariFortune,
     excludeChameleon: params.excludeChameleon,
     frogBonus: params.frogBonus,
     newtLevel: params.newtLevel,

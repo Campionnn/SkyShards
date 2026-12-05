@@ -7,6 +7,7 @@ const DEFAULT_FORM: CalculationFormData = {
   shard: "",
   quantity: 1,
   hunterFortune: 0,
+  safariFortune: 0,
   excludeChameleon: false,
   frogBonus: false,
   newtLevel: 0,

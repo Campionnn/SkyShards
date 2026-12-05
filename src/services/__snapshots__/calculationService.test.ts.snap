@@ -1068,7 +1068,7 @@ U97 0.0205761 <- direct"
 `;
 
 exports[`computeMinCosts > pins the cost of every shard — maxed 1`] = `
-"C1 0.00209798 <- C37+R6 x2
+"C1 0.00225697 <- C61+R6 x2
 C10 0.00141723 <- direct
 C11 0.000216450 <- direct
 C12 0.000104160 <- direct
@@ -1084,7 +1084,7 @@ C20 0.00104927 <- direct
 C21 0.000109841 <- direct
 C22 0.751208 <- C21+L4 x1 reptile
 C23 0.00198413 <- direct
-C24 0.00617780 <- C9+U46 x2
+C24 0.00620040 <- direct
 C25 0.0119048 <- direct
 C26 0.000238095 <- direct
 C27 0.000221513 <- direct
@@ -1095,23 +1095,23 @@ C30 0.0000966604 <- direct
 C31 0.0218739 <- C28+U59 x1 reptile
 C32 0.000407902 <- direct
 C33 0.000241651 <- direct
-C34 0.00569085 <- U46+U59 x2 reptile
+C34 0.0136480 <- C24+U59 x2 reptile
 C35 0.00228619 <- C23+U38 x2
 C36 0.0000943949 <- direct
-C37 0.000763126 <- direct
-C38 0.00144300 <- direct
+C37 0.00320513 <- direct
+C38 0.00606061 <- direct
 C39 0.000922816 <- C9+C36 x1
 C4 0.00110229 <- direct
-C40 0.00419597 <- C37+R6 x1
-C41 0.00170068 <- direct
-C42 0.00244200 <- direct
+C40 0.00506262 <- direct
+C41 0.00714286 <- direct
+C42 0.0102564 <- direct
 C43 0.00141723 <- direct
 C44 0.000396825 <- direct
 C45 0.00506492 <- C9+C39 x1
-C46 0.00297619 <- direct
+C46 0.0125000 <- direct
 C47 0.000690131 <- direct
 C48 0.168733 <- C61+L46 x2
-C49 0.00124008 <- direct
+C49 0.00520833 <- direct
 C5 0.000226757 <- direct
 C52 0.00198413 <- direct
 C55 0.00198413 <- direct
@@ -1139,12 +1139,12 @@ E2 0.00232166 <- E26+L27 x2 reptile
 E20 0.0149637 <- direct
 E21 0.00120863 <- R6+E18 x1
 E22 0.533227 <- R10+E10 x2 reptile
-E23 0.0124492 <- R74+R83 x2
+E23 0.0321392 <- R74+R83 x2
 E24 0.00642348 <- R6+E21 x1
 E25 0.777515 <- E24+L4 x1 reptile
 E26 0.00203252 <- direct
 E27 0.00286944 <- direct
-E28 0.00617163 <- U46+E33 x2
+E28 0.0146113 <- C24+E26 x2 reptile
 E3 0.000972719 <- E33+L27 x2
 E30 0.00376739 <- R6+E6 x2 reptile
 E31 0.00501857 <- direct
@@ -1159,7 +1159,7 @@ E4 0.00469955 <- U25+R6 x2
 E42 0.00447456 <- R6+E39 x1
 E43 0.00304878 <- direct
 E44 0.00370448 <- R6+E26 x1 reptile
-E45 0.00677507 <- direct
+E45 0.0277778 <- direct
 E46 0.763454 <- E43+L4 x1 reptile
 E47 0.0168964 <- U59+E44 x1 reptile
 E48 0.0104167 <- direct
@@ -1172,7 +1172,7 @@ E57 0.0583431 <- direct
 E58 0.00169377 <- direct
 E6 0.00433070 <- R6+R45 x2 reptile
 E60 0.00708195 <- direct
-E63 0.0123679 <- R77+L27 x2
+E63 0.0424510 <- R77+L6 x2 reptile
 E66 0.0304878 <- direct
 E7 0.00375930 <- R10+R47 x2
 E8 0.00502365 <- R6+E2 x1
@@ -1188,10 +1188,10 @@ L17 0.00410448 <- direct
 L18 0.0333574 <- L15+L15 x2
 L2 0.00403644 <- E3+L14 x2
 L20 0.0146294 <- U59+L15 x2 reptile
-L21 0.0166667 <- direct
-L22 0.100000 <- direct
+L21 0.0666667 <- direct
+L22 0.400000 <- direct
 L23 0.00223214 <- direct
-L24 0.0226311 <- U46+L15 x2
+L24 0.0321797 <- C24+L15 x2
 L25 0.0249454 <- E16+L6 x2 reptile
 L26 0.0107617 <- U59+L23 x1 reptile
 L27 0.000301386 <- direct
@@ -1199,13 +1199,13 @@ L28 0.00520833 <- direct
 L29 0.00537540 <- E26+L8 x2 reptile
 L3 0.00172619 <- E3+L27 x2
 L30 0.200000 <- direct
-L31 0.00670585 <- U46+L27 x2
+L31 0.0156860 <- C24+L6 x2 reptile
 L32 0.00582201 <- C30+L23 x2
 L33 0.200000 <- direct
-L34 0.0167390 <- L6+L31 x2 reptile
+L34 0.0354477 <- L6+L31 x2 reptile
 L35 0.775009 <- L4+L32 x1 reptile
 L36 0.516679 <- L15+L30 x2
-L38 0.0372205 <- R85+E23 x2
+L38 0.0864456 <- R85+E23 x2
 L39 0.516679 <- L15+L33 x2
 L4 0.900901 <- direct
 L40 0.0122549 <- direct
@@ -1215,13 +1215,13 @@ L44 0.0745013 <- L3+L41 x2
 L45 1.17936 <- direct
 L46 0.0666667 <- direct
 L47 0.00927594 <- R6+L29 x1 reptile
-L49 0.0250000 <- direct
+L49 0.100000 <- direct
 L5 0.00818847 <- U59+L2 x1 reptile
 L52 0.138889 <- direct
 L54 1.11111 <- direct
 L57 1.42188 <- direct
 L6 0.00332220 <- E30+E33 x2 reptile
-L60 0.0291667 <- direct
+L60 0.116667 <- direct
 L7 0.446473 <- E22+E34 x2 reptile
 L8 0.00441795 <- E26+E35 x2 reptile
 L9 0.00383271 <- R6+L3 x1
@@ -1272,37 +1272,37 @@ R54 0.00253201 <- R6+R9 x2 reptile
 R55 0.0129607 <- U59+R52 x1 reptile
 R56 0.00186366 <- direct
 R57 0.00453697 <- R6+R54 x1 reptile
-R58 0.00614255 <- U46+R6 x2
+R58 0.0146113 <- C24+E26 x2 reptile
 R59 0.00338753 <- direct
 R6 0.0000760676 <- direct
 R60 0.0203651 <- U59+R57 x1 reptile
 R61 0.764865 <- R59+L4 x1 reptile
 R62 0.0393643 <- U69+L26 x2
 R63 0.0132888 <- direct
-R64 0.0321753 <- C2+R58 x1
+R64 0.0554638 <- U59+R55 x1 reptile
 R65 0.00330024 <- U91+R10 x2
-R66 0.0203252 <- direct
-R67 0.00406504 <- direct
+R66 0.0833333 <- direct
+R67 0.0166667 <- direct
 R68 0.0152120 <- U59+R65 x1 reptile
-R69 0.0135501 <- direct
+R69 0.0555556 <- direct
 R7 0.00352887 <- R1+R6 x1
 R70 0.0227780 <- U79+R54 x2 reptile
-R72 0.00677507 <- direct
-R73 0.0203252 <- direct
-R74 0.00254065 <- direct
-R75 0.00542005 <- direct
-R76 0.0101626 <- direct
-R77 0.00464576 <- direct
-R78 0.00650407 <- direct
-R79 0.00464576 <- direct
+R72 0.0277778 <- direct
+R73 0.0833333 <- direct
+R74 0.0104167 <- direct
+R75 0.0222222 <- direct
+R76 0.0416667 <- direct
+R77 0.0190476 <- direct
+R78 0.0266667 <- direct
+R79 0.0190476 <- direct
 R8 0.00204912 <- U8+U38 x2 reptile
-R80 0.00338753 <- direct
-R81 0.00935037 <- R6+R75 x1 reptile
-R82 0.00406504 <- direct
+R80 0.0138889 <- direct
+R81 0.0373540 <- R6+R75 x1 reptile
+R82 0.0166667 <- direct
 R83 0.00243902 <- direct
-R84 0.0404209 <- U59+R81 x1 reptile
+R84 0.157103 <- U59+R81 x1 reptile
 R85 0.00243902 <- direct
-R86 0.00813008 <- direct
+R86 0.0333333 <- direct
 R87 0.760913 <- R85+L4 x1 reptile
 R88 0.00243902 <- direct
 R89 0.00243902 <- direct
@@ -1341,39 +1341,39 @@ U30 0.000249203 <- direct
 U31 0.00180375 <- direct
 U32 0.000251720 <- direct
 U33 0.000127185 <- direct
-U34 0.00569085 <- U46+U59 x2 reptile
+U34 0.0136480 <- C24+U59 x2 reptile
 U36 0.000128538 <- direct
 U38 0.000120825 <- direct
 U39 0.00123944 <- C20+R6 x2
 U4 0.333333 <- direct
 U40 0.00159100 <- C36+R10 x2
 U41 0.000984465 <- U38+R6 x1
-U42 0.00330688 <- direct
-U43 0.00352734 <- direct
+U42 0.0138889 <- direct
+U43 0.0148148 <- direct
 U44 0.00530266 <- U41+R6 x1
-U45 0.00198413 <- direct
-U46 0.00238095 <- direct
-U47 0.759018 <- U45+L4 x1 reptile
-U48 0.00634921 <- direct
-U49 0.00211640 <- direct
+U45 0.00833333 <- direct
+U46 0.0100000 <- direct
+U47 0.772845 <- U44+L4 x1 reptile
+U48 0.0266667 <- direct
+U49 0.00888889 <- direct
 U5 0.000855847 <- C27+U38 x2
 U50 0.00105820 <- direct
-U51 0.00297619 <- direct
-U52 0.00566893 <- direct
-U53 0.00248016 <- direct
-U55 0.00238095 <- direct
+U51 0.0125000 <- direct
+U52 0.0238095 <- direct
+U53 0.0104167 <- direct
+U55 0.0100000 <- direct
 U56 0.00198413 <- direct
 U57 0.333333 <- direct
-U58 0.00340136 <- direct
+U58 0.0142857 <- direct
 U59 0.000876639 <- direct
 U6 0.000409422 <- R6+E33 x2
 U60 0.00109353 <- C9+U36 x1
-U61 0.00396825 <- direct
+U61 0.0166667 <- direct
 U62 0.000297619 <- direct
 U63 0.00591849 <- C9+U60 x1
-U64 0.00529101 <- direct
+U64 0.0222222 <- direct
 U65 0.00123944 <- C20+R6 x2
-U67 0.00733996 <- U43+U59 x1 reptile
+U67 0.00809024 <- U40+U59 x1 reptile
 U68 0.000297619 <- direct
 U69 0.00498405 <- direct
 U7 0.00376234 <- C10+E33 x2

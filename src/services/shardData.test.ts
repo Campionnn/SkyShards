@@ -73,6 +73,7 @@ describe("buildData base rates", () => {
 describe("which shards each modifier touches", () => {
   const MODIFIERS: [name: string, params: Partial<CalculationParams>, base: Partial<CalculationParams>][] = [
     ["Hunting Fortune 100", { hunterFortune: 100 }, {}],
+    ["Safari Hunting Fortune 34 (Critter Safari shards only)", { safariFortune: 34 }, {}],
     ["Newt 10 (+20 fortune on commons)", { newtLevel: 10 }, {}],
     ["Salamander 10 (+20 fortune on uncommons)", { salamanderLevel: 10 }, {}],
     ["Lizard King 10 (+10 fortune on rares)", { lizardKingLevel: 10 }, {}],
