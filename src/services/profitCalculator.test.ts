@@ -4,6 +4,7 @@ import type { OrderLevel, ShardVolume } from "./dataService";
 import {
   afterTax,
   countOrders,
+  farmingCosts,
   getFarmFusionRows,
   getFarmingRows,
   getFlipRows,
@@ -216,6 +217,22 @@ describe("getFarmingRows", () => {
     expect(farm.realisticCoinsPerHour).toBe(25 * 25);
     expect(farm.realCoinsPerHour).toBe(25 * 25);
     expect(farm.sellHours).toBe(0);
+    expect(farm.farmCost).toBe(0);
+  });
+
+  it("charges what farming a shard costs, like Kuudra keys for Kraken (pages-audit B5)", () => {
+    const [farm] = getFarmingRows(data, market(), { ...INSTANT, marketShare: 0.5 }, { F: 5 });
+    expect(farm.farmCost).toBe(5);
+    expect(farm.coinsPerHour).toBe(100 * (25 - 5));
+    // Only the 25/h that sell are farmed (and paid for).
+    expect(farm.realisticCoinsPerHour).toBe(25 * (25 - 5));
+    expect(farm.realCoinsPerHour).toBe(25 * (25 - 5));
+  });
+
+  it("costs one key of the Kuudra tier per run, shared by the Kraken shards a run gives", () => {
+    expect(farmingCosts("t5")).toEqual({ L15: 2_328_000 / 1.5 });
+    expect(farmingCosts("t1")).toEqual({ L15: 155_000 });
+    expect(farmingCosts("none")).toEqual({});
   });
 });
 

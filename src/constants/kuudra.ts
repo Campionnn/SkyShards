@@ -23,3 +23,6 @@ export const KUUDRA_RUNS: Record<string, KuudraRun> = {
 
 /** Seconds between two Kuudra runs, added to every run's time. */
 export const KUUDRA_DOWNTIME_SECONDS = 25;
+
+/** The shard Kuudra runs give (Kraken). */
+export const KUUDRA_SHARD = "L15";

@@ -197,27 +197,34 @@ const inputsColumn = <R,>(
 // Sale prices are always live Bazaar prices (price overrides only apply to buying), so only cost
 // columns can carry the override marker.
 const farmingColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<FarmingRow>[] => {
+  /**
+   * A coins/h column. Where farming itself costs coins (Kraken: a Kuudra key per run) the value
+   * is after that cost, says so on hover, and can be negative, so it is shown as a signed amount.
+   */
+  const coinsColumn = (id: string, label: string, title: string, value: (row: FarmingRow) => number, render = show.coins): ColumnDef<FarmingRow> => ({
+    ...numberColumn(id, label, title, value, render),
+    render: (row) =>
+      row.farmCost > 0 ? (
+        <span title={`after Kuudra key cost (${formatLargeNumber(row.farmCost)} per shard)`}>{show.signed(value(row))}</span>
+      ) : (
+        render(value(row))
+      ),
+  });
   return [
     shardColumn(data, openBook),
     numberColumn("rate", "Rate/h", "Shards you hunt per hour", (row) => row.rate, show.quantity),
     numberColumn("price", "Price", "Sale price per shard, before tax", (row) => row.price),
     numberColumn("volume", "Volume/h", "Shards the Bazaar takes per hour on your selling side (7-day average)", (row) => row.volume, show.volume),
     ...spreadColumns<FarmingRow>(true),
-    numberColumn("realisticCoinsPerHour", "Realistic/h", "Coins/h, selling at most your market share of the volume", (row) => row.realisticCoinsPerHour),
+    coinsColumn("realisticCoinsPerHour", "Realistic/h", "Coins/h, selling at most your market share of the volume", (row) => row.realisticCoinsPerHour),
     numberColumn(
       "realPrice",
       "Real price",
       "Average sale price when selling an hour's worth at once, from the order book (instant sell only)",
       (row) => row.realPrice,
     ),
-    numberColumn(
-      "realCoinsPerHour",
-      "Real/h",
-      "Realistic/h at the real price, and at most what the order book holds",
-      (row) => row.realCoinsPerHour,
-      show.best,
-    ),
-    numberColumn(
+    coinsColumn("realCoinsPerHour", "Real/h", "Realistic/h at the real price, and at most what the order book holds", (row) => row.realCoinsPerHour, show.best),
+    coinsColumn(
       "coinsPerHour",
       "Max coins/h",
       "Rate × price after tax if the Bazaar bought everything you farm. Ignores market volume, so it's an upper bound.",
@@ -239,7 +246,7 @@ export const farmingTable: TableConfig<FarmingRow> = {
   icon: Pickaxe,
   description:
     "Shards you can hunt directly, with your rate from the calculator settings. Realistic/h only counts what the Bazaar takes at your market share; Real/h also prices it from the order book.",
-  rows: (loaded, settings) => getFarmingRows(loaded.data, loaded, settings),
+  rows: (loaded, settings) => getFarmingRows(loaded.data, loaded, settings, loaded.farmCosts),
   columns: farmingColumns,
   initialSort: "realCoinsPerHour",
   rowKey: (row) => row.shardId,

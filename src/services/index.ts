@@ -17,6 +17,7 @@ export {
   countOrders,
   worstSpread,
   marketPrices,
+  farmingCosts,
   type BazaarPrices,
   type PriceOverrides,
   type PriceSides,

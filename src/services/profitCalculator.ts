@@ -1,3 +1,4 @@
+import { KUUDRA_RUNS, KUUDRA_SHARD } from "../constants";
 import type { Data } from "../types/types";
 import type { OrderBook, OrderLevel, ShardVolume } from "./dataService";
 import { getEffectiveOutputQuantity } from "./fusionMath";
@@ -248,11 +249,13 @@ export interface FarmingRow {
   rate: number;
   /** Sale price per shard, before tax. */
   price: number;
-  /** rate × price × (1 − tax), ignoring how much the market can take. */
+  /** Coins spent to farm one shard (Kuudra keys for Kraken), 0 for most shards. */
+  farmCost: number;
+  /** rate × (price × (1 − tax) − farmCost), ignoring how much the market can take. */
   coinsPerHour: number;
   /** Shards per hour the Bazaar takes on the selling side. */
   volume: number;
-  /** Like coinsPerHour, but selling at most marketShare × volume per hour. */
+  /** Like coinsPerHour, but selling (and farming) at most marketShare × volume per hour. */
   realisticCoinsPerHour: number;
   /** Average sale price when selling an hour's worth at once, before tax. */
   realPrice: number;
@@ -266,13 +269,26 @@ export interface FarmingRow {
   sellHours: number;
 }
 
-/** Every directly obtainable shard that has a sale price. */
-export const getFarmingRows = (data: Data, market: MarketData, settings: MarketSettings): FarmingRow[] => {
+/**
+ * Coins spent per farmed shard, by shard: Kraken comes from Kuudra runs, and every run needs a
+ * key of the selected tier (pages-audit B5). Empty without a Kuudra tier.
+ *
+ * The Kraken rate must then come from the run time alone (`moneyPerHour` = Infinity in the
+ * calculation params), or the key cost would count twice: once as time, once as coins.
+ */
+export const farmingCosts = (kuudraTier: string): Record<string, number> => {
+  const run = KUUDRA_RUNS[kuudraTier];
+  return run ? { [KUUDRA_SHARD]: run.cost / run.multiplier } : {};
+};
+
+/** Every directly obtainable shard that has a sale price. `farmCosts` from `farmingCosts`. */
+export const getFarmingRows = (data: Data, market: MarketData, settings: MarketSettings, farmCosts: Record<string, number> = {}): FarmingRow[] => {
   const keep = afterTax(settings.taxPercent);
   const rows: FarmingRow[] = [];
   for (const [shardId, shard] of Object.entries(data.shards)) {
     const price = market.sellPrices[shardId];
     if (shard.rate <= 0 || price === undefined) continue;
+    const farmCost = farmCosts[shardId] ?? 0;
     const volume = sellVolume(market.volumes[shardId], settings.sellMode);
     const sellable = Math.min(shard.rate, volume * settings.marketShare);
     const fill = sellFill(shardId, sellable, market, settings.sellMode);
@@ -281,11 +297,13 @@ export const getFarmingRows = (data: Data, market: MarketData, settings: MarketS
       shardId,
       rate: shard.rate,
       price,
-      coinsPerHour: shard.rate * price * keep,
+      farmCost,
+      // Every shard farmed costs farmCost; Realistic and Real farm (and pay for) only what they sell.
+      coinsPerHour: shard.rate * price * keep - shard.rate * farmCost,
       volume,
-      realisticCoinsPerHour: sellable * price * keep,
+      realisticCoinsPerHour: sellable * price * keep - sellable * farmCost,
       realPrice,
-      realCoinsPerHour: fill.amount * realPrice * keep,
+      realCoinsPerHour: fill.amount * realPrice * keep - fill.amount * farmCost,
       spread: getSpread(market.orderBooks[shardId]),
       competitors: countOrders(market.orderBooks[shardId]?.sellOffers),
       sellHours: settings.sellMode === "instant" ? 0 : sellOfferHours(shardId, sellable, market, settings.marketShare),

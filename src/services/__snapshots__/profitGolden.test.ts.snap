@@ -169,10 +169,17 @@ exports[`Derpy's QUAD TAXES: 1.25 % × 4 > fusions (top 10) 1`] = `
 ]
 `;
 
-exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row 1`] = `
+exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row, Money per Hour 50 M 1`] = `
 [
   "farming: 236 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
-  "Kraken (L15): rate 43.2, price 180108.7, vol 476.60119, realistic/h 7683437.1, realPrice 180108.7, real/h 7683437.1, max/h 7683437.1, competitors 5, sellH 0",
+  "Kraken (L15): rate 43.2, price 180108.7, farmCost 1552000, vol 476.60119, realistic/h -59362963, realPrice 180108.7, real/h -59362963, max/h -59362963, competitors 5, sellH 0",
+]
+`;
+
+exports[`Kraken with Kuudra T5 (pages-audit B5) > farming row, default Money per Hour 1`] = `
+[
+  "farming: 236 rows, 1 shown, sorted by realCoinsPerHour desc (tax 1.25 %, share 0.1)",
+  "Kraken (L15): rate 43.2, price 180108.7, farmCost 1552000, vol 476.60119, realistic/h -59362963, realPrice 180108.7, real/h -59362963, max/h -59362963, competitors 5, sellH 0",
 ]
 `;
 

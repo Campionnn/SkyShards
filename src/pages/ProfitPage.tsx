@@ -16,6 +16,7 @@ import {
   CalculationService,
   DataService,
   buildCalculationParams,
+  farmingCosts,
   marketPrices,
   type BuyMode,
   type MarketSettings,
@@ -131,8 +132,9 @@ export const ProfitPage = () => {
     setError(null);
     (async () => {
       // Rates always come from the player's own hunting rates (ironman mode), with the
-      // calculator's Hunting Fortune, pets and rate overrides applied.
-      const params = await buildCalculationParams({ ...form, ironManView: true }, customRates);
+      // calculator's Hunting Fortune, pets and rate overrides applied. Kuudra keys are charged
+      // in coins here (farmingCosts), so the Kraken rate must not also pay for them in time.
+      const params = await buildCalculationParams({ ...form, ironManView: true, moneyPerHour: Infinity }, customRates);
       const dataService = DataService.getInstance();
       // loadShardCosts(true) is the lowest sell offer (instant buy / sell offer price),
       // loadShardCosts(false) the highest buy order (buy order / instant sell price).
@@ -154,6 +156,7 @@ export const ProfitPage = () => {
           orderBooks,
           crocodileMultiplier: calculateMultipliers(params).crocodileMultiplier,
           crocodileLevel: params.crocodileLevel,
+          farmCosts: farmingCosts(params.kuudraTier),
           updatedAt,
         });
       }
@@ -315,7 +318,7 @@ export const ProfitPage = () => {
                 size="sm"
                 accent="emerald"
                 labelClassName="text-xs text-slate-400"
-                tooltip="On: the prices you set on the Shards page replace Bazaar prices (marked with *). Off: live Bazaar prices only."
+                tooltip="On: the prices you set on the Shards page replace Bazaar prices when buying (marked with *); selling always uses live Bazaar prices. Off: live Bazaar prices only."
               />
             </div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

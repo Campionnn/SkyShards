@@ -168,8 +168,11 @@ export const SpreadValue = ({ spread, percent = false }: { spread: Spread | null
     <span className="text-slate-500">–</span>
   );
 
-/** Fill times longer than an hour are highlighted: the queue holds more than the market trades in an hour. */
-export const FillTime = ({ hours }: { hours: number }) => <span className={hours > 1 ? "text-amber-300" : "text-slate-300"}>{formatHours(hours)}</span>;
+/**
+ * Fill times longer than two hours are highlighted. Your own hour's worth takes about an hour at
+ * your market share, so beyond two the queue ahead of you alone holds more than ~an hour of trading.
+ */
+export const FillTime = ({ hours }: { hours: number }) => <span className={hours > 2 ? "text-amber-300" : "text-slate-300"}>{formatHours(hours)}</span>;
 
 /** The card around a table: title, filters on the right, a short description, then the table. */
 export const Section = ({

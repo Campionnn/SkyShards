@@ -14,7 +14,16 @@ import { CalculationService } from "./calculationService";
 import type { ChainRow } from "./chainProfit";
 import { DataService } from "./dataService";
 import { calculateMultipliers } from "./fusionMath";
-import { marketPrices, type FarmFusionRow, type FarmingRow, type FlipRow, type FusionRow, type InventoryRow, type MarketSettings } from "./profitCalculator";
+import {
+  farmingCosts,
+  marketPrices,
+  type FarmFusionRow,
+  type FarmingRow,
+  type FlipRow,
+  type FusionRow,
+  type InventoryRow,
+  type MarketSettings,
+} from "./profitCalculator";
 
 /*
  * Golden rows of the Profits page on a committed, trimmed REAL Bazaar snapshot
@@ -28,10 +37,10 @@ import { marketPrices, type FarmFusionRow, type FarmingRow, type FlipRow, type F
  * The snapshots are the first page (PAGE_SIZE rows) a player sees with the default filters.
  *
  * These pin TODAY's numbers, including behaviour the review in
- * research/revamp-audit/pages-audit.md §1.5 flags as wrong and P6 hasn't fixed yet (B3 fill time,
- * B5 Kraken key cost). P6 fixes are expected to change those snapshots: review the diff, then
- * update it in the same commit as the fix. Fixed so far: A1 (chains blind spot), A3 (chain
- * liquidity), A4 (chain loops), A5 (one batch model), B1 (overrides only on buying).
+ * research/revamp-audit/pages-audit.md §1.5 flags as wrong. P6 fixes are expected to change those
+ * snapshots: review the diff, then update it in the same commit as the fix. Fixed so far: A1
+ * (chains blind spot), A3 (chain liquidity), A4 (chain loops), A5 (one batch model), B1 (overrides
+ * only on buying), B3 (fill time at your market share), B5 (Kuudra key cost).
  * Like the engine goldens they also move with public/fusion-data.json (update-fusions.yml
  * refreshes every __snapshots__ folder under src/ on a data sync).
  */
@@ -117,7 +126,7 @@ const loadScenario = async (scenario: Scenario): Promise<{ loaded: Loaded; marke
   const form = { ...DEFAULT_FORM, ...scenario.form };
   const settings: ProfitSettings = { ...DEFAULT_PROFIT_SETTINGS, ...scenario.settings };
   const { buyMode, sellMode, useOverrides } = settings;
-  const params = await buildCalculationParams({ ...form, ironManView: true }, {}, new Map());
+  const params = await buildCalculationParams({ ...form, ironManView: true, moneyPerHour: Infinity }, {}, new Map());
   const dataService = DataService.getInstance();
   const [data, sellOfferPrices, buyOrderPrices, volumes, orderBooks, updatedAt] = await Promise.all([
     CalculationService.getInstance().parseData(params),
@@ -137,6 +146,7 @@ const loadScenario = async (scenario: Scenario): Promise<{ loaded: Loaded; marke
     orderBooks,
     crocodileMultiplier: calculateMultipliers(params).crocodileMultiplier,
     crocodileLevel: params.crocodileLevel,
+    farmCosts: farmingCosts(params.kuudraTier),
     updatedAt,
     inventory: new Map(INVENTORY.map(([internalId, owned]) => [idOf(internalId), owned])),
   };
@@ -159,7 +169,8 @@ const name = (data: Data, id: string | null) => (id === null ? "-" : (data.shard
 const subject = (data: Data, id: string) => `${name(data, id)} (${id})`;
 
 const farmingLine = (data: Data, r: FarmingRow) =>
-  `${subject(data, r.shardId)}: rate ${n(r.rate)}, price ${n(r.price)}, vol ${n(r.volume)}, realistic/h ${n(r.realisticCoinsPerHour)}, ` +
+  `${subject(data, r.shardId)}: rate ${n(r.rate)}, price ${n(r.price)}${r.farmCost ? `, farmCost ${n(r.farmCost)}` : ""}, vol ${n(r.volume)}, ` +
+  `realistic/h ${n(r.realisticCoinsPerHour)}, ` +
   `realPrice ${n(r.realPrice)}, real/h ${n(r.realCoinsPerHour)}, max/h ${n(r.coinsPerHour)}, competitors ${r.competitors}, sellH ${n(r.sellHours)}`;
 
 const fusionLine = (data: Data, r: FusionRow) =>
@@ -364,11 +375,14 @@ describe("Crocodile 10 (reptile output x1.2)", () => {
 });
 
 describe("Kraken with Kuudra T5 (pages-audit B5)", () => {
-  // The Farming rate comes from Kuudra runs (1.5 Kraken per T5 run) with the calculator's default
-  // moneyPerHour = Infinity, so the key cost (2.328 M per run) is never subtracted: the row is
-  // pure revenue.
-  it("farming row", async () => {
-    const s = await loadScenario({ form: { kuudraTier: "t5" } });
+  // The Farming rate comes from Kuudra run times (1.5 Kraken per T5 run, 43.2/h) and every run's
+  // key (2.328 M) is charged per shard: 1.552 M per Kraken, more than it sells for. The calculator's
+  // Money per Hour (which turns key costs into time) is ignored here, so they count only once.
+  it.each([
+    ["default Money per Hour", Infinity],
+    ["Money per Hour 50 M", 50_000_000],
+  ])("farming row, %s", async (_, moneyPerHour) => {
+    const s = await loadScenario({ form: { kuudraTier: "t5", moneyPerHour } });
     const kraken = idOf("SHARD_KRAKEN");
     expect(firstPage(farmingTable, s, (r) => farmingLine(s.loaded.data, r), { where: (r) => r.shardId === kraken })).toMatchSnapshot();
   });
