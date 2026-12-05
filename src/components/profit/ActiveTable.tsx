@@ -35,7 +35,7 @@ const TabBar = ({ active, onChange, extra }: { active: TableId; onChange: (tab: 
 
 /**
  * The tab bar (with the Columns menu) and the active tab's table: search, filters, sorting and
- * paging. Only this tab's rows are worked out; the fusion allTables hold well over 100,000 rows.
+ * paging. Only this tab's rows are worked out; the fusion tables hold well over 100,000 rows.
  */
 export const ActiveTable = <R extends { volume: number }>({
   config,
@@ -51,6 +51,7 @@ export const ActiveTable = <R extends { volume: number }>({
   onTabChange,
   openBook,
   notice,
+  toolbar,
 }: {
   config: TableConfig<R>;
   loaded: Loaded;
@@ -68,6 +69,8 @@ export const ActiveTable = <R extends { volume: number }>({
   openBook: OpenBook;
   /** Shown above the table, e.g. a prompt to import the inventory. */
   notice?: ReactNode;
+  /** Extra controls before the search box, e.g. the Inventory tab's Manage inventory button. */
+  toolbar?: ReactNode;
 }) => {
   const { data } = loaded;
   const [query, setQuery] = useState("");
@@ -140,6 +143,7 @@ export const ActiveTable = <R extends { volume: number }>({
                 Only profitable
               </label>
             )}
+            {toolbar}
             <SearchBox value={query} onChange={setQuery} placeholder={config.searchPlaceholder} />
           </div>
         }

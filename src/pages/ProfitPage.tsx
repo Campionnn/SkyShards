@@ -50,15 +50,16 @@ const useNow = (intervalMs: number) => {
   return now;
 };
 
-/** Opens the inventory modal from the Inventory tab's import prompt. */
-const ImportInventoryButton = ({ onClick }: { onClick: () => void }) => (
+/** Opens the inventory modal: "Import inventory" while it is empty, "Manage inventory" after. */
+const InventoryButton = ({ onClick, hasInventory }: { onClick: () => void; hasInventory: boolean }) => (
   <button
     type="button"
     onClick={onClick}
+    title={hasInventory ? "Re-import your profile, or edit your shards by hand" : "Import your shards from your Hypixel profile, or add them by hand"}
     className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap bg-purple-500/20 border border-purple-500/30 hover:border-purple-400/40 hover:bg-purple-500/30 text-purple-300 transition-colors duration-200 cursor-pointer"
   >
     <Package className="w-3.5 h-3.5" />
-    Import inventory
+    {hasInventory ? "Manage inventory" : "Import inventory"}
   </button>
 );
 
@@ -202,9 +203,11 @@ export const ProfitPage = () => {
       <p className="text-sm text-slate-300">
         You haven&apos;t imported your shards yet. Import them from your Hypixel profile (or add them by hand) to see what your inventory is worth.
       </p>
-      <ImportInventoryButton onClick={openInventory} />
+      <InventoryButton onClick={openInventory} hasInventory={false} />
     </div>
   );
+  // Once there are shards the prompt is gone, so the same button sits next to the search box instead.
+  const inventoryToolbar = inventory.size > 0 && <InventoryButton onClick={openInventory} hasInventory />;
 
   const overrideCount = loaded ? new Set([...loaded.buyOverrides, ...loaded.sellOverrides]).size : 0;
 
@@ -392,7 +395,7 @@ export const ProfitPage = () => {
             {tab === "chains" && <ActiveTable config={chainTable} {...tableProps} />}
             {tab === "flips" && <ActiveTable config={flipTable} {...tableProps} />}
             {tab === "farmFusions" && <ActiveTable config={farmFusionTable} {...tableProps} />}
-            {tab === "inventory" && <ActiveTable config={inventoryTable} {...tableProps} notice={inventoryNotice} />}
+            {tab === "inventory" && <ActiveTable config={inventoryTable} {...tableProps} notice={inventoryNotice} toolbar={inventoryToolbar} />}
           </>
         )}
         {loaded && (
