@@ -24,47 +24,92 @@
       slots — no React re-render, no timers on the happy path.
         1. The ad script's own onerror fires the moment a blocker (uBlock, ABP, Brave,
            Pi-hole/DNS, strict tracking protection) cancels the request. If the script can't
-           load, no ads can render, so hiding the space is correct either way.
-        2. A cosmetic bait element catches blockers that hide ad elements instead.
-        3. The last result is cached, so returning blocked visitors get the collapsed layout
-           on first paint. It's cleared again once the script loads and the bait survives.
+           load, no ads can render in this page view, so its slots collapse at once. But one
+           error is weak evidence (a network blip, offline, a proxy or CSP error), so it is
+           only remembered as "e"; a second failure in a row caches "1".
+        2. A cosmetic bait element catches blockers that hide ad elements instead. A hidden
+           bait is strong evidence: it caches "1" at once.
+        3. "1" is the cache: returning blocked visitors get the collapsed layout on first
+           paint. It's cleared once the script loads and the bait survives.
+        4. A loader that neither loads nor fails within TIMEOUT_MS is "unknown", not blocked:
+           the layout and the cache stay as they are (a late load or error still counts).
+      The state is announced as `ss-ads-state` on window ({ blocked, state }, state = "blocked" |
+      "ok" | "unknown"); `window.__ssAds.isBlocked()` / `.state()` read it for late listeners.
+      Unfilled (not blocked) slots keep their reserved space on purpose: collapsing them after
+      the auction would shift the page (CLS), which Mediavine's layout rules are there to avoid.
     -->
     <script>
       (function () {
         var root = document.documentElement;
         var KEY = "ss_ads_blocked";
+        var ONE_ERROR = "e";
+        var TIMEOUT_MS = 8000;
+        var cached = null;
         var blocked = false;
         var scriptOk = false;
+        var scriptDone = false;
         var baitDone = false;
+        var baitHit = false;
+        var state = "pending";
 
         function store(v) {
           try {
             v ? localStorage.setItem(KEY, "1") : localStorage.removeItem(KEY);
           } catch (e) {}
         }
-        function block() {
+        function storeOneError() {
+          try {
+            localStorage.setItem(KEY, ONE_ERROR);
+          } catch (e) {}
+        }
+        function announce(next) {
+          state = next;
+          try {
+            window.dispatchEvent(new CustomEvent("ss-ads-state", { detail: { blocked: root.classList.contains("ads-blocked"), state: next } }));
+          } catch (e) {}
+        }
+        function block(remember) {
+          if (remember) store(true);
           if (blocked) return;
           blocked = true;
           root.classList.add("ads-blocked");
-          store(true);
+          announce("blocked");
         }
         function settle() {
           if (blocked || !scriptOk || !baitDone) return;
           root.classList.remove("ads-blocked");
           store(false);
+          announce("ok");
         }
 
         try {
+          cached = localStorage.getItem(KEY);
           if (localStorage.getItem(KEY) === "1") root.classList.add("ads-blocked");
         } catch (e) {}
+
+        setTimeout(function () {
+          if (!scriptDone && state === "pending") announce("unknown");
+        }, TIMEOUT_MS);
 
         window.__ssAds = {
           isBlocked: function () {
             return root.classList.contains("ads-blocked");
           },
-          onScriptError: block,
+          state: function () {
+            return state;
+          },
+          onScriptError: function () {
+            scriptDone = true;
+            // Offline says nothing about a blocker: collapse this view, remember nothing.
+            if (navigator.onLine === false) return block(false);
+            // Second failure in a row (or already cached): remember it. First one: only note it.
+            if (baitHit || cached === "1" || cached === ONE_ERROR) return block(true);
+            storeOneError();
+            block(false);
+          },
           onScriptLoad: function () {
             scriptOk = true;
+            scriptDone = true;
             settle();
           },
           bait: function () {
@@ -82,11 +127,16 @@
             }
             // Element-hiding styles usually apply by the first frame; a few later checks
             // cover blockers that inject their cosmetic CSS asynchronously.
+            // Runs to the end even when a script error already collapsed the view: only a hidden
+            // bait turns that single error into the cached "1".
             var delays = [0, 100, 400, 1200];
             var i = 0;
             function check() {
-              if (hidden()) block();
-              if (blocked || ++i >= delays.length) {
+              if (hidden()) {
+                baitHit = true;
+                block(true);
+              }
+              if (baitHit || ++i >= delays.length) {
                 if (el.parentNode) el.parentNode.removeChild(el);
                 baitDone = true;
                 settle();

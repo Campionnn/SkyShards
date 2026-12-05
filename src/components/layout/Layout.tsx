@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { PnPageAutoScale } from "../PnPageAutoScale";
 import { GreenhouseModal } from "../modals";
 import { hasSeenGreenhouseModal, markGreenhouseModalSeen } from "../../utilities";
+import { useBottomAdInset } from "../../hooks";
 import { DISCORD_PATH } from "../../seo/routes";
 
 const FOOTER_LINK = "text-slate-500 hover:text-purple-400 transition-colors duration-200 text-xs font-medium";
@@ -13,6 +14,8 @@ const FooterSeparator = () => <span className="text-slate-600">•</span>;
 
 export const Layout = () => {
   const location = useLocation();
+  // `--ad-bottom`: fixed bottom UI docks above Mediavine's adhesion ad instead of under it.
+  useBottomAdInset();
   const [showGreenhouseModal, setShowGreenhouseModal] = useState(() => !hasSeenGreenhouseModal());
 
   // The fusion graph hosts a React Flow canvas, which breaks under an ancestor CSS scale, and

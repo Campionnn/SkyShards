@@ -211,6 +211,14 @@ body {
   display: none;
 }
 
+/* The content column is a size container: page shells lay out with @container variants (@5xl:…),
+   because with the ad rails the column is narrower than the window (816–1,456px at 1280–1920).
+   inline-size only: no layout containment, so fixed/sticky descendants behave as before. */
+.pn-content {
+  container-type: inline-size;
+  container-name: content;
+}
+
 @media (min-width: 1280px) {
   .pn-page {
     width: 100%;
