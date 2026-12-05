@@ -1,0 +1,52 @@
+name: Release dev to master
+
+# Moves master to exactly the commit dev is on (a fast-forward), so master's history is dev's
+# and no "catch up" merges are needed in either direction. Run it from the Actions tab.
+# The same thing from a terminal:  git fetch origin && git push origin origin/dev:master
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # The PAT makes the push to master trigger CI, the deploy and "Sync master into dev".
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.PAT }}
+
+      - name: Check that CI passed on dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          conclusion=$(gh run list --workflow ci.yml --commit "$sha" --limit 1 --json conclusion --jq '.[0].conclusion // empty')
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::CI hasn't passed on dev ($sha): ${conclusion:-no run yet}."
+            exit 1
+          fi
+
+      - name: Fast-forward master to dev
+        run: |
+          git fetch origin master
+          if ! git merge-base --is-ancestor origin/master HEAD; then
+            echo "::error::master has commits dev doesn't. Run 'Sync master into dev' first, then release again."
+            exit 1
+          fi
+          if [ "$(git rev-parse origin/master)" = "$(git rev-parse HEAD)" ]; then
+            echo "master is already at dev."
+            exit 0
+          fi
+          echo "Releasing $(git rev-list --count origin/master..HEAD) commits:"
+          git log --oneline origin/master..HEAD
+          git push origin HEAD:master

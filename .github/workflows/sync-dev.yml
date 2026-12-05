@@ -1,0 +1,56 @@
+name: Sync master into dev
+
+# Anything that lands on master without coming from dev (fusion data releases, a hotfix, a PR
+# merged into master) is brought into dev right away. dev then always contains master, so
+# "Release dev to master" can always fast-forward, and the two never drift apart.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # The PAT makes the push to dev trigger CI there.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.PAT }}
+
+      - name: Bring dev up to date with master
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin master
+
+          if git merge-base --is-ancestor origin/master HEAD; then
+            echo "dev already contains master."
+            exit 0
+          fi
+
+          if git merge-base --is-ancestor HEAD origin/master; then
+            echo "dev has nothing master doesn't: fast-forwarding."
+            git merge --ff-only origin/master
+          elif ! git merge --no-ff --no-edit -m "Merge master into dev" origin/master; then
+            # Fusion data reaches dev (alpha) before master (release), so on a clash dev's data
+            # and the snapshots made for it are the newer ones. Any other conflict needs a person.
+            conflicted=$(git diff --name-only --diff-filter=U)
+            echo "Conflicts:"
+            echo "$conflicted"
+            if [ -z "$conflicted" ] || echo "$conflicted" | grep -qvE '^(public/fusion-(data|properties)\.json|src/.*__snapshots__/.*\.snap)$'; then
+              git merge --abort
+              echo "::error::master conflicts with dev outside the fusion data. Merge master into dev by hand."
+              exit 1
+            fi
+            echo "$conflicted" | xargs git checkout --ours --
+            echo "$conflicted" | xargs git add --
+            git commit --no-edit
+          fi
+
+          git push origin HEAD:dev

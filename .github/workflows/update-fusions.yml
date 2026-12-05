@@ -1,18 +1,34 @@
 name: Update Fusion Data
 
+# Sent by SkyShards-Parser when it publishes new data: a release goes to master, an alpha to dev.
+# Can also be run by hand to (re)apply a parser release.
 on:
   repository_dispatch:
     types: [update-fusion-data]
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: Branch to update
+        type: choice
+        options: [master, dev]
+        default: master
+      release_tag:
+        description: Parser release tag (empty = latest release)
+        required: false
 
 jobs:
   update-fusion-data:
     runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: ${{ github.event.client_payload.target_branch || inputs.target_branch || 'master' }}
+      REQUESTED_TAG: ${{ github.event.client_payload.release_tag || inputs.release_tag }}
+    # One update per branch at a time, in order.
+    concurrency:
+      group: update-fusion-data-${{ github.event.client_payload.target_branch || inputs.target_branch || 'master' }}
+      cancel-in-progress: false
     steps:
-      - name: Set target branch
-        run: |
-          echo "TARGET_BRANCH=${{ github.event.client_payload.target_branch || 'master' }}" >> $GITHUB_ENV
-
-      - name: Checkout target repository
+      # The PAT makes the push trigger CI, the deploy and "Sync master into dev".
+      - name: Checkout target branch
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.PAT }}
@@ -20,7 +36,7 @@ jobs:
 
       - name: Resolve source release
         run: |
-          TAG="${{ github.event.client_payload.release_tag }}"
+          TAG="$REQUESTED_TAG"
           if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
             TAG=$(curl -sS https://api.github.com/repos/Campionnn/SkyShards-Parser/releases/latest | jq -r '.tag_name')
           fi
@@ -28,7 +44,7 @@ jobs:
             echo "Could not resolve a parser release to pull from" >&2
             exit 1
           fi
-          echo "Pulling fusion data from parser release $TAG"
+          echo "Pulling fusion data from parser release $TAG into $TARGET_BRANCH"
           echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
 
       - name: Download fusion data from source repo release
@@ -39,11 +55,28 @@ jobs:
           curl -fL -o public/fusion-data.json "$ASSET_URL_DATA"
           curl -fL -o public/fusion-properties.json "$ASSET_URL_PROP"
 
-      - name: Commit and push updated fusion-data.json
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The golden tests are pinned to the shipped data, so their snapshots change with it and
+      # are committed together. Other failing tests don't hold the data back (CI doesn't run the
+      # tests either), but they are flagged on the run.
+      - name: Refresh test snapshots for the new data
+        run: |
+          pnpm install --frozen-lockfile
+          if ! pnpm vitest run --update; then
+            echo "::warning::Some tests fail with the fusion data from $RELEASE_TAG; the data is updated anyway. Run 'pnpm test' locally."
+          fi
+
+      - name: Commit and push updated fusion data
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/fusion-data.json
-          git add public/fusion-properties.json
+          git add public/fusion-data.json public/fusion-properties.json
+          git add -A -- ':(glob)src/**/__snapshots__/**'
           git commit -m "Update fusion-data.json and fusion-properties.json from SkyShards-Parser $RELEASE_TAG" || echo "No changes to commit"
-          git push origin HEAD:${{ env.TARGET_BRANCH }}
+          git push origin HEAD:$TARGET_BRANCH

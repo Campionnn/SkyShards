@@ -158,6 +158,10 @@ describe("calculateOptimalPath", () => {
    * a single craft — so 50 Rat against the 2500 the build needs priced the whole Rat
    * recipe as free. Nothing can beat free, so the 5000 Field Mouse were never
    * considered and the remaining 2450 Rat were farmed from scratch.
+   *
+   * Field Mouse's attribute is maxed here so only that is tested: since ID fusion steps one
+   * ID at a time (parser, Nov 2026), Field Mouse is in most of Cricket's recipes, and an
+   * unmaxed exclusive shard the build doesn't use is kept back from alternatives.
    */
   it("does not let a token amount of an input veto a fully-owned alternative — reported Bramble case", async () => {
     const inventory = new Map([
@@ -165,8 +169,9 @@ describe("calculateOptimalPath", () => {
       ["U91", 50], // Rat — the default recipe's input, but only 50 of the 2500 needed
       ["U10", 5000], // Field Mouse — enough to cover the alternative outright
     ]);
+    const ownedAttributes = new Map([["U10", 64]]); // Field Mouse maxed (uncommon)
 
-    const result = await invSvc.calculateOptimalPath("U1", 1000, PARAMS, new Map(inventory));
+    const result = await invSvc.calculateOptimalPath("U1", 1000, PARAMS, new Map(inventory), [], ownedAttributes);
 
     // Everything is on hand one way or the other, so nothing needs farming.
     expect(result.totalTime).toBe(0);
