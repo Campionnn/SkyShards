@@ -3,31 +3,24 @@ import { Hammer } from "lucide-react";
 import { formatLargeNumber } from "../../utilities";
 import type { CalculationParams, Data } from "../../types/types";
 import { MaterialItem } from "../ui";
-
-/** Shards whose only source is fishing with Forest Essence-crafted bait. */
-const FOREST_ESSENCE_SHARDS = ["shinyfish", "inferno koi", "abyssal lanternfish", "silentdepth"];
+import { huntingFortune, shardSource } from "../../services/rateModel";
 
 /** Rough Forest Essence cost of the bait for `totalQuantities`, or null when none is needed. */
 const estimateForestEssence = (totalQuantities: Map<string, number>, data: Data, params: CalculationParams): number | null => {
   // Without wooden bait these shards aren't fished at all.
   if (params.noWoodenBait) return null;
 
-  const fished = Array.from(totalQuantities).filter(([shardId]) => FOREST_ESSENCE_SHARDS.includes(data.shards[shardId]?.name?.toLowerCase()));
-  if (fished.length === 0) return null;
-
-  const rarityBonuses: Record<string, number> = {
-    common: 2 * params.newtLevel,
-    uncommon: 2 * params.salamanderLevel,
-    rare: params.lizardKingLevel,
-    epic: params.leviathanLevel,
-    legendary: 0,
-  };
-
-  return fished.reduce((total, [shardId, quantity]) => {
+  let total = 0;
+  let fished = false;
+  for (const [shardId, quantity] of totalQuantities) {
     const shard = data.shards[shardId];
-    const effectiveFortune = 1 + (params.hunterFortune + rarityBonuses[shard.rarity]) / 100;
-    return total + (quantity * (shard.name.toLowerCase() === "shinyfish" ? 350 : 1024)) / effectiveFortune;
-  }, 0);
+    // Forest Essence per bait comes from the shard-source table (src/data/shardSources.ts).
+    const essence = shard ? shardSource(shard.internal_id)?.bait?.forestEssence : undefined;
+    if (!essence) continue;
+    fished = true;
+    total += (quantity * essence) / (1 + huntingFortune(shard, params) / 100);
+  }
+  return fished ? total : null;
 };
 
 interface MaterialsNeededProps {

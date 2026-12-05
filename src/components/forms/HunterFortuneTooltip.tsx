@@ -1,18 +1,8 @@
 import { Tooltip } from "../ui";
-
-const SOURCES: [bonus: number, source: string][] = [
-  [50, "HotF 3 perk"],
-  [50, "Hunting level 50"],
-  [30, "David's Cloak (Attribute Stacks 30)"],
-  [30, "Safari Belt (Max Haunted Biome Milestone)"],
-  [13, "Megalith (Sea Serpent + Tiamat max)"],
-  [4, "Safari Belt Mythic Reforge"],
-  [3, "Infernal Kuudra Core"],
-  [1, "Starborn Century Cake"],
-];
+import { MAX_HUNTING_FORTUNE, UNIVERSAL_HUNTING_FORTUNE } from "../../services/rateModel";
 
 /** Hunting Fortune from every universal source; "Max Stats" sets the form to this. */
-export const MAX_HUNTER_FORTUNE = SOURCES.reduce((sum, [bonus]) => sum + bonus, 0);
+export const MAX_HUNTER_FORTUNE = MAX_HUNTING_FORTUNE;
 
 /** Extra fortune per rarity from the maxed leveled shard that grants it. */
 const RARITY_BONUSES = [
@@ -34,7 +24,7 @@ export const HunterFortuneTooltip = () => (
       <div className="space-y-2">
         <div className="text-slate-200 font-semibold">Sources</div>
         <ul className="space-y-0.5">
-          {SOURCES.map(([bonus, source]) => (
+          {UNIVERSAL_HUNTING_FORTUNE.map(({ bonus, source }) => (
             <li key={source}>
               <span className="font-semibold">+{bonus}</span> <span className="text-slate-300">{source}</span>
             </li>
