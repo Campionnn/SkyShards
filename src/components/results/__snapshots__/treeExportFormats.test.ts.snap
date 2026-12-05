@@ -1,0 +1,408 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`export goldens > noFrillsMaterialsString: multi materials 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMtVRKs4vLUoGSbtkFqUmlyjV6sA1uOckJmeWpCqEJ+ZkpxaRoDEktbwkMwdFA171Hvl5qZUKTokp6SjWmOHVFJZalJKYV4Kk3tAArwbn/KLEnHxkDSZY1McCAK5St9ExAQAA
+
+[
+  {"name":"Bunbun","needed":225,"source":"Direct"},
+  {"name":"Glacite Walker","needed":225,"source":"Direct"},
+  {"name":"Tewtil","needed":22,"source":"Direct"},
+  {"name":"Honey Badger","needed":6,"source":"Direct"},
+  {"name":"Verdant","needed":10,"source":"Direct"},
+  {"name":"Coralot","needed":4,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: cycle tree 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA42PMQvCQAxG/0vmG3qFVuha0UkRBBdxCHcBC3c5ybVKEf+7OCjpYHXOe48vxzswRoIG1pKuBAaYyJOHxhaFgZwGca9rO7pA8DAffHdGvoyijUrxy07I9VrYdLlXcFnp/GrIk/qBxCNr3taL+f4eQ0ysjLr8KWBE9iR/z9rSbfKDnYPbJBjSd/696PQEEGJyoIQBAAA=
+
+[
+  {"name":"Grove","needed":100,"source":"Cycle"},
+  {"name":"Phanpyre","needed":5,"source":"Direct"},
+  {"name":"Mist","needed":250,"source":"Fuse"},
+  {"name":"Verdant","needed":1675,"source":"Direct"},
+  {"name":"Salmon","needed":625,"source":"Direct"},
+  {"name":"Salamander","needed":250,"source":"Fuse"},
+  {"name":"Newt","needed":210,"source":"Fuse"},
+  {"name":"Coralot","needed":210,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned off 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA32OMQvCQAxG/0vmG2yxVbtWdFIEwUUcwl3Awl1Ocq1SxP+uDkocvDnvvS/HOzAGggbWEq8EBpjIkYNmMTGQ4iD2fWxH6wke5kvvzsiXUbRQKX7ZCdleC5su9Qouy1rhqyH91PfoQ2TdrvP1l4AB2ZEoqZjnNg4kDln/NJvmR7Z003hR5fJtFPTxP//Jn54tYszPggEAAA==
+
+[
+  {"name":"Grove","needed":90,"source":"Cycle"},
+  {"name":"Phanpyre","needed":5,"source":"Direct"},
+  {"name":"Mist","needed":226,"source":"Fuse"},
+  {"name":"Salmon","needed":565,"source":"Direct"},
+  {"name":"Salamander","needed":186,"source":"Fuse"},
+  {"name":"Verdant","needed":745,"source":"Direct"},
+  {"name":"Newt","needed":156,"source":"Fuse"},
+  {"name":"Coralot","needed":156,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned on 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA42OMQvCQAxG/0vmG9pqO3St6KQIgos4hLuAhWuu5FqliP9dHZR08HDOe+/L6Q6MHUENGwlXAgNM5MhBnWeZgRhGse9rM1lP8DBffH9B7ifRRqn4VStkBy1s2zgouCgqha/HOKsf0HeBdbtK118CdsiO5O+NI4lD1j/li2V6ZUe3GV+m+k0Q9OE3/8mfn54jkbmEAQAA
+
+[
+  {"name":"Grove","needed":100,"source":"Cycle"},
+  {"name":"Phanpyre","needed":5,"source":"Direct"},
+  {"name":"Mist","needed":226,"source":"Fuse"},
+  {"name":"Salmon","needed":565,"source":"Direct"},
+  {"name":"Salamander","needed":226,"source":"Fuse"},
+  {"name":"Verdant","needed":1345,"source":"Direct"},
+  {"name":"Newt","needed":156,"source":"Fuse"},
+  {"name":"Coralot","needed":156,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: inventory tree, countOwned off 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNNBRKs4vLUoGqXArLU5VqtWB6/DIz0utTCqtqkLSYGyKR4NTaV5SaR6SanNk1S6ZRanJJcjqQ1LLSzJzkJ1jjEV9LADKgDayxAAAAA==
+
+[
+  {"name":"Pollendart","needed":10,"source":"Fuse"},
+  {"name":"Honeybuzz","needed":35,"source":"Fuse"},
+  {"name":"Bunbun","needed":75,"source":"Direct"},
+  {"name":"Tewtil","needed":13,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: inventory tree, countOwned on 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNNBRKs4vLUoGqXArLU5VqtWB6/DIz0utTCqtqkLSYGKKR4NTaV5SaR6y8ebIyl0yi1KTS5A1hKSWl2TmIGuwwKI+FgCUm1pNxQAAAA==
+
+[
+  {"name":"Pollendart","needed":10,"source":"Fuse"},
+  {"name":"Honeybuzz","needed":45,"source":"Fuse"},
+  {"name":"Bunbun","needed":175,"source":"Direct"},
+  {"name":"Tewtil","needed":18,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreeString: single tree 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNNBRKs4vLUoGqXArLU5VqtWB6/DIz0utTCqtqkLSYGKKR4NTaV5SaR6SaiMjZOUumUWpySXIGtxzEpMzS1IVwhNzslOLSNAYklpekpmD7BELLOpjAfG4rDj+AAAA
+
+[
+  {"name":"Pollendart","needed":10,"source":"Fuse"},
+  {"name":"Honeybuzz","needed":45,"source":"Fuse"},
+  {"name":"Bunbun","needed":225,"source":"Direct"},
+  {"name":"Glacite Walker","needed":225,"source":"Direct"},
+  {"name":"Tewtil","needed":18,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > noFrillsTreesString: all trees, C67 x10 + U57 x6 + U8 x4 1`] = `
+"<NoFrillsRecipe>(V1):H4sIAAAAAAAAA5WQPQvCQBBE/0rYOoWGaJEyilqJoGghFpvcIsHNHlzuECP+dz9AuSA5tH9vhpn9FQRrggxWmplEobEQgxApUpANBzE02pnyScxcQ3CLP8ZCC10K17aekI4CQu6kcOLRSeLj08pQaX1hzlhWlqId8onMH+KGzrbijhDkX1OiHNWxUzMOSmtkrFFUR0kD+7dkFErvv98Ny8eMH7Mn2iDrPvodfbgDAcZxCvABAAA=
+
+[
+  {"name":"Pollendart","needed":10,"source":"Fuse"},
+  {"name":"Honeybuzz","needed":45,"source":"Fuse"},
+  {"name":"Bunbun","needed":225,"source":"Direct"},
+  {"name":"Glacite Walker","needed":225,"source":"Direct"},
+  {"name":"Tewtil","needed":22,"source":"Direct"},
+  {"name":"Honey Badger","needed":6,"source":"Direct"},
+  {"name":"Salamander","needed":4,"source":"Fuse"},
+  {"name":"Verdant","needed":10,"source":"Direct"},
+  {"name":"Newt","needed":4,"source":"Fuse"},
+  {"name":"Coralot","needed":4,"source":"Direct"}
+]"
+`;
+
+exports[`export goldens > skyHanniMaterialsString: multi materials 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMq3VgUu75yQmZ5akKoQn5mSnFuFUFpJaXpKZgyKNJOuRn5daqeCUmJKOYoQZkpKw1KKUxLwSJFlDAyRp5/yixJx8ZGmT2lgAYMDHFcUAAAA=
+
+[
+  {"name":"Bunbun","needed":225},
+  {"name":"Glacite Walker","needed":225},
+  {"name":"Tewtil","needed":22},
+  {"name":"Honey Badger","needed":6},
+  {"name":"Verdant","needed":10},
+  {"name":"Coralot","needed":4}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: cycle tree, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyEjMK6gsSlXSUcpLTU1JTVGyMq3VgUuHpRalJOaVIMkampkjKwhOzMnNz0OSNzNClnbOL0rMyUfWb2RoUBsLAJc1NsqAAAAA
+
+[
+  {"name":"Phanpyre","needed":5},
+  {"name":"Verdant","needed":1675},
+  {"name":"Salmon","needed":625},
+  {"name":"Coralot","needed":210}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: cycle tree, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA3XNwQpAUBCF4XeZtYWrULYWVqSUjSym7hTlztUQSd7dTkNZf+f0dycwOoIMCvEbQQBMZMlCZsLwCh6tB+T5ED2IFZfjsiqKYv1tSSyydpOk+t3g5DwrT6IPo0O2JL+JivZX32jMveDkv97f/rA8q/sAAAA=
+
+[
+  {"name":"Grove","needed":100},
+  {"name":"Phanpyre","needed":5},
+  {"name":"Mist","needed":250},
+  {"name":"Verdant","needed":1675},
+  {"name":"Salmon","needed":625},
+  {"name":"Salamander","needed":250},
+  {"name":"Newt","needed":210},
+  {"name":"Coralot","needed":210}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory cycle tree, countOwned off, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyEjMK6gsSlXSUcpLTU1JTVGyMq3VgUsHJ+bk5uchS5ohS4elFqUk5pUgyZubIMs75xcl5uQjyxuamtXGAgCVmJu3fwAAAA==
+
+[
+  {"name":"Phanpyre","needed":5},
+  {"name":"Salmon","needed":565},
+  {"name":"Verdant","needed":745},
+  {"name":"Coralot","needed":156}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory cycle tree, countOwned on, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyL8ovS1XSUcpLTU1JTVGyMjQwqNWBywZkJOYVVBYhKzBFkvbNLC5BkjIyMkOSDE7Myc3PQ9ZpZooqnZibmJeSWoTThLDUopTEPGQbDI1NkM3wSy1HkTVF1u2cX5SYk48uHwsAyWnRd/sAAAA=
+
+[
+  {"name":"Grove","needed":100},
+  {"name":"Phanpyre","needed":5},
+  {"name":"Mist","needed":226},
+  {"name":"Salmon","needed":565},
+  {"name":"Salamander","needed":226},
+  {"name":"Verdant","needed":1345},
+  {"name":"Newt","needed":156},
+  {"name":"Coralot","needed":156}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory tree, countOwned off, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjI3rdWBy4aklpdk5iDJGhrXxgIAkE2aBj0AAAA=
+
+[
+  {"name":"Bunbun","needed":75},
+  {"name":"Tewtil","needed":13}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory tree, countOwned off, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBsiqTAqTQvqTQPSdYcWTYktbwkMwfZcOPaWAA9NxhKgAAAAA==
+
+[
+  {"name":"Pollendart","needed":10},
+  {"name":"Honeybuzz","needed":35},
+  {"name":"Bunbun","needed":75},
+  {"name":"Tewtil","needed":13}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory tree, countOwned on, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjI0N63VgUuHpJaXZOYgS1vUxgIAenaTXD4AAAA=
+
+[
+  {"name":"Bunbun","needed":175},
+  {"name":"Tewtil","needed":18}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: inventory tree, countOwned on, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBiiqTAqTQvqTQPWbs5snRIanlJZg6ytEVtLABlm83AgQAAAA==
+
+[
+  {"name":"Pollendart","needed":10},
+  {"name":"Honeybuzz","needed":45},
+  {"name":"Bunbun","needed":175},
+  {"name":"Tewtil","needed":18}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: single tree, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMq3VgUu75yQmZ5akKoQn5mSnFuFUFpJaXpKZgyRtaFEbCwCDyFhaZQAAAA==
+
+[
+  {"name":"Bunbun","needed":225},
+  {"name":"Glacite Walker","needed":225},
+  {"name":"Tewtil","needed":18}
+]"
+`;
+
+exports[`export goldens > skyHanniTreeString: single tree, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBiiqTAqTQvqTQPSdbICFnaPScxObMkVSE8MSc7tQinspDU8pLMHGRHWNTGAgDLKogSqAAAAA==
+
+[
+  {"name":"Pollendart","needed":10},
+  {"name":"Honeybuzz","needed":45},
+  {"name":"Bunbun","needed":225},
+  {"name":"Glacite Walker","needed":225},
+  {"name":"Tewtil","needed":18}
+]"
+`;
+
+exports[`export goldens > skyHanniTreesString: all trees, includeFused off 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMq3VgUu75yQmZ5akKoQn5mSnFuFUFpJaXpKZgyKNJOuRn5daqeCUmJKOYoQZkpKw1KKUxLwSJFlDAyRp5/yixJx8ZGmT2lgAYMDHFcUAAAA=
+
+[
+  {"name":"Bunbun","needed":225},
+  {"name":"Glacite Walker","needed":225},
+  {"name":"Tewtil","needed":22},
+  {"name":"Honey Badger","needed":6},
+  {"name":"Verdant","needed":10},
+  {"name":"Coralot","needed":4}
+]"
+`;
+
+exports[`export goldens > skyHanniTreesString: all trees, includeFused on 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA3XPsQrCQAyA4VcpmTtoqQ4d66CTCIoO4pCaIMU0B8cdYsV3t1PJCTf/X0Jy/YDiwNDAwYmwEvoAJSgzMUGzXHzLWeyc8ruL42hAvTKgjdpFNbWqbN4K3vvAxQXlyT7LTvwKvST5/4iiRXokK9aGHFFwQKUE1Aac2RNq9s/9dEBmcuM8ikvr7QfUibEjRAEAAA==
+
+[
+  {"name":"Pollendart","needed":10},
+  {"name":"Honeybuzz","needed":45},
+  {"name":"Bunbun","needed":225},
+  {"name":"Glacite Walker","needed":225},
+  {"name":"Tewtil","needed":22},
+  {"name":"Honey Badger","needed":6},
+  {"name":"Salamander","needed":4},
+  {"name":"Verdant","needed":10},
+  {"name":"Newt","needed":4},
+  {"name":"Coralot","needed":4}
+]"
+`;
+
+exports[`export goldens > skyOceanTreeString: cycle tree, C1 x100 with overrides 1`] = `
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA62QSwvCMBCE/8uec0hWI9Jr8eDRgifxUGLEgI+YbkEp/ne31kdaD5UiOWXZmZ1vKih2edhAAqkCAQdLu1P9M1eztzw4l/mRHF0hUVIKMCHfUjG7eGvI8h5qHp5K8iUtPpsCfBlsZj05NmmUBVlfQLKqPgfH7O+OLK3nzf0UYX0TVTtUtFNLllPeWT/HmTXO842O7Ztj4wJHbYHom2jw5i/fSIyxODTmsfgB3G1Bof5uATstyAgkBlQ9cSeo40aWKH8QtErkwoZAyR+gcCiVblOlI92XUQ3N+K+IOOoRcEQuvn530evoV1YDAAA=
+
+{
+  "shard": "C1",
+  "method": "cycle",
+  "quantity": 100,
+  "craftsExpected": 250,
+  "outputQuantity": 1,
+  "pureReptile": 100,
+  "steps": [
+    {
+      "shard": "C4",
+      "inputs": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "shard": "C1",
+      "inputs": [
+        "C4",
+        "U8"
+      ]
+    }
+  ],
+  "inputRecipe": {
+    "shard": "C4",
+    "method": "direct",
+    "quantity": 5
+  },
+  "cycleInputs": [
+    {
+      "shard": "C2",
+      "method": "recipe",
+      "quantity": 250,
+      "craftsExpected": 125,
+      "outputQuantity": 2,
+      "pureReptile": 0,
+      "inputs": [
+        {
+          "shard": "C11",
+          "method": "direct",
+          "quantity": 625
+        },
+        {
+          "shard": "U20",
+          "method": "direct",
+          "quantity": 625
+        }
+      ]
+    },
+    {
+      "shard": "U8",
+      "method": "recipe",
+      "quantity": 250,
+      "craftsExpected": 105,
+      "outputQuantity": 2,
+      "pureReptile": 20,
+      "inputs": [
+        {
+          "shard": "C11",
+          "method": "direct",
+          "quantity": 525
+        },
+        {
+          "shard": "C35",
+          "method": "recipe",
+          "quantity": 210,
+          "craftsExpected": 105,
+          "outputQuantity": 2,
+          "pureReptile": 0,
+          "inputs": [
+            {
+              "shard": "C11",
+              "method": "direct",
+              "quantity": 525
+            },
+            {
+              "shard": "C23",
+              "method": "direct",
+              "quantity": 210
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}"
+`;
+
+exports[`export goldens > skyOceanTreeString: direct root, U57 x6 maxed 1`] = `
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA6tWKs5ILEpRslIKNTVX0lHKTS3JyAdxUzKLUpNLgCKFpYl5JZkllUpWZrUAhOWXxC4AAAA=
+
+{
+  "shard": "U57",
+  "method": "direct",
+  "quantity": 6
+}"
+`;
+
+exports[`export goldens > skyOceanTreeString: single tree, C67 x10 maxed 1`] = `
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA42NsQrCMBRF/+XNGZrSVJtV/AALTuIQ0icNaJsmL6AU/93UpRGRON7LOZwZfK9cBxJ29QYY3JD6cZkOtbEYnymogQw9QPKCgXbqQn5/t6gJI9cwGAPZQIcVY2CDwxYtmSu+txki4UGe5iRXZXKV+M4tX65X/OjxtNeZWKSPXlmKJ1uFtv6DP6fGUTQZhW+j8QKQV8bBcwEAAA==
+
+{
+  "shard": "C67",
+  "method": "recipe",
+  "quantity": 10,
+  "craftsExpected": 9,
+  "outputQuantity": 1,
+  "pureReptile": 1,
+  "inputs": [
+    {
+      "shard": "C64",
+      "method": "recipe",
+      "quantity": 45,
+      "craftsExpected": 45,
+      "outputQuantity": 1,
+      "pureReptile": 0,
+      "inputs": [
+        {
+          "shard": "C61",
+          "method": "direct",
+          "quantity": 225
+        },
+        {
+          "shard": "R6",
+          "method": "direct",
+          "quantity": 225
+        }
+      ]
+    },
+    {
+      "shard": "U59",
+      "method": "direct",
+      "quantity": 18
+    }
+  ]
+}"
+`;
