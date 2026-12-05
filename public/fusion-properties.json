@@ -1284,7 +1284,7 @@
     "chameleon": true,
     "recipe_type": null,
     "fuse_amount": 5,
-    "id_result": null,
+    "id_result": "Firefox",
     "chameleon_result": [
       "Foxtrot",
       "Bramble",
@@ -1341,6 +1341,7 @@
     "id_origin": [
       "Hideonsun",
       "Shyworm",
+      "Chocobun",
       "Foxtrot"
     ],
     "chameleon_origin": [
@@ -4308,7 +4309,7 @@
     "chameleon": true,
     "recipe_type": null,
     "fuse_amount": 5,
-    "id_result": "Skeletor",
+    "id_result": "Folf",
     "chameleon_result": [
       "Folf",
       "Silentdepth",
@@ -4334,13 +4335,15 @@
     "chameleon": true,
     "recipe_type": "GENERIC_PLUS",
     "fuse_amount": 5,
-    "id_result": null,
+    "id_result": "Skeletor",
     "chameleon_result": [
       "Silentdepth",
       "Skeletor",
       "Thyst"
     ],
-    "id_origin": [],
+    "id_origin": [
+      "Revenant"
+    ],
     "chameleon_origin": [
       "Bitbug",
       "Lava Leech",
@@ -4393,7 +4396,7 @@
       "Quartzfang"
     ],
     "id_origin": [
-      "Revenant"
+      "Folf"
     ],
     "chameleon_origin": [
       "Revenant",
