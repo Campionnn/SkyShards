@@ -1,11 +1,14 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { MarketSettings } from "../../services";
 import { ColumnPicker, DataTable, ShowMoreFooter } from "./DataTable";
 import { NumberSetting, SearchBox, Section } from "./controls";
+import { requestView } from "./profitClient";
 import type { TabState, TableId } from "./profitSettings";
 import { allTables } from "./tables";
-import { effectiveSort, filterRows, moveColumn, orderColumns, sortRows, toggleSort, usePaging, visibleColumns } from "./tableState";
+import { effectiveSort, moveColumn, orderColumns, toggleSort, visibleColumns } from "./tableState";
+import type { TableView, ViewQuery } from "./tableView";
 import type { Loaded, OpenBook, TableConfig } from "./types";
+import { usePaging } from "./usePaging";
 
 /** The tabs on the left; `extra` (the Columns menu) on the right of the same row. */
 const TabBar = ({ active, onChange, extra }: { active: TableId; onChange: (tab: TableId) => void; extra?: ReactNode }) => (
@@ -35,7 +38,8 @@ const TabBar = ({ active, onChange, extra }: { active: TableId; onChange: (tab: 
 
 /**
  * The tab bar (with the Columns menu) and the active tab's table: search, filters, sorting and
- * paging. Only this tab's rows are worked out; the fusion tables hold well over 100,000 rows.
+ * paging. Only this tab's rows are worked out, in the profit worker; the fusion tables hold well
+ * over 100,000 rows.
  */
 export const ActiveTable = <R extends { volume: number }>({
   config,
@@ -77,19 +81,21 @@ export const ActiveTable = <R extends { volume: number }>({
   /** Extra controls before the search box, e.g. the Inventory tab's Manage inventory button. */
   toolbar?: ReactNode;
 }) => {
-  const { data } = loaded;
   // Every column, so sorting keeps working when the sorted column is hidden; and the visible ones.
   // In the player's order; sorting only needs the ids, so the order doesn't matter to it.
   const allColumns = useMemo(() => orderColumns(config.columns(loaded, openBook), columnOrder), [config, loaded, openBook, columnOrder]);
   const query = tabState.query ?? "";
   const onlyProfitable = tabState.onlyProfitable ?? true;
-  const sort = useMemo(() => effectiveSort(tabState.sort, allColumns, config.initialSort), [tabState.sort, allColumns, config.initialSort]);
+  // The same fallback the worker applies, so the header shows the sort right away.
+  const sort = useMemo(
+    () => effectiveSort(tabState.sort, (columnId) => Object.hasOwn(config.sortKeys, columnId), config.initialSort),
+    [tabState.sort, config.sortKeys, config.initialSort],
+  );
   const lowerQuery = query.trim().toLowerCase();
   const filterProfit = config.profitOf !== undefined && onlyProfitable;
   const spreadLimit = config.spreadOf ? maxSpreadPercent : 0;
   const { limit, showMore, showLess } = usePaging(`${lowerQuery}|${filterProfit}|${minVolume}|${spreadLimit}|${sort.column}|${sort.direction}`);
 
-  const rows = useMemo(() => config.rows(loaded, marketSettings), [config, loaded, marketSettings]);
   const columns = useMemo(() => visibleColumns(allColumns, config.id, hiddenColumns), [allColumns, config.id, hiddenColumns]);
   const moveTo = (from: string, to: string) =>
     onColumnOrderChange(
@@ -99,15 +105,25 @@ export const ActiveTable = <R extends { volume: number }>({
         to,
       ),
     );
-  // Lower-case names once, instead of once per row on every keystroke.
-  const lowerNames = useMemo(() => new Map(Object.entries(data.shards).map(([id, shard]) => [id, shard.name.toLowerCase()])), [data]);
 
-  const filtered = useMemo(
-    () => filterRows(rows, config, { query: lowerQuery, lowerNames, onlyProfitable: filterProfit, minVolume, maxSpreadPercent: spreadLimit }),
-    [rows, config, lowerQuery, lowerNames, filterProfit, minVolume, spreadLimit],
+  // The rows are built, filtered and sorted in the profit worker; only the first `limit` come back.
+  // The last answer stays on screen until the next one arrives, so typing never blanks the table.
+  const request = useMemo<ViewQuery>(
+    () => ({ tab: config.id, settings: marketSettings, query, onlyProfitable, minVolume, maxSpreadPercent, sort: tabState.sort, limit }),
+    [config.id, marketSettings, query, onlyProfitable, minVolume, maxSpreadPercent, tabState.sort, limit],
   );
-  const sorted = useMemo(() => sortRows(filtered, sort, allColumns), [filtered, sort, allColumns]);
-  const shown = sorted.slice(0, limit);
+  const [view, setView] = useState<TableView<R> | null>(null);
+  useEffect(() => {
+    let current = true;
+    requestView(loaded, request)
+      .then((result) => {
+        if (current && result) setView(result as TableView<R>);
+      })
+      .catch((error: unknown) => console.error(error));
+    return () => {
+      current = false;
+    };
+  }, [loaded, request]);
 
   return (
     <>
@@ -159,23 +175,31 @@ export const ActiveTable = <R extends { volume: number }>({
         }
       >
         {notice}
-        {config.summary?.(rows)}
-        <DataTable
-          columns={columns}
-          rows={shown}
-          rowKey={config.rowKey}
-          sort={sort}
-          onSort={(column) => onTabStateChange({ sort: toggleSort(sort, column) })}
-          emptyText={config.emptyText}
-          details={config.details && ((row: R) => config.details!(row, loaded, marketSettings))}
-          onMoveColumn={moveTo}
-        />
-        <ShowMoreFooter shown={shown.length} total={sorted.length} onShowMore={showMore} onShowLess={showLess} />
-        {rows.length > filtered.length && (
-          <p className="text-xs text-slate-500">
-            {rows.length - filtered.length} of {rows.length} rows hidden by the filters
-            {config.spreadOf && maxSpreadPercent > 0 ? " (including Max spread)" : ""}.
-          </p>
+        {view === null ? (
+          <div className="flex items-center justify-center py-16">
+            <div className="w-8 h-8 border-2 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
+          </div>
+        ) : (
+          <>
+            {view.totals && config.summary?.(view.totals)}
+            <DataTable
+              columns={columns}
+              rows={view.rows}
+              rowKey={config.rowKey}
+              sort={sort}
+              onSort={(column) => onTabStateChange({ sort: toggleSort(sort, column) })}
+              emptyText={config.emptyText}
+              details={config.details && ((row: R) => config.details!(row, loaded, marketSettings))}
+              onMoveColumn={moveTo}
+            />
+            <ShowMoreFooter shown={view.rows.length} total={view.shown} onShowMore={showMore} onShowLess={showLess} />
+            {view.total > view.shown && (
+              <p className="text-xs text-slate-500">
+                {view.total - view.shown} of {view.total} rows hidden by the filters
+                {config.spreadOf && maxSpreadPercent > 0 ? " (including Max spread)" : ""}.
+              </p>
+            )}
+          </>
         )}
       </Section>
     </>

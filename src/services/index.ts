@@ -32,4 +32,4 @@ export {
   type InventoryRow,
   type Spread,
 } from "./profitCalculator";
-export { getChainRows, CHAIN_BATCH_SIZE, type ChainRow, type ChainResult } from "./chainProfit";
+export { getChainRows, pricedData, CHAIN_BATCH_SIZE, type ChainRow, type ChainResult } from "./chainProfit";

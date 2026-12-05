@@ -1,33 +1,26 @@
 import { createElement, type ReactNode } from "react";
 import { Backpack, GitFork, Hammer, Pickaxe, Repeat, Sprout } from "lucide-react";
-import {
-  CHAIN_BATCH_SIZE,
-  getChainRows,
-  getFarmFusionRows,
-  getFarmingRows,
-  getFlipRows,
-  getFusionRows,
-  getInventoryRows,
-  type ChainResult,
-  type ChainRow,
-  type FarmFusionRow,
-  type FarmingRow,
-  type FlipRow,
-  type FusionRow,
-  type InventoryRow,
-  type MarketSettings,
-} from "../../services";
+import { CHAIN_BATCH_SIZE, type ChainRow, type FarmFusionRow, type FarmingRow, type FlipRow, type FusionRow, type InventoryRow } from "../../services";
 import { formatLargeNumber, formatQuantity } from "../../utilities";
 import type { Data } from "../../types/types";
 import { ChainDetails } from "./ChainDetails";
 import { BoughtInput, FarmedInput, FillTime, Price, ShardName, SpreadValue } from "./controls";
 import { coinClass } from "./styles";
-import { sortableHours } from "./tableState";
+import { chainModel, farmFusionModel, farmingModel, flipModel, fusionModel, inventoryModel, type TableModel } from "./tableModels";
 import type { ColumnDef, Loaded, OpenBook, TableConfig } from "./types";
 
-/* The Profits tabs: their columns, rows and texts. */
+/* The Profits tabs: their columns and texts, on top of their data side in tableModels.ts. */
 
 // ─── Column builders ───
+
+/** A tab's columns with each one's sort key from its model; a column without one can't be sorted. */
+const sortedBy =
+  <R,>(model: TableModel<R>, columns: (loaded: Loaded, openBook: OpenBook) => ColumnDef<R>[]) =>
+  (loaded: Loaded, openBook: OpenBook): ColumnDef<R>[] =>
+    columns(loaded, openBook).map((column) => {
+      const sortKey = model.sortKeys[column.id];
+      return sortKey ? { ...column, sortValue: (row: R) => sortKey(row, loaded.data) } : column;
+    });
 
 /** How a number column shows its value. */
 const show = {
@@ -44,12 +37,11 @@ const show = {
 
 const dash = <span className="text-slate-500">–</span>;
 
-/** A sortable number column: `value` is both what's shown and what's sorted by. */
+/** A number column: `value` is what's shown (its sort key is in the tab's model). */
 const numberColumn = <R,>(id: string, label: string, title: string, value: (row: R) => number, render = show.coins): ColumnDef<R> => ({
   id,
   label,
   title,
-  sortValue: value,
   render: (row) => render(value(row)),
 });
 
@@ -58,7 +50,6 @@ const priceColumn = <R,>(id: string, label: string, title: string, value: (row: 
   id,
   label,
   title,
-  sortValue: value,
   render: (row) => (
     <span className="text-slate-300">
       <Price value={value(row)} overridden={overridden(row)} />
@@ -71,7 +62,6 @@ const hoursColumn = <R,>(id: string, label: string, title: string, value: (row: 
   id,
   label,
   title,
-  sortValue: (row) => sortableHours(value(row)),
   render: (row) => <FillTime hours={value(row)} />,
 });
 
@@ -81,7 +71,6 @@ const shardColumn = <R extends { shardId: string }>(data: Data, openBook: OpenBo
   label: "Shard",
   align: "left",
   alwaysVisible: true,
-  sortValue: (row) => data.shards[row.shardId]?.name ?? "",
   render: (row) => <ShardName data={data} shardId={row.shardId} onOpen={openBook} />,
 });
 
@@ -91,7 +80,6 @@ const resultColumn = <R extends { outputId: string; outputQuantity: number }>(da
   label: "Result",
   align: "left",
   alwaysVisible: true,
-  sortValue: (row) => data.shards[row.outputId]?.name ?? "",
   render: (row) => <ShardName data={data} shardId={row.outputId} amount={row.outputQuantity} onOpen={openBook} />,
 });
 
@@ -103,7 +91,6 @@ const worstSpreadColumn = <R extends { maxSpread: number }>(): ColumnDef<R> => (
   label: "Worst spread",
   title:
     "Widest spread (as a share of the buy order) among the shards this row prices. A huge spread usually means a near-empty or lowball order book, where the listed price won't hold.",
-  sortValue: (row) => (Number.isFinite(row.maxSpread) ? row.maxSpread : Number.MAX_VALUE),
   render: (row) =>
     Number.isFinite(row.maxSpread) ? (
       <span className={row.maxSpread > 1 ? "text-amber-300" : "text-slate-300"}>{(row.maxSpread * 100).toFixed(0)}%</span>
@@ -119,7 +106,6 @@ const optionalProfitColumn = <R,>(id: string, label: string, title: string, valu
   id,
   label,
   title,
-  sortValue: (row) => value(row) ?? -Number.MAX_VALUE,
   render: (row) => {
     const profit = value(row);
     return profit === null ? dash : show.signed(profit);
@@ -132,7 +118,6 @@ const spreadColumns = <R extends { spread: FarmingRow["spread"] }>(withPercent: 
     id: "spread",
     label: "Spread",
     title: "Cheapest sell offer minus highest buy order",
-    sortValue: (row) => row.spread?.spread ?? 0,
     render: (row) => <SpreadValue spread={row.spread} />,
   },
   ...(withPercent
@@ -141,7 +126,6 @@ const spreadColumns = <R extends { spread: FarmingRow["spread"] }>(withPercent: 
           id: "spreadPercent",
           label: "Spread %",
           title: "Spread as a share of the highest buy order",
-          sortValue: (row: R) => row.spread?.percent ?? 0,
           render: (row: R) => <SpreadValue spread={row.spread} percent />,
         },
       ]
@@ -150,7 +134,6 @@ const spreadColumns = <R extends { spread: FarmingRow["spread"] }>(withPercent: 
     id: "tenPercentOffer",
     label: "10% offer",
     title: TEN_PERCENT_OFFER,
-    sortValue: (row) => row.spread?.tenPercentOffer ?? 0,
     render: (row) => (row.spread ? show.coins(row.spread.tenPercentOffer) : dash),
   },
 ];
@@ -241,16 +224,12 @@ const farmingColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<Farming
 };
 
 export const farmingTable: TableConfig<FarmingRow> = {
-  id: "farming",
+  ...farmingModel,
   label: "Farming",
   icon: Pickaxe,
   description:
     "Shards you can hunt directly, with your rate from the calculator settings. Realistic/h only counts what the Bazaar takes at your market share; Real/h also prices it from the order book.",
-  rows: (loaded, settings) => getFarmingRows(loaded.data, loaded, settings, loaded.farmCosts),
-  columns: farmingColumns,
-  initialSort: "realCoinsPerHour",
-  rowKey: (row) => row.shardId,
-  shardIdsOf: (row) => [row.shardId],
+  columns: sortedBy(farmingModel, farmingColumns),
   searchPlaceholder: "Search shards...",
   emptyText: "No shards found.",
 };
@@ -274,7 +253,6 @@ const fusionColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colu
       id: "profit",
       label: "Profit",
       title: "Value minus cost, per fusion",
-      sortValue: (row) => row.profit,
       render: (row) => {
         const overridden = inputsOverridden(row);
         return (
@@ -289,7 +267,6 @@ const fusionColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colu
       id: "margin",
       label: "Margin",
       title: "Profit as a share of the cost",
-      sortValue: (row) => row.margin,
       render: (row) => <span className={coinClass(row.margin)}>{(row.margin * 100).toFixed(1)}%</span>,
     },
     numberColumn("volume", "Volume/h", "Hourly Bazaar volume of the least traded shard in this fusion", (row) => row.volume, show.volume),
@@ -327,37 +304,17 @@ const fusionColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colu
 };
 
 export const fusionTable: TableConfig<FusionRow> = {
-  id: "fusions",
+  ...fusionModel,
   label: "Fusions",
   icon: Hammer,
   description:
     "Buy the inputs, fuse, sell the result. Profit is per fusion after tax; Max/h is how many fusions the Bazaar volume allows at your market share. The Real columns price an hour's worth from the order book.",
-  rows: (loaded, settings) => getFusionRows(loaded.data, loaded, settings, loaded.crocodileMultiplier),
-  columns: fusionColumns,
-  initialSort: "realProfitPerHour",
-  rowKey: (row) => `${row.outputId}|${row.inputs[0]}|${row.inputs[1]}|${row.outputQuantity}`,
-  shardIdsOf: (row) => [row.outputId, ...row.inputs],
-  profitOf: (row) => row.profit,
-  spreadOf: (row) => row.maxSpread,
+  columns: sortedBy(fusionModel, fusionColumns),
   searchPlaceholder: "Search input or result...",
   emptyText: "No fusions found.",
 };
 
 // ─── Fusion chains ───
-
-/**
- * The multi-step solve, once per loaded snapshot and settings: the rows and every row's
- * details need the same result, and solving takes ~50 ms.
- */
-const chainCache = new WeakMap<Loaded, { key: string; result: ChainResult }>();
-const chainsFor = (loaded: Loaded, settings: MarketSettings): ChainResult => {
-  const key = `${settings.taxPercent}|${settings.sellMode}`;
-  const cached = chainCache.get(loaded);
-  if (cached?.key === key) return cached.result;
-  const result = getChainRows(loaded.data, loaded, settings, loaded.crocodileLevel);
-  chainCache.set(loaded, { key, result });
-  return result;
-};
 
 const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): ColumnDef<ChainRow>[] => [
   resultColumn(data, openBook),
@@ -388,7 +345,6 @@ const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colum
     id: "profit",
     label: "Profit/shard",
     title: "Sale price after tax minus cost, per shard",
-    sortValue: (row) => row.profit,
     render: (row) => (
       <span
         className={`font-medium ${row.usesOverride ? "text-amber-300" : coinClass(row.profit)}`}
@@ -403,7 +359,6 @@ const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colum
     id: "margin",
     label: "Margin",
     title: "Profit as a share of the cost",
-    sortValue: (row) => row.margin,
     render: (row) => <span className={coinClass(row.margin)}>{(row.margin * 100).toFixed(1)}%</span>,
   },
   numberColumn(
@@ -433,20 +388,14 @@ const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colum
 ];
 
 export const chainTable: TableConfig<ChainRow> = {
-  id: "chains",
+  ...chainModel,
   label: "Fusion chains",
   icon: GitFork,
   description: `Multi-step fusions: buy the raw shards, fuse up the cheapest way (inputs may be fused themselves), sell the result. The same solver as the calculator, with your "Buy inputs via" prices as costs. Open a row to see the tree and the shopping list for ${CHAIN_BATCH_SIZE} shards.`,
-  rows: (loaded, settings) => chainsFor(loaded, settings).rows,
-  columns: chainColumns,
-  initialSort: "profit",
-  rowKey: (row) => row.outputId,
-  shardIdsOf: (row) => [row.outputId, ...row.materials.keys()],
-  profitOf: (row) => row.profit,
-  spreadOf: (row) => row.maxSpread,
+  columns: sortedBy(chainModel, chainColumns),
   searchPlaceholder: "Search result or material...",
   emptyText: "No fusion chains found.",
-  details: (row, loaded, settings) => createElement(ChainDetails, { row, chains: chainsFor(loaded, settings), data: loaded.data, buyPrices: loaded.buyPrices }),
+  details: (row, loaded, settings) => createElement(ChainDetails, { row, loaded, settings }),
 };
 
 // ─── Flips ───
@@ -455,12 +404,11 @@ const flipColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<FlipRow>[]
   shardColumn(data, openBook),
   numberColumn("buyOrder", "Buy at", "Highest buy order: where your buy order goes", (row) => row.buyOrder),
   numberColumn("sellOffer", "Sell at", "Cheapest sell offer: where your sell offer goes", (row) => row.sellOffer),
-  { id: "spread", label: "Spread", title: "Sell at minus buy at", sortValue: (row) => row.spread, render: (row) => <SpreadValue spread={row} /> },
+  { id: "spread", label: "Spread", title: "Sell at minus buy at", render: (row) => <SpreadValue spread={row} /> },
   {
     id: "spreadPercent",
     label: "Spread %",
     title: "Spread as a share of the buy price",
-    sortValue: (row) => row.percent,
     render: (row) => <SpreadValue spread={row} percent />,
   },
   numberColumn("profit", "Profit", "Per shard: sell price after tax minus buy price", (row) => row.profit, show.signedBold),
@@ -493,18 +441,12 @@ const flipColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<FlipRow>[]
 ];
 
 export const flipTable: TableConfig<FlipRow> = {
-  id: "flips",
+  ...flipModel,
   label: "Flips",
   icon: Repeat,
   description:
     "Buy with a buy order at the highest buy order, sell with a sell offer at the cheapest sell offer. Profit is per shard after tax. Flips always use live order book prices, never your price overrides.",
-  rows: (loaded, settings) => getFlipRows(loaded, settings),
-  columns: flipColumns,
-  initialSort: "profitPerHour",
-  rowKey: (row) => row.shardId,
-  shardIdsOf: (row) => [row.shardId],
-  profitOf: (row) => row.profit,
-  spreadOf: (row) => row.percent,
+  columns: sortedBy(flipModel, flipColumns),
   searchPlaceholder: "Search shards...",
   emptyText: "No flips found.",
 };
@@ -550,18 +492,12 @@ const farmFusionColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<Farm
 ];
 
 export const farmFusionTable: TableConfig<FarmFusionRow> = {
-  id: "farmFusions",
+  ...farmFusionModel,
   label: "Fuse your farm",
   icon: Sprout,
   description:
     "Fuse the shards you farm (right, marked with a pickaxe) instead of selling them, with the input you buy (left). Gain compares it with selling the farmed shards; Fusions/h is limited by your farming rate and the market.",
-  rows: (loaded, settings) => getFarmFusionRows(loaded.data, loaded, settings, loaded.crocodileMultiplier),
-  columns: farmFusionColumns,
-  initialSort: "gainPerHour",
-  rowKey: (row) => `${row.outputId}|${row.inputs[0]}|${row.inputs[1]}|${row.outputQuantity}|${row.farmedId}`,
-  shardIdsOf: (row) => [row.outputId, ...row.inputs],
-  profitOf: (row) => row.gain,
-  spreadOf: (row) => row.maxSpread,
+  columns: sortedBy(farmFusionModel, farmFusionColumns),
   searchPlaceholder: "Search input or result...",
   emptyText: "No fusions found.",
 };
@@ -574,7 +510,6 @@ const inventoryColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<Inven
     id,
     label,
     title,
-    sortValue: (row) => value(row) ?? -1,
     render: (row) => {
       const price = value(row);
       return price === null ? dash : show.coins(price);
@@ -611,26 +546,19 @@ const inventoryColumns = ({ data }: Loaded, openBook: OpenBook): ColumnDef<Inven
 };
 
 export const inventoryTable: TableConfig<InventoryRow> = {
-  id: "inventory",
+  ...inventoryModel,
   label: "Inventory",
   icon: Backpack,
   description:
     "The shards in your inventory, imported here or on the Calculator page. Value uses the sale price; Real value is what selling the whole stack at once actually brings, from the order book.",
-  rows: (loaded, settings) => getInventoryRows(loaded.data, loaded, settings, loaded.inventory),
-  columns: inventoryColumns,
-  initialSort: "realValue",
-  rowKey: (row) => row.shardId,
-  shardIdsOf: (row) => [row.shardId],
+  columns: sortedBy(inventoryModel, inventoryColumns),
   searchPlaceholder: "Search shards...",
   emptyText: "No shards to show.",
-  ignoreMinVolume: true,
-  summary: (rows) =>
-    rows.length > 0 && (
+  summary: (totals) =>
+    totals.rows > 0 && (
       <p className="text-sm text-slate-300">
-        {rows.reduce((sum, row) => sum + row.owned, 0).toLocaleString()} shards worth{" "}
-        <span className="font-medium text-white">{formatLargeNumber(rows.reduce((sum, row) => sum + row.value, 0))}</span> coins at their price, or{" "}
-        <span className="font-medium text-green-400">{formatLargeNumber(rows.reduce((sum, row) => sum + row.realValue, 0))}</span> when sold all at once (after
-        tax).
+        {totals.owned.toLocaleString()} shards worth <span className="font-medium text-white">{formatLargeNumber(totals.value)}</span> coins at their price, or{" "}
+        <span className="font-medium text-green-400">{formatLargeNumber(totals.realValue)}</span> when sold all at once (after tax).
       </p>
     ),
 };

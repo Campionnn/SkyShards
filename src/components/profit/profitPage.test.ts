@@ -79,14 +79,10 @@ describe("per-tab state (pages-audit C4)", () => {
   });
 
   it("sorts by the saved column, or the tab's default when it's missing or unknown", () => {
-    const columns: ColumnDef<Row>[] = [
-      { id: "profit", label: "", sortValue: (row) => row.profit, render: () => null },
-      { id: "picture", label: "", render: () => null },
-    ];
-    expect(effectiveSort({ column: "profit", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "asc" });
-    expect(effectiveSort(undefined, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
-    expect(effectiveSort({ column: "removed", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
-    expect(effectiveSort({ column: "picture", direction: "asc" }, columns, "profit")).toEqual({ column: "profit", direction: "desc" });
+    const sortable = (columnId: string) => ["profit", "volume"].includes(columnId);
+    expect(effectiveSort({ column: "volume", direction: "asc" }, sortable, "profit")).toEqual({ column: "volume", direction: "asc" });
+    expect(effectiveSort(undefined, sortable, "profit")).toEqual({ column: "profit", direction: "desc" });
+    expect(effectiveSort({ column: "removed", direction: "asc" }, sortable, "profit")).toEqual({ column: "profit", direction: "desc" });
   });
 
   it("starts a new sort column descending and flips the active one", () => {

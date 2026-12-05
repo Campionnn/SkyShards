@@ -1,16 +1,33 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RecipeTreeNode, useTreeExpansion } from "../tree";
-import { CHAIN_BATCH_SIZE, type ChainResult, type ChainRow } from "../../services";
+import { CHAIN_BATCH_SIZE, pricedData, type ChainRow, type MarketSettings } from "../../services";
 import { formatLargeNumber, formatQuantity } from "../../utilities";
-import type { Data } from "../../types/types";
+import type { RecipeTree } from "../../types/types";
 import { ShardName } from "./controls";
+import { requestChainTree } from "./profitClient";
+import type { Loaded } from "./types";
 
 /**
  * A Fusion chains row opened up: the cheapest fusion tree for a batch of the shard, drawn with
- * the calculator's tree, and the shopping list of raw shards it needs.
+ * the calculator's tree, and the shopping list of raw shards it needs. The tree comes from the
+ * profit worker, which already solved the chains.
  */
-export const ChainDetails = ({ row, chains, data, buyPrices }: { row: ChainRow; chains: ChainResult; data: Data; buyPrices: Record<string, number> }) => {
-  const tree = useMemo(() => chains.treeFor(row.outputId), [chains, row.outputId]);
+export const ChainDetails = ({ row, loaded, settings }: { row: ChainRow; loaded: Loaded; settings: MarketSettings }) => {
+  const { data, buyPrices } = loaded;
+  const [tree, setTree] = useState<{ outputId: string; tree: RecipeTree } | null>(null);
+  useEffect(() => {
+    let current = true;
+    requestChainTree(loaded, settings, row.outputId)
+      .then((result) => {
+        if (current && result) setTree({ outputId: row.outputId, tree: result });
+      })
+      .catch((error: unknown) => console.error(error));
+    return () => {
+      current = false;
+    };
+  }, [loaded, settings, row.outputId]);
+  // The tree's coin labels read rate as a price here: chains price every shard at its buy price.
+  const treeData = useMemo(() => pricedData(data, buyPrices), [data, buyPrices]);
   const { expandedStates, toggle } = useTreeExpansion(row.outputId);
   const materials = [...row.materials].sort(([, a], [, b]) => b - a);
 
@@ -21,16 +38,17 @@ export const ChainDetails = ({ row, chains, data, buyPrices }: { row: ChainRow; 
           Cheapest way to make {CHAIN_BATCH_SIZE} with your Crocodile level, buying every raw shard as set in &quot;Buy inputs via&quot;. Click a step to expand
           it.
         </div>
-        {/* The tree's coin labels read rate as a price here: chains price every shard at its buy price. */}
-        <RecipeTreeNode
-          tree={tree}
-          data={chains.pricedData}
-          isTopLevel
-          nodeId={`chain-${row.outputId}`}
-          expandedStates={expandedStates}
-          onToggle={toggle}
-          ironManView={false}
-        />
+        {tree?.outputId === row.outputId && (
+          <RecipeTreeNode
+            tree={tree.tree}
+            data={treeData}
+            isTopLevel
+            nodeId={`chain-${row.outputId}`}
+            expandedStates={expandedStates}
+            onToggle={toggle}
+            ironManView={false}
+          />
+        )}
       </div>
       <div className="min-w-[16rem] space-y-1">
         <h4 className="text-sm font-semibold text-white">Shopping list</h4>

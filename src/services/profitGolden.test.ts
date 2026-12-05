@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PROFIT_SETTINGS, type ProfitSettings } from "../components/profit/profitSettings";
 import { chainTable, farmFusionTable, farmingTable, flipTable, fusionTable, inventoryTable } from "../components/profit/tables";
 import { PAGE_SIZE, filterRows, orderColumns, sortRows } from "../components/profit/tableState";
+import { computeView, createProfitServer, type ProfitResponse, type ViewQuery } from "../components/profit/tableView";
 import { TAX_PRESETS, taxMultiplierFrom } from "../components/profit/tax";
 import type { Loaded, TableConfig } from "../components/profit/types";
 import type { CalculationFormData } from "../schemas";
@@ -315,8 +316,38 @@ scenario(
   { farming: 25, fusions: 25, chains: 25, flips: 25, farmFusions: 25, inventory: 25 },
 );
 
-// The chains tab here is missing outputs whose buy-order price is below their best fusion cost
-// even when a sell offer makes them profitable (pages-audit A1, counted in "chains blind spot").
+describe("sorting by any column (defaults, no filters)", () => {
+  const state = useScenario({});
+
+  /** The first rows (by row key) each sortable column puts on top, both ways: pins every column's sort key. */
+  const sortTops = <R extends { volume: number }>(config: TableConfig<R>): string[] => {
+    const { loaded, market } = state.current;
+    const rows = config.rows(loaded, market);
+    return config
+      .columns(loaded, () => undefined)
+      .filter((column) => column.sortValue)
+      .map((column) => {
+        const top = (direction: "asc" | "desc", count: number) =>
+          sortRows(rows, { column: column.id, direction }, [column]).slice(0, count).map(config.rowKey).join(", ");
+        return `${column.id}: desc ${top("desc", 3)} | asc ${top("asc", 2)}`;
+      });
+  };
+
+  it.each(["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const)("%s", (tab) => {
+    const config = {
+      farming: farmingTable,
+      fusions: fusionTable,
+      chains: chainTable,
+      flips: flipTable,
+      farmFusions: farmFusionTable,
+      inventory: inventoryTable,
+    }[tab] as unknown as TableConfig<{ volume: number }>;
+    expect(sortTops(config)).toMatchSnapshot();
+  });
+});
+
+// Before A1 was fixed, the chains tab missed outputs here whose buy-order price is below their best
+// fusion cost even when a sell offer makes them profitable (see "chains blind spot").
 // Flips don't depend on the Buy/Sell modes, so they are only pinned with the defaults.
 scenario(
   "patient: buy order, sell offer",
@@ -412,5 +443,91 @@ describe("price overrides (pages-audit B1)", () => {
       // Flips never use overrides.
       flip: firstPage(flipTable, s, (r) => flipLine(data, r), { where: (r) => r.shardId === bambloom, filters: false }),
     }).toMatchSnapshot();
+  });
+});
+
+describe("profit worker (P6.2): the same rows as building them on the page", () => {
+  const state = useScenario({});
+  const patient = useScenario({ settings: { buyMode: "order", sellMode: "offer" } });
+  const TABS = { farming: farmingTable, fusions: fusionTable, chains: chainTable, flips: flipTable, farmFusions: farmFusionTable, inventory: inventoryTable };
+
+  /** What the worker answers for a tab with the page's default filters. */
+  const viewOf = (s: ScenarioState, tab: keyof typeof TABS, extra: Partial<ViewQuery> = {}) =>
+    computeView(s.loaded, {
+      tab,
+      settings: s.market,
+      query: "",
+      onlyProfitable: true,
+      minVolume: s.settings.minVolume,
+      maxSpreadPercent: s.settings.maxSpreadPercent,
+      sort: undefined,
+      limit: PAGE_SIZE,
+      ...extra,
+    });
+
+  it.each(Object.keys(TABS) as (keyof typeof TABS)[])("%s, defaults and Buy order + Sell offer", (tab) => {
+    for (const s of [state.current, patient.current]) {
+      const config = TABS[tab] as unknown as TableConfig<{ volume: number }>;
+      const page = firstPage(config, s, config.rowKey);
+      const view = viewOf(s, tab);
+      expect(view.rows.map((row) => config.rowKey(row as { volume: number }))).toEqual(page.slice(1));
+      expect(page[0]).toContain(`${view.total} rows, ${view.shown} shown`);
+    }
+  });
+
+  it("applies a search, a saved sort and the filters being off like the page", () => {
+    const s = state.current;
+    const config = fusionTable;
+    const rows = config.rows(s.loaded, s.market);
+    const lowerNames = new Map(Object.entries(s.loaded.data.shards).map(([id, shard]) => [id, shard.name.toLowerCase()]));
+    const filtered = filterRows(rows, config, { query: "salmon", lowerNames, onlyProfitable: false, minVolume: 0, maxSpreadPercent: 0 });
+    const expected = sortRows(
+      filtered,
+      { column: "cost", direction: "asc" },
+      config.columns(s.loaded, () => undefined),
+    ).slice(0, 10);
+    const view = viewOf(s, "fusions", {
+      query: "  Salmon ",
+      onlyProfitable: false,
+      maxSpreadPercent: 0,
+      sort: { column: "cost", direction: "asc" },
+      limit: 10,
+    });
+    expect(view.rows).toEqual(expected);
+    expect(view.shown).toBe(filtered.length);
+    // A saved sort on a column that no longer exists falls back to the tab's default.
+    expect(viewOf(s, "fusions", { sort: { column: "removed", direction: "asc" } }).sort).toEqual({ column: "realProfitPerHour", direction: "desc" });
+  });
+
+  it("answers only the newest of the views that queued up, and builds chain trees", () => {
+    const responses: ProfitResponse[] = [];
+    const scheduled: (() => void)[] = [];
+    const server = createProfitServer(
+      (response) => responses.push(response),
+      (run) => scheduled.push(run),
+    );
+    const query: ViewQuery = {
+      tab: "flips",
+      settings: state.current.market,
+      query: "",
+      onlyProfitable: true,
+      minVolume: 0,
+      maxSpreadPercent: 100,
+      sort: undefined,
+      limit: 3,
+    };
+    server.receive({ type: "market", marketId: 1, loaded: state.current.loaded });
+    server.receive({ type: "view", id: 1, marketId: 1, query });
+    server.receive({ type: "view", id: 2, marketId: 1, query: { ...query, limit: 5 } });
+    expect(responses).toEqual([{ type: "skipped", id: 1 }]);
+    scheduled.forEach((run) => run());
+    const answer = responses[1];
+    expect(answer.type === "view" && answer.id === 2 && answer.view.rows.length).toBe(5);
+
+    server.receive({ type: "chainTree", id: 3, marketId: 1, settings: state.current.market, outputId: idOf("SHARD_STARBORN") });
+    const tree = responses[2];
+    expect(tree.type === "chainTree" && tree.tree.method).toBe("recipe");
+    server.receive({ type: "chainTree", id: 4, marketId: 9, settings: state.current.market, outputId: idOf("SHARD_STARBORN") });
+    expect(responses[3]).toEqual({ type: "error", id: 4, message: "No market 9" });
   });
 });

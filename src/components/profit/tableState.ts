@@ -1,6 +1,8 @@
-import { useState } from "react";
-import type { ColumnDef, SortState, TableConfig } from "./types";
+import type { ColumnDef, SortDirection, SortState } from "./types";
 import type { TableId } from "./profitSettings";
+import type { TableModel } from "./tableModels";
+
+/* Table helpers without React, so the profit worker can use them too. */
 
 export const PAGE_SIZE = 25;
 
@@ -11,36 +13,25 @@ export const toggleSort = (current: SortState, column: string): SortState => ({
 });
 
 /** A tab's saved sort, or its default (descending by `initial`) when none is saved or the saved column can't sort (any more). */
-export const effectiveSort = <R>(saved: SortState | undefined, columns: ColumnDef<R>[], initial: string): SortState =>
-  saved && columns.some((column) => column.id === saved.column && column.sortValue) ? saved : { column: initial, direction: "desc" };
-
-/**
- * Shows PAGE_SIZE rows, plus PAGE_SIZE more per "Show more" click; "Show less" goes back to the
- * first PAGE_SIZE. The count belongs to `resetKey` (filters and sort), so changing any of them
- * starts again at the first page.
- */
-export const usePaging = (resetKey: string) => {
-  const [paging, setPaging] = useState({ key: resetKey, limit: PAGE_SIZE });
-  const limit = paging.key === resetKey ? paging.limit : PAGE_SIZE;
-  return {
-    limit,
-    showMore: () => setPaging({ key: resetKey, limit: limit + PAGE_SIZE }),
-    showLess: () => setPaging({ key: resetKey, limit: PAGE_SIZE }),
-  };
-};
+export const effectiveSort = (saved: SortState | undefined, sortable: (columnId: string) => boolean, initial: string): SortState =>
+  saved && sortable(saved.column) ? saved : { column: initial, direction: "desc" };
 
 /** Compares names like localeCompare, but set up once instead of on every comparison. */
 const nameCollator = new Intl.Collator();
 
-/** Sorts by the given column. Each row's sort value is worked out once, not on every comparison. */
-export const sortRows = <R>(rows: R[], sort: SortState, columns: ColumnDef<R>[]) => {
-  const sortValue = columns.find((column) => column.id === sort.column)?.sortValue;
-  if (!sortValue) return rows;
-  const factor = sort.direction === "asc" ? 1 : -1;
+/** Sorts by a sort key. Each row's key is worked out once, not on every comparison. */
+export const sortRowsBy = <R>(rows: R[], direction: SortDirection, sortKey: (row: R) => number | string): R[] => {
+  const factor = direction === "asc" ? 1 : -1;
   return rows
-    .map((row) => ({ row, key: sortValue(row) }))
+    .map((row) => ({ row, key: sortKey(row) }))
     .sort((a, b) => (typeof a.key === "string" ? nameCollator.compare(a.key, b.key as string) : a.key - (b.key as number)) * factor)
     .map(({ row }) => row);
+};
+
+/** Sorts by the given column; rows stay as they are for a column that can't sort. */
+export const sortRows = <R>(rows: R[], sort: SortState, columns: ColumnDef<R>[]) => {
+  const sortValue = columns.find((column) => column.id === sort.column)?.sortValue;
+  return sortValue ? sortRowsBy(rows, sort.direction, sortValue) : rows;
 };
 
 export interface RowFilters {
@@ -55,7 +46,11 @@ export interface RowFilters {
 }
 
 /** The rows a tab shows. Filters a tab doesn't have (no profitOf / spreadOf) don't apply to it. */
-export const filterRows = <R extends { volume: number }>(rows: R[], config: TableConfig<R>, filters: RowFilters): R[] => {
+export const filterRows = <R extends { volume: number }>(
+  rows: R[],
+  config: Pick<TableModel<R>, "profitOf" | "spreadOf" | "shardIdsOf" | "ignoreMinVolume">,
+  filters: RowFilters,
+): R[] => {
   const { profitOf, spreadOf, shardIdsOf } = config;
   const { query, lowerNames, onlyProfitable, minVolume, maxSpreadPercent } = filters;
   const maxSpread = spreadOf && maxSpreadPercent > 0 ? maxSpreadPercent / 100 : Infinity;

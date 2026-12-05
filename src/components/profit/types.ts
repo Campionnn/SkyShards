@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { MarketData, MarketSettings } from "../../services";
 import type { Data } from "../../types/types";
-import type { TableId } from "./profitSettings";
+import type { TableModel } from "./tableModels";
 
 /** Shard data plus the Bazaar view the calculations read (prices with overrides, volumes, order books). */
 export interface Loaded extends MarketData {
@@ -47,28 +47,20 @@ export interface ColumnDef<R> {
   alwaysVisible?: boolean;
 }
 
-/** Everything that makes one tab: its texts, its rows and its columns. */
-export interface TableConfig<R> {
-  id: TableId;
+/**
+ * Everything that makes one tab: its data side (rows, filters, sort keys: `TableModel`, which the
+ * profit worker runs) plus its texts and columns.
+ */
+export interface TableConfig<R> extends TableModel<R> {
   label: string;
   icon: LucideIcon;
   description: string;
-  rows: (loaded: Loaded, settings: MarketSettings) => R[];
+  /** The columns; their `sortValue` comes from the model's `sortKeys`. */
   columns: (loaded: Loaded, openBook: OpenBook) => ColumnDef<R>[];
-  initialSort: string;
-  rowKey: (row: R) => string;
-  /** Shards the search matches against. */
-  shardIdsOf: (row: R) => string[];
-  /** With it, the tab gets an "Only profitable" filter (on by default). */
-  profitOf?: (row: R) => number;
-  /** With it, the tab gets the "Max spread" filter: spread as a share of the buy price (0.5 = 50 %). */
-  spreadOf?: (row: R) => number;
   searchPlaceholder: string;
   emptyText: string;
-  /** Rows this tab always shows, whatever the Min. volume setting (e.g. your own shards). */
-  ignoreMinVolume?: boolean;
-  /** A line above the table, e.g. a total over all rows. */
-  summary?: (rows: R[]) => ReactNode;
+  /** A line above the table, from the model's `totals` over all rows. */
+  summary?: (totals: Record<string, number>) => ReactNode;
   /** With it, a row can be clicked open to show this below it (e.g. a fusion tree). */
   details?: (row: R, loaded: Loaded, settings: MarketSettings) => ReactNode;
 }

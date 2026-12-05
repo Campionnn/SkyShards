@@ -82,8 +82,8 @@ const coinParams = (buyPrices: Record<string, number>, crocodileLevel: number): 
   crocodileLevel,
 });
 
-/** `data` with every shard's rate replaced by its buy price, as the solver reads it in coin mode. */
-const withPriceRates = (data: Data, buyPrices: Record<string, number>): Data => ({
+/** `data` with every shard's rate replaced by its buy price, as the solver reads it in coin mode (and a chain's tree shows it). */
+export const pricedData = (data: Data, buyPrices: Record<string, number>): Data => ({
   recipes: data.recipes,
   shards: Object.fromEntries(Object.entries(data.shards).map(([id, shard]) => [id, { ...shard, rate: buyPrices[id] ?? Infinity }])),
 });
@@ -164,10 +164,10 @@ const bestRecipes = (data: Data, minCosts: Map<string, number>, choices: Map<str
 export const getChainRows = (data: Data, market: MarketData, settings: MarketSettings, crocodileLevel: number): ChainResult => {
   const keep = afterTax(settings.taxPercent);
   const params = coinParams(market.buyPrices, crocodileLevel);
-  const pricedData = withPriceRates(data, market.buyPrices);
-  const { minCosts, choices } = computeMinCosts(pricedData, params);
+  const priced = pricedData(data, market.buyPrices);
+  const { minCosts, choices } = computeMinCosts(priced, params);
   const crocodileMultiplier = 1 + (2 * crocodileLevel) / 100;
-  const best = bestRecipes(pricedData, minCosts, choices, crocodileMultiplier);
+  const best = bestRecipes(priced, minCosts, choices, crocodileMultiplier);
   // With a Crocodile pet, reptile recipes can make fusing loops cheaper on every lap; the
   // calculator's cycle nodes keep such a loop finite, exactly as in its own trees.
   const cycleNodes = findCycleNodesIfNeeded(choices, params, []);
@@ -178,7 +178,7 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
   const treeFor = (outputId: string): RecipeTree => {
     let tree: RecipeTree;
     if (inCycle.has(outputId)) {
-      tree = buildRecipeTree(pricedData, outputId, choices, cycleNodes, params);
+      tree = buildRecipeTree(priced, outputId, choices, cycleNodes, params);
     } else {
       const recipe = best.get(outputId)!.recipe;
       const [input1, input2] = recipe.inputs;
@@ -186,12 +186,12 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
         shard: outputId,
         method: "recipe",
         recipe,
-        inputs: [buildRecipeTree(pricedData, input1, choices, cycleNodes, params), buildRecipeTree(pricedData, input2, choices, cycleNodes, params)],
+        inputs: [buildRecipeTree(priced, input1, choices, cycleNodes, params), buildRecipeTree(priced, input2, choices, cycleNodes, params)],
         quantity: 0,
         craftsNeeded: 0,
       };
     }
-    assignQuantities(tree, CHAIN_BATCH_SIZE, pricedData, { total: 0 }, crocodileMultiplier);
+    assignQuantities(tree, CHAIN_BATCH_SIZE, priced, { total: 0 }, crocodileMultiplier);
     return tree;
   };
 
@@ -233,5 +233,5 @@ export const getChainRows = (data: Data, market: MarketData, settings: MarketSet
       usesOverride: [...materials.keys()].some((id) => market.buyOverrides.has(id)),
     });
   }
-  return { rows, pricedData, treeFor };
+  return { rows, pricedData: priced, treeFor };
 };

@@ -593,3 +593,110 @@ exports[`price overrides (pages-audit B1) > buy order, sell offer 1`] = `
   ],
 }
 `;
+
+exports[`sorting by any column (defaults, no filters) > chains 1`] = `
+[
+  "output: desc R84, U24, U36 | asc R23, E8",
+  "depth: desc R54, R55, L11 | asc C1, C2",
+  "costPerShard: desc L42, L46, E57 | asc C2, C1",
+  "price: desc L42, L44, L36 | asc C14, C29",
+  "profit: desc L44, U73, R46 | asc L46, E57",
+  "margin: desc R65, C3, U73 | asc C38, R97",
+  "batchProfit: desc U73, R46, R65 | asc L46, E57",
+  "fusionsPerBatch: desc R10, R36, L15 | asc C1, C2",
+  "volume: desc C11, E39, C12 | asc U85, L35",
+  "shardsPerHour: desc E39, C6, C14 | asc U85, L35",
+  "profitPerHour: desc R51, R65, R33 | asc C2, C4",
+  "maxSpread: desc R70, R47, R5 | asc L18, L36",
+  "fillHours: desc C1, C2, C3 | asc C1, C2",
+]
+`;
+
+exports[`sorting by any column (defaults, no filters) > farmFusions 1`] = `
+[
+  "output: desc R84|C1|R81|1|R81, R84|C2|R81|1|R81, R84|C3|R81|1|R81 | asc R23|C1|R11|1|R11, R23|C2|R11|1|R11",
+  "farmRate: desc C2|C11|U1|2|C11, C2|C11|U2|2|C11, C2|C11|U3|2|C11 | asc C1|C4|E46|2|E46, C1|C7|E46|2|E46",
+  "sellValue: desc R31|R25|R25|1|R25, C1|C4|R25|2|R25, C1|C7|R25|2|R25 | asc C1|C4|L49|2|L49, C1|C7|L49|2|L49",
+  "boughtCost: desc C1|C4|L42|2|C4, C1|C7|L42|2|C7, C1|C10|L42|2|C10 | asc C7|C4|C4|1|C4, C8|C5|C5|1|C5",
+  "revenue: desc L44|L21|L41|2|L21, L36|L15|L30|2|L30, L35|U79|E49|2|U79 | asc C14|C1|C11|1|C11, C14|C2|C11|1|C11",
+  "gain: desc L13|E13|E37|2|E13, R65|U49|U49|2|U49, R34|R76|E39|2|R76 | asc R31|R25|L42|1|R25, R1|R25|L42|2|R25",
+  "volume: desc E33|C5|E27|1|E27, E33|C11|E27|1|E27, E33|C12|E27|1|E27 | asc U85|U82|L4|1|U82, U85|U82|L4|1|L4",
+  "fusionsPerHour: desc E39|E26|E33|1|E33, C12|C9|E26|1|C9, E39|C36|E33|1|E33 | asc E58|E46|E46|1|E46, C1|C4|E46|2|E46",
+  "gainPerHour: desc U71|C11|U68|1|U68, U71|C5|U68|1|U68, U71|C29|U68|1|U68 | asc R97|R95|L4|1|R95, R31|U73|R25|1|R25",
+  "maxSpread: desc C1|C4|L49|2|L49, C1|C7|L49|2|L49, C1|C10|L49|2|L49 | asc E27|U57|E24|1|U57, E27|U57|E24|1|E24",
+]
+`;
+
+exports[`sorting by any column (defaults, no filters) > farming 1`] = `
+[
+  "name: desc R84, U24, U36 | asc R23, E8",
+  "rate: desc C11, C5, U20 | asc E46, R94",
+  "price: desc R25, L54, L45 | asc C14, C29",
+  "volume: desc C5, E33, C11 | asc U85, U57",
+  "spread: desc R25, U73, L46 | asc C43, C11",
+  "spreadPercent: desc U23, R23, L27 | asc C43, U57",
+  "tenPercentOffer: desc R25, L54, U73 | asc C11, C5",
+  "realisticCoinsPerHour: desc E51, E26, C10 | asc U85, R84",
+  "realPrice: desc R25, L54, L45 | asc C14, C29",
+  "realCoinsPerHour: desc E51, E26, C10 | asc U85, R84",
+  "coinsPerHour: desc R95, R25, U73 | asc R84, E46",
+  "competitors: desc R44, C43, R18 | asc U23, R67",
+  "sellHours: desc C4, C5, C6 | asc C4, C5",
+]
+`;
+
+exports[`sorting by any column (defaults, no filters) > flips 1`] = `
+[
+  "name: desc R84, U24, U36 | asc R23, E8",
+  "buyOrder: desc L42, R25, L44 | asc C14, C29",
+  "sellOffer: desc L42, R25, L44 | asc C11, C5",
+  "spread: desc R25, U73, L42 | asc C43, C11",
+  "spreadPercent: desc R47, R5, U23 | asc C43, U57",
+  "profit: desc R25, U73, L42 | asc C43, C36",
+  "volume: desc C5, E33, C11 | asc U85, L35",
+  "flipsPerHour: desc C5, E33, C11 | asc U85, L35",
+  "profitPerHour: desc R67, E6, R79 | asc C43, U85",
+  "tenPercentOffer: desc L42, R25, L44 | asc C11, C5",
+  "tenPercentProfit: desc R25, U73, L42 | asc C43, C36",
+  "tenPercentProfitPerHour: desc R67, E6, R79 | asc C43, U85",
+  "buyOrderCount: desc R6, R78, R21 | asc C64, U45",
+  "sellOfferCount: desc R44, C43, R18 | asc U23, R22",
+  "fillHours: desc L35, U85, E44 | asc R19, C34",
+]
+`;
+
+exports[`sorting by any column (defaults, no filters) > fusions 1`] = `
+[
+  "output: desc R84|C1|R81|1, R84|C2|R81|1, R84|C3|R81|1 | asc R23|C1|R11|1, R23|C2|R11|1",
+  "cost: desc R1|R25|L42|2, R31|R25|L42|1, R31|R25|R25|1 | asc C14|C11|C11|1, C14|C5|C11|1",
+  "revenue: desc L42|L36|L39|2, L44|L1|L41|2, L44|L2|L41|2 | asc C14|C1|C11|1, C14|C2|C11|1",
+  "profit: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc R31|R25|L42|1, R1|R25|L42|2",
+  "margin: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc C14|C11|L42|1, C29|C26|L42|1",
+  "volume: desc E39|C5|E33|1, E39|C11|E33|1, E39|C12|E33|1 | asc U85|U82|L4|1, L35|L4|L32|1",
+  "fusionsPerHour: desc E39|C5|E33|1, E39|C11|E33|1, E39|C12|E33|1 | asc L35|U79|E49|2, U85|U82|L4|1",
+  "profitPerHour: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc C1|C4|U1|2, C1|C4|U2|2",
+  "realProfit: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc R31|R25|L42|1, R1|R25|L42|2",
+  "realFusionsPerHour: desc E39|C5|E33|1, E39|C11|E33|1, E39|C12|E33|1 | asc L35|U79|E49|2, U85|U82|L4|1",
+  "realProfitPerHour: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc C1|C4|U1|2, C1|C4|U2|2",
+  "instantProfit: desc R65|U10|U49|2, R65|U49|U49|2, R65|U10|R10|2 | asc R31|R25|L42|1, R1|R25|L42|2",
+  "patientProfit: desc L42|L36|L39|2, L44|L21|L41|2, L44|L2|L41|2 | asc R70|R67|L4|1, R70|R68|L4|1",
+  "maxSpread: desc R70|R67|L4|1, R70|R68|L4|1, R70|R69|L4|1 | asc E27|U57|E24|1, E27|U85|E24|1",
+  "fillHours: desc C1|C4|U1|2, C1|C4|U2|2, C1|C4|U3|2 | asc C1|C4|U1|2, C1|C4|U2|2",
+]
+`;
+
+exports[`sorting by any column (defaults, no filters) > inventory 1`] = `
+[
+  "name: desc R62, U20, L49 | asc R23, R4",
+  "owned: desc U20, U25, R4 | asc L15, R23",
+  "price: desc L15, R4, U25 | asc L49, U20",
+  "value: desc U25, R4, U20 | asc L49, R23",
+  "realPrice: desc L15, R4, U25 | asc L49, U20",
+  "realValue: desc U25, R4, U20 | asc L49, R23",
+  "volume: desc U20, L15, U25 | asc L49, R23",
+  "spread: desc R23, R4, U25 | asc L49, U20",
+  "tenPercentOffer: desc L15, R4, R23 | asc L49, U20",
+  "competitors: desc U20, U25, R4 | asc L49, U20",
+  "sellHours: desc U20, U25, R4 | asc U20, U25",
+]
+`;
