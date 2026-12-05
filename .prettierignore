@@ -6,8 +6,16 @@ src/desc.json
 src/data/font-default.json
 src/data/glyphMap.ts
 src/services/__snapshots__
-.claude/settings.local.json
+.claude
 .design-sync
 .ds-sync
 .idea
 *.md
+# Local-only folders (versioned in the local-only repo, not in git)
+.dsh
+.git-local
+docs
+research
+tmp
+tools
+.screenshots

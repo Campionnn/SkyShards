@@ -41,6 +41,9 @@ export default defineConfig(({ mode }) => {
     // GITHUB_PAGES=true builds for the /SkyShards/ project path; the router derives its basename from BASE_URL.
     base: isGitHubPages ? "/SkyShards/" : "/",
     server: {
+      // Local-only folders (docs, research, scratch, headless Chrome profiles in tmp/) are not part of the app;
+      // watching them crashes the dev server with EBUSY on locked browser-profile files.
+      watch: { ignored: ["**/tmp/**", "**/research/**", "**/docs/**", "**/tools/**", "**/.claude/**", "**/.dsh/**", "**/.git-local/**", "**/.screenshots/**"] },
       proxy: {
         // In dev, hypixelService calls /api so the backend needs no CORS setup. Target is set in .env.local.
         "/api": {
