@@ -17,15 +17,28 @@ import {
   useTreeExpansion,
 } from "../components";
 import { useCustomRates, useCalculatorState } from "../hooks";
-import { DataService, type CompletionStep } from "../services";
+import { DataService, NON_ATTRIBUTE_SHARDS, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
-import type { RecipeOverride } from "../types/types";
+import type { RecipeOverride, Shard } from "../types/types";
 import type { ShardLevelKey } from "../constants";
 import { isFirstVisit, loadRecipeOverrides, saveRecipeOverrides, setSaveEnabled, saveProfileType, type ProfileType } from "../utilities";
 import { hasTarget, isTargetChange } from "./calculator/calculations";
 import { useCalculation } from "./calculator/useCalculation";
 import { useInventoryState } from "./calculator/useInventoryState";
 import { useInventoryOptimizer } from "./calculator/useInventoryOptimizer";
+
+/** Multi-shard mode: add a shard to the selection for `quantity`, or set its quantity if it is already selected. */
+const withSelectedShard = (form: CalculationFormData, shard: Shard, quantity: number): CalculationFormData => {
+  const keys = form.selectedShardKeys ?? [];
+  const quantities = form.shardQuantities ?? [];
+  return {
+    ...form,
+    selectedShardKeys: keys.includes(shard.id) ? keys : [...keys, shard.id],
+    shardQuantities: quantities.some((item) => item.shard.id === shard.id)
+      ? quantities.map((item) => (item.shard.id === shard.id ? { ...item, quantity } : item))
+      : [...quantities, { shard, quantity }],
+  };
+};
 
 /**
  * The calculator: settings form in the sidebar, results on the right.
@@ -103,12 +116,20 @@ export const CalculatorPage = () => {
   };
 
   // Clicking an attribute in the inventory modal targets that shard, for what is left to max it.
+  // In multi-shard mode it joins the selection instead (before, the click set the hidden single
+  // target and nothing visible happened); Chameleon, which Select Shards doesn't offer, is
+  // targeted on its own.
   const handleShardClickFromInventory = async (shardKey: string) => {
     try {
       const shards = await DataService.getInstance().loadShards();
       const shard = shards.find((s) => s.id === shardKey);
       if (!shard) return;
-      const updatedForm = { ...form, shard: shard.name, quantity: remainingToMax(shard.rarity, ownedAttributes.get(shardKey)) };
+      const quantity = remainingToMax(shard.rarity, ownedAttributes.get(shardKey));
+      const current = formRef.current;
+      const updatedForm =
+        current.materialsOnly && !NON_ATTRIBUTE_SHARDS.has(shardKey)
+          ? withSelectedShard(current, shard, quantity)
+          : { ...current, shard: shard.name, quantity, materialsOnly: false };
       setForm(updatedForm);
       schedule(updatedForm, 100);
     } catch (error) {
