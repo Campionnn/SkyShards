@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Modal } from "../ui";
+import { DialogFrame, ModalDialog } from "../ui";
 import type { OrderBook, OrderLevel } from "../../services";
 import { formatLargeNumber } from "../../utilities";
 import type { Data } from "../../types/types";
@@ -69,45 +68,40 @@ export const OrderBookModal = ({
   const [showList, setShowList] = useState(false);
   // Clicking the shard in the heading (the second click) goes to the Shards page, showing only that shard.
   const openOnShardsPage = (id: string) => navigate(`/shards?shard=${encodeURIComponent(id)}`);
+  if (shardId === null) return null;
+  // P2.9 modal theme pass: only the shell is the kit's dialog; the insides are restyled with the Profits page (P6.4).
   return (
-    <Modal
-      open={shardId !== null}
-      onClose={onClose}
-      labelledBy="order-book-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto p-4 space-y-4"
-    >
-      {shardId && (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="order-book-title" className="flex items-center gap-2 text-lg font-semibold text-white">
-              Order book: <ShardName data={data} shardId={shardId} onOpen={openOnShardsPage} openLabel="Open on the Shards page" />
-            </h2>
-            <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-white cursor-pointer" aria-label="Close">
-              <X className="w-5 h-5" />
+    <ModalDialog labelledBy="order-book-title" onClose={onClose} maxWidth="max-w-3xl">
+      <DialogFrame
+        id="order-book-title"
+        title={
+          <>
+            Order book: <ShardName data={data} shardId={shardId} onOpen={openOnShardsPage} openLabel="Open on the Shards page" />
+          </>
+        }
+        onClose={onClose}
+      >
+        {book ? (
+          <>
+            <DepthChart book={book} />
+            <button type="button" onClick={() => setShowList((current) => !current)} className="text-xs text-emerald-300 hover:underline cursor-pointer">
+              {showList ? "Hide order list" : "Show order list"}
             </button>
-          </div>
-          {book ? (
-            <>
-              <DepthChart book={book} />
-              <button type="button" onClick={() => setShowList((current) => !current)} className="text-xs text-emerald-300 hover:underline cursor-pointer">
-                {showList ? "Hide order list" : "Show order list"}
-              </button>
-              {showList && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <OrderSide title="Buy orders" levels={book.buyOrders} />
-                  <OrderSide title="Sell offers" levels={book.sellOffers} />
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-slate-400">This shard isn't on the Bazaar.</p>
-          )}
-          <p className="text-xs text-slate-500">
-            The Bazaar API shows the top 30 price levels per side, from the snapshot loaded{pricesAge === null ? ": unknown" : ` ${pricesAge}`}. Click the
-            shard's name above to open it on the Shards page.
-          </p>
-        </>
-      )}
-    </Modal>
+            {showList && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <OrderSide title="Buy orders" levels={book.buyOrders} />
+                <OrderSide title="Sell offers" levels={book.sellOffers} />
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-slate-400">This shard isn't on the Bazaar.</p>
+        )}
+        <p className="text-xs text-slate-500">
+          The Bazaar API shows the top 30 price levels per side, from the snapshot loaded{pricesAge === null ? ": unknown" : ` ${pricesAge}`}. Click the shard's
+          name above to open it on the Shards page.
+        </p>
+      </DialogFrame>
+    </ModalDialog>
   );
 };

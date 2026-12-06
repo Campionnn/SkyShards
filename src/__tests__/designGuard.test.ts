@@ -18,7 +18,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Folders that must stay on the design system. Grow this list; never shrink it. */
-export const GUARDED: string[] = ["src/components/ui", "src/components/layout"];
+export const GUARDED: string[] = ["src/components/ui", "src/components/layout", "src/components/modals"];
 
 /**
  * Files inside a guarded folder that are knowingly off-system, each with the reason and the plan
@@ -28,7 +28,6 @@ export const GUARDED: string[] = ["src/components/ui", "src/components/layout"];
 export const PENDING: Record<string, string> = {
   "src/components/ui/BrandIcons.tsx": "brand marks (Ko-fi fills); design-guard-ignore each with a reason in the chrome phase",
   "src/components/ui/MaterialItem.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip (Calculator revamp)",
-  "src/components/ui/Modal.tsx": "legacy, @deprecated; callers move to ModalDialog page by page (P2 modal layer pass)",
   "src/components/ui/RecipeCountBadge.tsx": "legacy (gradients), @deprecated; replaced by Pill",
   "src/components/ui/ShardChip.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip",
   "src/components/ui/ShardDescription.tsx": "Minecraft colour codes are data; tokens or reasoned ignores when the shard sheet lands",
@@ -108,10 +107,10 @@ export const RULES: Rule[] = [
 ];
 
 // SkyShards' legacy components (docs/design-system/components.md "Legacy components").
-const LEGACY_NAMES = ["Modal", "Tooltip", "ToggleSwitch", "FilterDropdown", "DropdownButton", "ShardPickerDropdown", "PageHeaderIcon", "SummaryCard"];
+// (ui/Modal was deleted in the P2.9 modal pass: ModalDialog + DialogFrame everywhere.)
+const LEGACY_NAMES = ["Tooltip", "ToggleSwitch", "FilterDropdown", "DropdownButton", "ShardPickerDropdown", "PageHeaderIcon", "SummaryCard"];
 const LEGACY_PATH = new RegExp(String.raw`(?:^|\/)(?:${LEGACY_NAMES.join("|")})$`);
 const LEGACY_FIX: Record<string, string> = {
-  Modal: "ModalDialog + DialogFrame (ui/ModalDialog)",
   Tooltip: "InfoHint (explanations), KitTooltip (name + shortcut) or a native title",
   ToggleSwitch: "Switch (ui/kit)",
   FilterDropdown: "Dropdown + MenuItem checked (ui/Popover) or ToggleChips",
@@ -243,7 +242,7 @@ describe("design guard rules", () => {
     ["<select value={v}>", "native-select"],
     ["if (window.confirm('Sure?')) go();", "native-dialog"],
     // SkyShards' legacy names (Greenhouse checks Panel / buttonClass here).
-    ['import { Modal } from "../ui";', "legacy-import"],
+    ['import { SummaryCard } from "../ui";', "legacy-import"],
     ['import {\n  KitButton,\n  Tooltip,\n} from "../ui";', "legacy-import"],
     ['import * as legacy from "../common/FilterDropdown";', "legacy-import"],
   ])("flags %s", (code, rule) => {

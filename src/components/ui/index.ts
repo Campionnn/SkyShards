@@ -42,8 +42,6 @@ export { useToast, type ToastAction } from "./toastContext";
 
 // Legacy (docs/design-system/components.md "Legacy components"): don't use in new UI. They stay
 // until every caller is migrated; the design guard keeps them in PENDING.
-/** @deprecated use `ModalDialog` + `DialogFrame`. */
-export { Modal } from "./Modal";
 /** @deprecated use `InfoHint` (explanations), `KitTooltip` (name + shortcut) or a native `title`. */
 export { Tooltip } from "./Tooltip";
 /** @deprecated use `Switch` (with an accessible `label`). */
