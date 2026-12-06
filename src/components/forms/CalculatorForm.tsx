@@ -144,8 +144,13 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
     onSubmitRef.current = onSubmit;
   });
 
+  // The form last handed to onSubmit. The shard/quantity effect below skips it: an edit that
+  // already submitted (a suggestion pick, Max) would otherwise run a second time, 300 ms later.
+  const submittedRef = useRef<CalculationFormData | null>(null);
+
   const submit = (updated: CalculationFormData) => {
     setForm(updated);
+    submittedRef.current = updated;
     onSubmit(updated);
   };
   const update = (patch: Partial<CalculationFormData>) => submit({ ...form, ...patch });
@@ -155,6 +160,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
     (patch: Partial<CalculationFormData>) => {
       const updated = { ...latestFormRef.current, ...patch };
       setForm(updated);
+      submittedRef.current = updated;
       onSubmitRef.current(updated);
     },
     [setForm],
@@ -163,7 +169,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   useEffect(() => {
     const checkAndSubmit = async () => {
       const current = latestFormRef.current;
-      if (current.shard.trim() === "") return;
+      if (current.shard.trim() === "" || current === submittedRef.current) return;
       const nameToKey = await DataService.getInstance().getShardNameToKeyMap();
       if (nameToKey[current.shard.trim().toLowerCase()]) onSubmitRef.current({ ...current, frogBonus: false });
     };
