@@ -42,6 +42,8 @@ export interface InventoryPolicy {
   keepValue?: (shard: ShardId) => number;
   /** With `keepValue`: also try recipe changes that owned shards make worth it (Stage B). */
   allowRecipeChanges: boolean;
+  /** Stage B re-solves at most this many times (default MAX_REPRICE_ROUNDS); fewer is faster, slightly less thorough. */
+  repriceRounds?: number;
 }
 
 export const DEFAULT_POLICY: InventoryPolicy = { disabled: new Set(), countOwnedTargets: true, allowRecipeChanges: true };

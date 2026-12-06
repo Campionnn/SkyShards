@@ -135,3 +135,29 @@ export const repriceContext = (ctx: PlanContext, priced: ReadonlyMap<ShardId, nu
   });
   return { data, params, overrides: ctx.overrides, minCosts, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, ctx.overrides) };
 };
+
+/** Re-solves kept per context: the optimizer plans many targets against the same owned shards. */
+const REPRICED_PER_CONTEXT = 8;
+const repricedCache = new WeakMap<PlanContext, Map<string, PlanContext>>();
+
+/**
+ * repriceContext, memoised per context on the exact prices (most recently used kept). The
+ * same inventory and keep values give the same re-solve whatever the target, so planning
+ * several targets against one inventory solves once.
+ */
+export const repriceContextCached = (ctx: PlanContext, priced: ReadonlyMap<ShardId, number>): PlanContext => {
+  const key = [...priced]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([shard, price]) => `${shard}:${price}`)
+    .join(",");
+  let cache = repricedCache.get(ctx);
+  if (!cache) repricedCache.set(ctx, (cache = new Map()));
+  let repriced = cache.get(key);
+  if (repriced) cache.delete(key);
+  else {
+    repriced = repriceContext(ctx, priced);
+    if (cache.size >= REPRICED_PER_CONTEXT) cache.delete(cache.keys().next().value!);
+  }
+  cache.set(key, repriced);
+  return repriced;
+};

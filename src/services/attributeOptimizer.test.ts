@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { maxQuantityForRarity } from "../constants";
-import { makeParams } from "../test/fixtures";
+import { Engine } from "../engine/engine";
+import { createEngineData } from "../engine/data/engineData";
+import { createOptimizerPlanner } from "../engine/optimizerPlanner";
+import { DEFAULT_KEEP_VALUE_SHARE, planTargets } from "../engine/plan";
+import { loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
 import type { Data } from "../types/types";
 import {
   MIN_SAVINGS_SHARE,
@@ -12,11 +16,17 @@ import {
   type Rarity,
 } from "./attributeOptimizer";
 import { CalculationService } from "./calculationService";
-import { InvCalculationService } from "./invCalculationService";
 
 /** Goes through parseData, i.e. the real fetch/build path; see src/test/setup.ts. */
 const PARAMS = makeParams({ hunterFortune: 200, craftPenalty: 0.8 });
-const invSvc = InvCalculationService.getInstance();
+
+/** The plan engine the worker runs, in-process: one solved context for PARAMS. */
+const engine = new Engine(createEngineData(loadFusionJson(), loadDefaultRates()));
+const context = () => engine.context(PARAMS, []).context;
+const plannerFor = () => {
+  const ctx = context();
+  return createOptimizerPlanner(ctx, { freelyUsable: (attributes) => ctx.freelyUsable(attributes), keepValueShare: DEFAULT_KEEP_VALUE_SHARE });
+};
 
 const loadData = () => CalculationService.getInstance().parseData(PARAMS);
 const cap = (data: Data, shardId: string) => maxQuantityForRarity(data.shards[shardId].rarity);
@@ -28,17 +38,16 @@ const attributesExcept = (data: Data, unmaxed: Record<string, number>) =>
 
 /** An uncommon whose cheapest max is fused, not farmed, so owning its materials matters. */
 const fusedTarget = async (data: Data) => {
-  const attributes = attributesExcept(data, {});
   for (const shardId of Object.keys(data.shards).sort()) {
     if (data.shards[shardId].rarity !== "uncommon") continue;
-    const result = await invSvc.calculateOptimalPath(shardId, cap(data, shardId), PARAMS, new Map(), [], attributes);
-    if (result.craftsNeeded > 0 && !result.totalQuantities.has(shardId)) return { shardId, materials: result.totalQuantities };
+    const { totals } = planTargets(context(), [{ shard: shardId, quantity: cap(data, shardId) }], new Map());
+    if (totals.crafts > 0 && !totals.farmed.has(shardId)) return { shardId, materials: new Map(totals.farmed) };
   }
   throw new Error("no fused uncommon in the data");
 };
 
 const optimize = async (inventory: Map<string, number>, attributes: Map<string, number>, options: OptimizeOptions = {}) =>
-  optimizeAttributes(await invSvc.createPlanner(PARAMS, [], attributes), inventory, attributes, options);
+  optimizeAttributes(plannerFor(), inventory, attributes, options);
 
 /** Deterministic pseudo-random profile: a third of the attributes unfinished, a spread of owned shards. */
 const randomProfile = (data: Data, seed: number) => {
@@ -163,6 +172,40 @@ describe("optimizeAttributes", () => {
     expectConsistent(data, inventory, attributes, plan);
   });
 
+  it("values owned shards for the attributes maxed so far, completions included (B15)", async () => {
+    const data = await loadData();
+    const { attributes, inventory } = randomProfile(data, 7);
+    const ctx = context();
+    const seen: Map<string, number>[] = [];
+    const planner = createOptimizerPlanner(ctx, {
+      freelyUsable: (current) => {
+        seen.push(new Map(current));
+        return ctx.freelyUsable(current);
+      },
+      keepValueShare: DEFAULT_KEEP_VALUE_SHARE,
+    });
+
+    const plan = await optimizeAttributes(planner, inventory, attributes);
+
+    // Plans after the first completion see it maxed (today's planner kept the attributes from before it).
+    expect(plan.completions.length).toBeGreaterThan(1);
+    const first = plan.completions[0];
+    const unfinishedBefore = (attributes.get(first.shardId) ?? 0) < cap(data, first.shardId);
+    expect(unfinishedBefore).toBe(true);
+    expect(seen.some((current) => current.get(first.shardId) === cap(data, first.shardId))).toBe(true);
+  });
+
+  it("plans each step against what the steps before it left (B16)", async () => {
+    const data = await loadData();
+    const { attributes, inventory } = randomProfile(data, 7);
+    const plan = await optimize(inventory, attributes);
+    plan.completions.forEach((step, i) => {
+      const before = i === 0 ? null : plan.completions[i - 1].remainingInventory;
+      if (before) expect(step.inventoryBefore, step.shardId).toEqual(new Map([...before].filter(([, quantity]) => quantity > 0)));
+      for (const [shardId, used] of step.inventoryUsed) expect(used, `${step.shardId}: ${shardId}`).toBeLessThanOrEqual(step.inventoryBefore.get(shardId) ?? 0);
+    });
+  });
+
   it("follows the chosen rarity order and minimum saving", async () => {
     const data = await loadData();
     const { attributes, inventory } = randomProfile(data, 11);
@@ -190,7 +233,7 @@ describe("optimizeAttributes", () => {
     const attributes = attributesExcept(data, { U57: 0, R9: 0 });
     const controller = new AbortController();
     controller.abort();
-    const planner = await invSvc.createPlanner(PARAMS, [], attributes);
+    const planner = plannerFor();
 
     let error: unknown = null;
     try {

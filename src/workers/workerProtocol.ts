@@ -61,14 +61,14 @@ export type EngineJob =
   | (JobBase & InventoryValuation & { kind: "plan"; targets: CalculationTarget[]; inventory: Map<string, number> })
   /** Options for the recipe-override modal. */
   | (JobBase & { kind: "alternatives"; shardId: string; context: AlternativeSelectionContext })
-  /** "Optimize Inventory" (services/attributeOptimizer). Long: reports progress and stops when cancelled. */
-  | (JobBase & {
-      kind: "optimize";
-      inventory: Map<string, number>;
-      ownedAttributes: Map<string, number>;
-      rarityOrder: Shard["rarity"][];
-      minSavingsShare: number;
-    });
+  /** "Optimize Inventory" (services/attributeOptimizer on engine/plan). Long: reports progress and stops when cancelled. */
+  | (JobBase &
+      InventoryValuation & {
+        kind: "optimize";
+        inventory: Map<string, number>;
+        rarityOrder: Shard["rarity"][];
+        minSavingsShare: number;
+      });
 
 export type EngineJobKind = EngineJob["kind"];
 

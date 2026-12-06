@@ -257,11 +257,12 @@ export const optimizeInventory = async (
   formData: CalculationFormData,
   customRates: CustomRates,
   recipeOverrides: RecipeOverride[],
-  { inventory, disabledShards, ownedAttributes }: InventoryInputs,
+  inventoryInputs: InventoryInputs,
   settings: OptimizerSettings,
   signal: AbortSignal,
   onProgress: (fraction: number) => void,
 ): Promise<InventoryOptimizationOutcome> => {
+  const { inventory, disabledShards } = inventoryInputs;
   const params = await buildCalculationParams(formData, customRates);
   signal.throwIfAborted();
   const { plan, data } = await engineClient.request(
@@ -270,7 +271,7 @@ export const optimizeInventory = async (
       params,
       overrides: recipeOverrides,
       inventory: usableInventory(inventory, disabledShards),
-      ownedAttributes,
+      ...(await valuation(params, inventoryInputs)),
       rarityOrder: settings.rarityOrder,
       minSavingsShare: settings.minSavingsPercent / 100,
     },

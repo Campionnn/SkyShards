@@ -1,6 +1,6 @@
 import { maxQuantityForRarity } from "../constants";
+import type { OptimizerPlanner } from "../engine/optimizerPlanner";
 import type { InventoryRecipeTree, Shard } from "../types/types";
-import type { InventoryPlanner } from "./invCalculationService";
 
 /*
  * "Optimize inventory": turn the shards a player owns into as many maxed attributes as
@@ -20,9 +20,13 @@ import type { InventoryPlanner } from "./invCalculationService";
  *
  * Chameleon has no attribute to put shards into, so it is never a target.
  *
- * Within a rarity the choice is greedy with lazy re-evaluation: a plan only gets more
- * expensive as the inventory shrinks, so a stale cost is a lower bound and only the
- * front of the queue ever needs re-planning.
+ * Within a rarity the choice is greedy with lazy re-evaluation: a plan mostly gets more
+ * expensive as the inventory shrinks, so a stale cost is treated as a lower bound and only
+ * the front of the queue is re-planned. (Completing an attribute can also make shards worth
+ * nothing kept, which can make a later plan cheaper; the greedy doesn't chase that.)
+ *
+ * Each plan is the plan engine (engine/optimizerPlanner): one target against the working
+ * inventory, owned shards valued for the attribute progress so far (decision D5).
  */
 
 export type Rarity = Shard["rarity"];
@@ -67,6 +71,8 @@ export interface CompletionStep {
   fromInventoryOnly: boolean;
   /** Inventory left once this step is done; the tree's "remaining" counts. */
   remainingInventory: Map<string, number>;
+  /** Inventory this step was planned against: what is left after the absorbs and the steps before it. */
+  inventoryBefore: Map<string, number>;
   tree: InventoryRecipeTree | null;
 }
 
@@ -124,7 +130,7 @@ const byCost = (a: Candidate, b: Candidate) =>
   a.step.extraCost - b.step.extraCost || sumValues(b.step.inventoryUsed) - sumValues(a.step.inventoryUsed) || a.shardId.localeCompare(b.shardId);
 
 export async function optimizeAttributes(
-  planner: InventoryPlanner,
+  planner: OptimizerPlanner,
   inventory: Map<string, number>,
   ownedAttributes: Map<string, number>,
   { signal, onProgress, rarityOrder = RARITY_ORDER, minSavingsShare = MIN_SAVINGS_SHARE }: OptimizeOptions = {},
@@ -137,7 +143,8 @@ export async function optimizeAttributes(
     return index === -1 ? rarityOrder.length : index;
   };
 
-  const attributes = new Map(ownedAttributes);
+  // Replaced, never mutated, once planning starts: the planner caches keep values per attributes map.
+  let attributes = new Map(ownedAttributes);
   let working = new Map([...inventory].filter(([shardId, quantity]) => quantity > 0 && data.shards[shardId]));
   let version = 0;
 
@@ -155,8 +162,6 @@ export async function optimizeAttributes(
   }
   absorbs.sort((a, b) => Number(b.completes) - Number(a.completes) || rarityRank(a.shardId) - rarityRank(b.shardId) || a.shardId.localeCompare(b.shardId));
   working = new Map([...working].filter(([, quantity]) => quantity > 0));
-  // Attributes maxed by absorbing free up their lines' surplus.
-  planner.updateOwnedAttributes(attributes);
 
   const unfinished = Object.keys(data.shards).filter((shardId) => hasAttribute(shardId) && (attributes.get(shardId) ?? 0) < cap(shardId));
   const tiers = rarityOrder.map((rarity) => unfinished.filter((shardId) => data.shards[shardId].rarity.toLowerCase() === rarity));
@@ -178,15 +183,16 @@ export async function optimizeAttributes(
   const baselines = new Map<string, number>();
   const baselineCost = (shardId: string, quantity: number) => {
     let cost = baselines.get(shardId);
-    if (cost === undefined) baselines.set(shardId, (cost = planner.plan(shardId, quantity, new Map()).totalTime));
+    if (cost === undefined) baselines.set(shardId, (cost = planner.plan(shardId, quantity, new Map(), attributes).cost));
     return cost;
   };
 
   const planFor = (shardId: string, fromInventoryOnly: boolean): Candidate => {
     const fusedBefore = attributes.get(shardId) ?? 0;
     const quantity = cap(shardId) - fusedBefore;
-    const result = planner.plan(shardId, quantity, working);
-    const remainingInventory = result.remainingInventory ?? working;
+    // Attributes maxed so far (absorbs, earlier completions) free up their lines' surplus.
+    const result = planner.plan(shardId, quantity, working, attributes);
+    const remainingInventory = result.leftover;
     return {
       shardId,
       version,
@@ -196,13 +202,14 @@ export async function optimizeAttributes(
         quantity,
         fusedBefore,
         inventoryUsed: consumed(working, remainingInventory),
-        materials: new Map([...result.totalQuantities].filter(([, q]) => q > 0)),
-        craftsNeeded: result.craftsNeeded,
-        craftCost: result.craftTime,
-        extraCost: result.totalTime,
-        baselineCost: fromInventoryOnly ? result.totalTime : baselineCost(shardId, quantity),
+        materials: new Map([...result.materials].filter(([, q]) => q > 0)),
+        craftsNeeded: result.crafts,
+        craftCost: result.craftCost,
+        extraCost: result.cost,
+        baselineCost: fromInventoryOnly ? result.cost : baselineCost(shardId, quantity),
         fromInventoryOnly,
         remainingInventory,
+        inventoryBefore: new Map(working),
         tree: result.tree,
       },
     };
@@ -239,7 +246,7 @@ export async function optimizeAttributes(
       }
       completions.push(front.step);
       done.add(front.shardId);
-      attributes.set(front.shardId, cap(front.shardId));
+      attributes = new Map(attributes).set(front.shardId, cap(front.shardId));
       working = new Map([...front.remainingInventory].filter(([, quantity]) => quantity > 0));
       version++;
     }

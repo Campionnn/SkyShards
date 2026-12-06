@@ -3,6 +3,7 @@ import { calculatePath, emptyCalculationResult } from "../services/recipeTree";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../types/types";
 import type { EngineJob, EngineResult, EngineStats, InventoryValuation, WorkerProgress } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
+import { createOptimizerPlanner } from "./optimizerPlanner";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
@@ -173,8 +174,11 @@ export class Engine {
           return { kind: "alternatives", alternatives: alternativesForNode(data, params, context.minCosts, job.shardId, job.context), ...table };
 
         case "optimize": {
-          // A planner of its own: the optimizer updates its owned attributes as it goes.
-          const planner = context.planner(job.ownedAttributes, { fresh: true });
+          const planner = createOptimizerPlanner(context, {
+            freelyUsable: (attributes) => context.freelyUsable(attributes),
+            keepValueShare: job.keepValueShare,
+            sellPrices: job.sellPrices,
+          });
           const plan = await optimizeAttributes(planner, job.inventory, job.ownedAttributes, {
             signal,
             rarityOrder: job.rarityOrder,

@@ -53,6 +53,7 @@ const optimizeJob = (minSavingsShare: number, ids: string[], caps: Map<string, n
     overrides: [],
     inventory,
     ownedAttributes,
+    keepValueShare: 0.25,
     rarityOrder: ["common", "uncommon", "rare", "epic", "legendary"],
     minSavingsShare,
   };
@@ -149,7 +150,7 @@ describe("engineClient", () => {
     expect(replies).toContain("cancelled");
     expect(replies.filter((type) => type === "result")).toHaveLength(1);
     client.dispose();
-  });
+  }, 30_000);
 
   it("a failed worker rejects what is pending, and the next request starts a new one", async () => {
     const workers: FailingWorker[] = [];

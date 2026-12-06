@@ -1,7 +1,7 @@
 import { areRecipesEqual } from "../../services/fusionMath";
 import { allocate, type Rule } from "./allocate";
 import { compareIds } from "./ledger";
-import { repriceContext } from "./reprice";
+import { repriceContextCached } from "./reprice";
 import { shardOfKey, templatesFor } from "./templates";
 import { DEFAULT_POLICY, type InventoryPolicy, type Plan, type PlanContext, type ShardId, type Target } from "./types";
 
@@ -70,8 +70,9 @@ export const planTargets = (
       .sort(compareIds)
       .map((shard): [ShardId, number] => [shard, keepValue(shard)]),
   );
-  for (let round = 0; round < MAX_REPRICE_ROUNDS && prices.size > 0; round++) {
-    const repriced = repriceContext(ctx, prices);
+  const rounds = policy.repriceRounds ?? MAX_REPRICE_ROUNDS;
+  for (let round = 0; round < rounds && prices.size > 0; round++) {
+    const repriced = repriceContextCached(ctx, prices);
     const fromInventory = (shard: ShardId) => prices.has(shard) && repriced.choices.get(shard)?.recipe === null;
     // Re-priced below its standard cost: only cheap as far as the owned shards behind it go.
     const cheapened = (shard: ShardId) => (repriced.minCosts.get(shard) ?? Infinity) < minCost(shard) - tolerance * Math.max(1, minCost(shard));

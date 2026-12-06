@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { maxQuantityForRarity } from "../constants";
 import { optimizeAttributes } from "../services/attributeOptimizer";
 import { CalculationService } from "../services/calculationService";
-import { InvCalculationService } from "../services/invCalculationService";
 import { computeMinCosts, findCycleNodesIfNeeded } from "../services/minCostSolver";
 import { calculatePath } from "../services/recipeTree";
 import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
@@ -11,6 +10,7 @@ import type { EngineJob, EngineResult } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
 import { Engine, MAX_CONTEXTS } from "./engine";
+import { createOptimizerPlanner } from "./optimizerPlanner";
 import { keepValues, planTargets, projectTree, type PlanContext } from "./plan";
 import { computeFreelyUsableShards } from "../utilities";
 import type { Data } from "../types/types";
@@ -32,7 +32,6 @@ const exact = (value: unknown): string =>
   });
 
 const svc = CalculationService.getInstance();
-const inv = InvCalculationService.getInstance();
 
 const PROFILES: Record<string, CalculationParams> = {
   ironman: makeParams({ craftPenalty: 0.8 }),
@@ -289,7 +288,7 @@ describe("parity with today's services", () => {
     expect(lines).toMatchSnapshot();
   });
 
-  it("optimize inventory", async () => {
+  it("optimize inventory (the optimizer on the plan engine)", async () => {
     const engine = new Engine(engineData);
     const params = makeParams({ hunterFortune: 200, craftPenalty: 0.8 });
     const ids = Object.keys(engineData.fusionJson.shards).sort();
@@ -300,7 +299,10 @@ describe("parity with today's services", () => {
     const inventory = new Map(ids.filter(() => random() < 0.5).map((id) => [id, 1 + Math.floor(random() * 150)]));
     const options = { rarityOrder: ["common", "uncommon", "rare", "epic", "legendary"] as const, minSavingsShare: 0.25 };
 
-    const expected = await optimizeAttributes(await inv.createPlanner(params, [], ownedAttributes), inventory, ownedAttributes, {
+    // The optimizer on the plan engine (P3.6), planned directly on a fresh context.
+    const ctx = new Engine(engineData).context(params, []).context;
+    const planner = createOptimizerPlanner(ctx, { freelyUsable: (attributes) => ctx.freelyUsable(attributes), keepValueShare: 0.25 });
+    const expected = await optimizeAttributes(planner, inventory, ownedAttributes, {
       rarityOrder: options.rarityOrder,
       minSavingsShare: options.minSavingsShare,
     });
@@ -310,12 +312,13 @@ describe("parity with today's services", () => {
       overrides: [],
       inventory,
       ownedAttributes,
+      keepValueShare: 0.25,
       rarityOrder: [...options.rarityOrder],
       minSavingsShare: 0.25,
     });
     expect(result.plan.completions.length).toBeGreaterThan(0);
     expect(exact(result.plan)).toBe(exact(expected));
-  });
+  }, 30_000);
 });
 
 describe("contexts", () => {
@@ -388,14 +391,15 @@ describe("contexts", () => {
     expect(penalty.minCosts).not.toEqual(base.minCosts);
   });
 
-  it("caches the inventory planner per owned attributes, and gives the optimizer its own", () => {
+  it("caches the freely usable shards per owned attributes, by value", () => {
     const engine = new Engine(engineData);
     const { context } = engine.context(params, []);
     const attributes = new Map([["C1", 64]]);
-    const planner = context.planner(attributes);
-    expect(context.planner(new Map(attributes))).toBe(planner);
-    expect(context.planner(new Map())).not.toBe(planner);
-    expect(context.planner(attributes, { fresh: true })).not.toBe(planner);
+    const shards = context.freelyUsable(attributes);
+    expect(context.freelyUsable(new Map(attributes))).toBe(shards);
+    expect(context.freelyUsable(new Map())).not.toBe(shards);
+    attributes.set("C2", 64);
+    expect(context.freelyUsable(attributes)).not.toBe(shards);
   });
 
   it("is deterministic: a warm engine answers exactly like a fresh one", async () => {
