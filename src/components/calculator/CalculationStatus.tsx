@@ -18,6 +18,18 @@ export const CalculationProgress = ({ progress }: { progress: WorkerProgress | n
   );
 };
 
+/**
+ * The progress bar over a result that is being recalculated. It takes no space (the result
+ * doesn't move) and sticks to the top of the screen while the result scrolls under it.
+ */
+export const RecalculatingOverlay = ({ progress }: { progress: WorkerProgress | null }) => (
+  <div className="sticky top-2 z-10 h-0">
+    <div className="bg-slate-950 rounded-md shadow-lg shadow-black/40">
+      <CalculationProgress progress={progress} />
+    </div>
+  </div>
+);
+
 /** Placeholder before anything has been calculated. */
 export const CalculatorEmptyState = () => (
   <div className="text-center py-10 bg-white/5 border border-white/10 rounded-md">

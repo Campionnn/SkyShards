@@ -11,6 +11,7 @@ import {
   InventoryPanel,
   CalculationProgress,
   CalculatorEmptyState,
+  RecalculatingOverlay,
   remainingToMax,
   useTreeExpansion,
 } from "../components";
@@ -48,7 +49,7 @@ export const CalculatorPage = () => {
   const [materialTreeShardKey, setMaterialTreeShardKey] = useState("");
   const inventoryTree = useTreeExpansion();
 
-  const { outcome, isCalculating, progress, schedule, clear } = useCalculation({
+  const { outcome, outcomeForm, isCalculating, isSlow, isPending, progress, schedule } = useCalculation({
     customRates,
     recipeOverrides,
     useInventory,
@@ -88,8 +89,9 @@ export const CalculatorPage = () => {
 
   const handleUseInventoryChange = (enabled: boolean) => {
     setUseInventory(enabled);
-    // The effect above recalculates; clear now so the other mode's result never shows.
-    clear();
+    // The effect above recalculates too; scheduling here as well marks the run pending in this
+    // same render, so the other mode's result stays up (as a stale result) instead of blinking out.
+    if (hasTarget(formRef.current)) schedule(formRef.current, 150);
   };
 
   // Clicking an attribute in the inventory modal targets that shard, for what is left to max it.
@@ -133,14 +135,16 @@ export const CalculatorPage = () => {
   const resetRecipeOverrides = () => setRecipeOverrides([]);
   const removeRecipeOverride = (shardId: string) => setRecipeOverrides((overrides) => overrides.filter((override) => override.shardId !== shardId));
 
-  // Only show a result computed in the mode currently selected.
+  // Only show a result computed in the mode currently selected, except while its replacement is
+  // on the way: then the last result stays up (rendered as it was calculated) so nothing blinks out.
   const inventoryMode = useInventory && !form.materialsOnly;
-  const shown = outcome && (outcome.mode === "inventory") === inventoryMode ? outcome : null;
+  const shown = outcome && outcomeForm && (isPending || (outcome.mode === "inventory") === inventoryMode) ? outcome : null;
+  const shownForm = outcomeForm ?? form;
   const sharedResultProps = {
     recipeOverrides,
     onRecipeOverridesUpdate: setRecipeOverrides,
     onShowActiveAlternatives: () => setActiveAlternativesOpen(true),
-    ironManView: form.ironManView,
+    ironManView: shownForm.ironManView,
   };
 
   return (
@@ -178,46 +182,53 @@ export const CalculatorPage = () => {
 
           {/* Results Panel */}
           <div className="@container min-w-0 space-y-3">
-            {isCalculating && <CalculationProgress progress={progress} />}
+            {isCalculating && !shown && <CalculationProgress progress={progress} />}
 
-            {shown?.mode === "inventory" && (
-              <InventoryCalculationResults
-                {...sharedResultProps}
-                result={shown.result}
-                data={shown.data}
-                params={shown.params}
-                targetShardName={shown.targetShardName}
-                targetShard={shown.targetShardKey}
-                expandedStates={inventoryTree.expandedStates}
-                onToggle={inventoryTree.toggle}
-                onExpandAll={inventoryTree.expandAll}
-                onCollapseAll={inventoryTree.collapseAll}
-                inventory={inventory}
-                disabledShards={disabledShards}
-                onDisabledShardsChange={setDisabledShards}
-              />
+            {/* Results stay mounted while recalculating (tree expansion survives); a slow run shows its progress over them. */}
+            {shown && (
+              <div aria-busy={isPending}>
+                {isSlow && <RecalculatingOverlay progress={progress} />}
+
+                {shown.mode === "inventory" && (
+                  <InventoryCalculationResults
+                    {...sharedResultProps}
+                    result={shown.result}
+                    data={shown.data}
+                    params={shown.params}
+                    targetShardName={shown.targetShardName}
+                    targetShard={shown.targetShardKey}
+                    expandedStates={inventoryTree.expandedStates}
+                    onToggle={inventoryTree.toggle}
+                    onExpandAll={inventoryTree.expandAll}
+                    onCollapseAll={inventoryTree.collapseAll}
+                    inventory={inventory}
+                    disabledShards={disabledShards}
+                    onDisabledShardsChange={setDisabledShards}
+                  />
+                )}
+
+                {shown.mode === "standard" && (
+                  <CalculationResults
+                    {...sharedResultProps}
+                    result={shown.result}
+                    data={shown.data}
+                    params={shown.params}
+                    targetShardName={shown.targetShardName}
+                    targetShard={shown.targetShardKey}
+                    materialsOnly={shownForm.materialsOnly}
+                    materialShardResults={shown.perShardResults}
+                    materialTreeShardKey={materialTreeShardKey}
+                    onMaterialTreeShardChange={setMaterialTreeShardKey}
+                    remainingInventory={shown.remainingInventory}
+                    inventory={inventory}
+                    disabledShards={disabledShards}
+                    onDisabledShardsChange={setDisabledShards}
+                  />
+                )}
+              </div>
             )}
 
-            {shown?.mode === "standard" && (
-              <CalculationResults
-                {...sharedResultProps}
-                result={shown.result}
-                data={shown.data}
-                params={shown.params}
-                targetShardName={shown.targetShardName}
-                targetShard={shown.targetShardKey}
-                materialsOnly={form.materialsOnly}
-                materialShardResults={shown.perShardResults}
-                materialTreeShardKey={materialTreeShardKey}
-                onMaterialTreeShardChange={setMaterialTreeShardKey}
-                remainingInventory={shown.remainingInventory}
-                inventory={inventory}
-                disabledShards={disabledShards}
-                onDisabledShardsChange={setDisabledShards}
-              />
-            )}
-
-            {!outcome && !isCalculating && <CalculatorEmptyState />}
+            {!shown && !isCalculating && <CalculatorEmptyState />}
           </div>
         </div>
       </div>

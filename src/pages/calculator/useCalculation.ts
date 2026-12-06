@@ -14,16 +14,26 @@ export interface CalculationInputs extends InventoryInputs {
 const isExpectedFailure = (err: unknown) =>
   isAbortError(err) || (err instanceof Error && (err.message === "Worker calculation failed" || err.message.includes("not found")));
 
+/** A run that takes longer than this gets a visible "recalculating" indicator over the result it will replace. */
+const SLOW_RUN_MS = 150;
+
 /**
  * Debounced, cancellable calculation runs for the calculator page.
  *
- * `schedule` drops whatever is shown or running and starts a fresh run after `delay`;
- * only the latest run ever writes state. The form is passed in, everything else is read
- * from the latest `inputs` when the run starts.
+ * `schedule` cancels whatever is pending or running and starts a fresh run after `delay`;
+ * only the latest run ever writes state. The last outcome stays available (with the form
+ * it was calculated from) until the new run replaces it, so results don't unmount while
+ * recalculating. The form is passed in, everything else is read from the latest `inputs`
+ * when the run starts.
  */
 export const useCalculation = (inputs: CalculationInputs) => {
-  const [outcome, setOutcome] = useState<CalculationOutcome | null>(null);
+  const [latest, setLatest] = useState<{ outcome: CalculationOutcome; form: CalculationFormData } | null>(null);
+  /** A run has started (it is past its debounce). */
   const [isCalculating, setIsCalculating] = useState(false);
+  /** The running run has taken longer than SLOW_RUN_MS. */
+  const [isSlow, setIsSlow] = useState(false);
+  /** A run is scheduled or running: what is shown is about to be replaced. */
+  const [isPending, setIsPending] = useState(false);
   const [progress, setProgress] = useState<WorkerProgress | null>(null);
 
   const inputsRef = useRef(inputs);
@@ -32,17 +42,13 @@ export const useCalculation = (inputs: CalculationInputs) => {
   });
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const runRef = useRef<AbortController | null>(null);
 
   const cancel = useCallback(() => {
     clearTimeout(timerRef.current);
     runRef.current?.abort();
     runRef.current = null;
-  }, []);
-
-  const clear = useCallback(() => {
-    setOutcome(null);
-    setProgress(null);
   }, []);
 
   const run = useCallback(async (formData: CalculationFormData) => {
@@ -56,6 +62,8 @@ export const useCalculation = (inputs: CalculationInputs) => {
       onStart: (initialProgress) => {
         setIsCalculating(true);
         setProgress(initialProgress);
+        // A run that supersedes a slow one keeps its indicator instead of restarting the wait.
+        slowTimerRef.current ??= setTimeout(() => setIsSlow(true), SLOW_RUN_MS);
       },
       onProgress: (next) => !signal.aborted && setProgress(next),
     };
@@ -66,13 +74,21 @@ export const useCalculation = (inputs: CalculationInputs) => {
         useInventory && !formData.materialsOnly
           ? await calculateInventory(formData, customRates, recipeOverrides, inventoryInputs, callbacks)
           : await calculateStandard(formData, customRates, recipeOverrides, callbacks, useInventory ? inventoryInputs : undefined);
-      if (!signal.aborted) setOutcome(next);
+      if (!signal.aborted) setLatest(next ? { outcome: next, form: formData } : null);
     } catch (err) {
-      if (!signal.aborted && !isExpectedFailure(err)) console.error("Calculation failed:", err);
+      if (!signal.aborted) {
+        // Never leave the previous result on screen as if it were this one.
+        setLatest(null);
+        if (!isExpectedFailure(err)) console.error("Calculation failed:", err);
+      }
     } finally {
       // A superseded run leaves the indicator to its successor, so it doesn't flicker off between runs.
       if (!signal.aborted) {
+        clearTimeout(slowTimerRef.current);
+        slowTimerRef.current = undefined;
         setIsCalculating(false);
+        setIsSlow(false);
+        setIsPending(false);
         setProgress(null);
       }
     }
@@ -81,13 +97,20 @@ export const useCalculation = (inputs: CalculationInputs) => {
   const schedule = useCallback(
     (formData: CalculationFormData, delay: number) => {
       cancel();
-      clear();
+      setIsPending(true);
       timerRef.current = setTimeout(() => void run(formData), delay);
     },
-    [cancel, clear, run],
+    [cancel, run],
   );
 
-  useEffect(() => cancel, [cancel]);
+  useEffect(
+    () => () => {
+      cancel();
+      clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = undefined;
+    },
+    [cancel],
+  );
 
-  return { outcome, isCalculating, progress, schedule, clear };
+  return { outcome: latest?.outcome ?? null, outcomeForm: latest?.form ?? null, isCalculating, isSlow, isPending, progress, schedule };
 };
