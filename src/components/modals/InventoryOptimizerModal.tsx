@@ -35,8 +35,8 @@ interface InventoryOptimizerModalProps {
   /** The plan was made for a different inventory or calculator settings. */
   isStale: boolean;
   onRecalculate: () => void;
-  /** Opens the calculator on `shardId`, for what is left to max it. */
-  onOpenInCalculator: (shardId: string) => void;
+  /** Opens the calculator on a step: its shard and quantity, planned against the inventory the step was planned with. */
+  onOpenInCalculator: (step: CompletionStep) => void;
 }
 
 /**
@@ -72,8 +72,8 @@ export const InventoryOptimizerModal = ({
       return next;
     });
 
-  const openInCalculator = (shardId: string) => {
-    onOpenInCalculator(shardId);
+  const openInCalculator = (step: CompletionStep) => {
+    onOpenInCalculator(step);
     onClose();
   };
 
@@ -484,7 +484,7 @@ interface PlanProps {
   outcome: InventoryOptimizerOutcome;
   expandedSteps: Set<string>;
   onToggleStep: (shardId: string) => void;
-  onOpenInCalculator: (shardId: string) => void;
+  onOpenInCalculator: (step: CompletionStep) => void;
 }
 
 /** One headline number of the plan: label over value, no icon tile. */
@@ -609,7 +609,7 @@ interface CompletionRowProps {
   expanded: boolean;
   onToggle: () => void;
   formatCost: (cost: number) => string;
-  onOpenInCalculator: (shardId: string) => void;
+  onOpenInCalculator: (step: CompletionStep) => void;
 }
 
 const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, formatCost, onOpenInCalculator }: CompletionRowProps) => {
@@ -647,7 +647,7 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
             variant="accent"
             onClick={(event) => {
               event.stopPropagation();
-              onOpenInCalculator(step.shardId);
+              onOpenInCalculator(step);
             }}
             title="Open in calculator (this plan is kept)"
             aria-label={`Open ${data.shards[step.shardId].name} in the calculator`}

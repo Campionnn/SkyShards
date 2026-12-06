@@ -17,7 +17,7 @@ import {
   useTreeExpansion,
 } from "../components";
 import { useCustomRates, useCalculatorState } from "../hooks";
-import { DataService } from "../services";
+import { DataService, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride } from "../types/types";
 import type { ShardLevelKey } from "../constants";
@@ -49,12 +49,15 @@ export const CalculatorPage = () => {
   /** Multi-shard mode: the selected shard whose own tree is shown. */
   const [materialTreeShardKey, setMaterialTreeShardKey] = useState("");
   const inventoryTree = useTreeExpansion();
+  /** An optimizer step opened in the calculator is planned against the inventory that step had (B16), until the target or the inventory changes. */
+  const [stepInventory, setStepInventory] = useState<{ shardName: string; inventory: Map<string, number> } | null>(null);
+  const calculationInventory = stepInventory && stepInventory.shardName === form.shard ? stepInventory.inventory : inventory;
 
   const { outcome, outcomeForm, error, isCalculating, isSlow, isPending, progress, schedule, retry } = useCalculation({
     customRates,
     recipeOverrides,
     useInventory,
-    inventory,
+    inventory: calculationInventory,
     disabledShards,
     ownedAttributes,
   });
@@ -78,6 +81,9 @@ export const CalculatorPage = () => {
   useEffect(() => {
     if (hasTarget(formRef.current)) schedule(formRef.current, 150);
   }, [customRates, recipeOverrides, inventory, useInventory, disabledShards, ownedAttributes, schedule]);
+
+  // Editing the inventory ends an opened optimizer step's own inventory.
+  useEffect(() => setStepInventory(null), [inventory]);
 
   const handleSelectProfile = (profile: ProfileType) => {
     saveProfileType(profile);
@@ -116,16 +122,17 @@ export const CalculatorPage = () => {
     setShowOptimizer(true);
   };
 
-  // A step of the optimizer's plan, opened as an inventory calculation. The target is everything
-  // left to max it, not the step's own quantity: the step already counts the target's owned shards
-  // as absorbed, and the calculator (with Use Inventory) takes those same shards from the inventory.
-  const handleOpenFromOptimizer = async (shardKey: string) => {
+  // A step of the optimizer's plan, opened as an inventory calculation: the step's own quantity,
+  // planned against what the absorbs and earlier steps left (B16), so the numbers match the step
+  // the user was reading. The target's owned shards are already counted as absorbed there.
+  const handleOpenFromOptimizer = async (step: CompletionStep) => {
     const shards = await DataService.getInstance().loadShards();
-    const shard = shards.find((s) => s.id === shardKey);
+    const shard = shards.find((s) => s.id === step.shardId);
     if (!shard) return;
-    const quantity = remainingToMax(shard.rarity, ownedAttributes.get(shardKey));
+    const quantity = step.quantity;
     const updatedForm = { ...formRef.current, shard: shard.name, quantity, materialsOnly: false };
     setUseInventory(true);
+    setStepInventory({ shardName: shard.name, inventory: step.inventoryBefore });
     setForm(updatedForm);
     schedule(updatedForm, 100);
   };
@@ -202,7 +209,7 @@ export const CalculatorPage = () => {
                     onToggle={inventoryTree.toggle}
                     onExpandAll={inventoryTree.expandAll}
                     onCollapseAll={inventoryTree.collapseAll}
-                    inventory={inventory}
+                    inventory={calculationInventory}
                     disabledShards={disabledShards}
                     onDisabledShardsChange={setDisabledShards}
                   />
@@ -255,8 +262,8 @@ export const CalculatorPage = () => {
         onSettingsChange={optimizer.setSettings}
         isStale={optimizer.isStale}
         onRecalculate={optimizer.recalculate}
-        onOpenInCalculator={(shardKey) => {
-          handleOpenFromOptimizer(shardKey).catch((error) => console.error("Failed to open shard from optimizer:", error));
+        onOpenInCalculator={(step) => {
+          handleOpenFromOptimizer(step).catch((error) => console.error("Failed to open shard from optimizer:", error));
         }}
       />
 
