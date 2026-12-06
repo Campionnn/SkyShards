@@ -10,17 +10,6 @@ export const RARITY_OPTIONS = [
   { value: "legendary", label: "Legendary", color: "text-rarity-legendary" },
 ];
 
-/** Border, text and progress-bar classes per rarity, for shard cards. */
-const RARITY_CARD_STYLES: Record<string, { border: string; text: string; bar: string }> = {
-  common: { border: "border-slate-500/50", text: "text-rarity-common", bar: "bg-slate-400" },
-  uncommon: { border: "border-green-500/50", text: "text-rarity-uncommon", bar: "bg-green-400" },
-  rare: { border: "border-blue-500/50", text: "text-rarity-rare", bar: "bg-blue-400" },
-  epic: { border: "border-purple-500/50", text: "text-rarity-epic", bar: "bg-purple-400" },
-  legendary: { border: "border-amber-500/50", text: "text-rarity-legendary", bar: "bg-amber-400" },
-};
-
-export const rarityCardStyles = (rarity: string) => RARITY_CARD_STYLES[rarity] ?? RARITY_CARD_STYLES.legendary;
-
 /** Filter by query and rarity; name matches that start with the query come first. */
 export const searchShards = <T extends Shard>(shards: T[], query: string, rarity: string): T[] => {
   const filtered = filterShards(shards, { query, rarity, searchConfig: DEFAULT_FILTER_CONFIG });

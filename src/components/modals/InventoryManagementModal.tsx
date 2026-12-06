@@ -1,13 +1,14 @@
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState, type WheelEvent } from "react";
-import { Modal } from "../ui";
-import { X, Package, RefreshCw, User, ChevronDown, AlertTriangle, Check, Eye, EyeOff, Trash2 } from "lucide-react";
+import { type KeyboardEvent, useEffect, useMemo, useState, type WheelEvent } from "react";
+import { RefreshCw, User, AlertTriangle, Check, Eye, EyeOff, Package, Trash2 } from "lucide-react";
+import { cn, DialogFrame, Dropdown, IconButton, KitButton, KitInput, MenuItem, ModalDialog, TabPanel, Tabs } from "../ui";
 import { hypixelService } from "../../services";
 import type { HypixelProfileResponse, ProfileData } from "../../services";
-import { useClickOutside, useShards } from "../../hooks";
+import { useShards } from "../../hooks";
 import {
   clearDisabledShards,
   clearHypixelProfileMeta,
   compareShardKeys,
+  getRarityColor,
   getShardSearchText,
   loadHypixelProfileMeta,
   saveHypixelProfileMeta,
@@ -19,7 +20,8 @@ import { LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type Shard
 import { useShardDescriptions } from "../../data/useShardDescriptions";
 import type { CalculationFormData } from "../../schemas";
 import { RarityFilter, ResetFiltersButton, SearchInput } from "./shardPicker";
-import { rarityCardStyles, searchShards } from "./shardSearch";
+import { searchShards } from "./shardSearch";
+import { EMPTY_STATE, STATIC_ROW } from "./styles";
 
 interface InventoryManagementModalProps {
   open: boolean;
@@ -42,6 +44,8 @@ const LOCK_FILTER_LABELS: Record<LockFilter, string> = { both: "All", unlocked: 
 
 const RARITY_BY_PREFIX: Record<string, string> = { C: "common", U: "uncommon", R: "rare", E: "epic" };
 
+const TABS_ID = "inventory-tabs";
+
 // Number inputs here are edited by typing only: no scroll-wheel or arrow-key nudges.
 const blurOnWheel = (e: WheelEvent<HTMLInputElement>) => e.currentTarget.blur();
 const blockArrowKeys = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -53,57 +57,29 @@ const formatDate = (timestamp: number): string => {
   return !timestamp || isNaN(date.getTime()) ? "Unknown" : date.toLocaleDateString();
 };
 
-const TAB_INPUT = "w-full pl-9 pr-3 py-2 bg-slate-800 border border-slate-600 rounded-md text-white text-sm focus:outline-none focus:border-purple-400";
-
-const TabButton = ({ active, count, onClick, children }: { active: boolean; count: number; onClick: () => void; children: string }) => (
-  <button
-    onClick={onClick}
-    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer flex items-center gap-2 ${
-      active ? "bg-purple-500/20 text-purple-300 border border-purple-500/30" : "bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700"
-    }`}
+const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: (value: LockFilter) => void }) => (
+  <Dropdown
+    label={`Progress: ${LOCK_FILTER_LABELS[value]}`}
+    width={176}
+    className="h-8 shrink-0 gap-2 px-2.5"
+    button={<span className="whitespace-nowrap">{LOCK_FILTER_LABELS[value]}</span>}
   >
-    {children}
-    {count > 0 && <span className="text-xs bg-purple-500/30 px-1.5 py-0.5 rounded">{count}</span>}
-  </button>
+    {(close) =>
+      (Object.keys(LOCK_FILTER_LABELS) as LockFilter[]).map((option) => (
+        <MenuItem
+          key={option}
+          checked={value === option}
+          onSelect={() => {
+            onChange(option);
+            close();
+          }}
+        >
+          {LOCK_FILTER_LABELS[option]}
+        </MenuItem>
+      ))
+    }
+  </Dropdown>
 );
-
-const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: (value: LockFilter) => void }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useClickOutside(ref, () => setIsOpen(false), isOpen);
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between gap-2 px-3 py-2 h-[38px] bg-purple-500/10 border border-purple-500/20 hover:border-purple-400/30 rounded-md hover:bg-purple-500/20 transition-colors cursor-pointer"
-      >
-        <span className="text-sm font-medium text-purple-300">{LOCK_FILTER_LABELS[value]}</span>
-        <ChevronDown className={`w-4 h-4 text-purple-300 transition-transform ${isOpen ? "rotate-180" : ""}`} />
-      </button>
-      {isOpen && (
-        <div className="absolute left-0 mt-1 w-40 bg-slate-800 border border-purple-500/20 rounded-md shadow-xl z-50 overflow-hidden">
-          {(Object.keys(LOCK_FILTER_LABELS) as LockFilter[]).map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                onChange(option);
-                setIsOpen(false);
-              }}
-              className={`w-full px-4 py-2 text-sm text-left font-medium transition-colors cursor-pointer ${
-                value === option ? "bg-purple-500/30 text-purple-200" : "text-slate-300 hover:bg-purple-500/10"
-              }`}
-            >
-              {LOCK_FILTER_LABELS[option]}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
 
 /**
  * Imports a player's shards and attribute levels from Hypixel, and lets them edit
@@ -287,110 +263,157 @@ export const InventoryManagementModal = ({
 
   if (!open) return null;
 
+  const profileLabel = (profile: ProfileData["profile"]) =>
+    `${profile.cute_name}${profile.game_mode ? ` (${profile.game_mode})` : ""} - ${formatDate(profile.last_save)}`;
+  const selectedProfile = sortedProfiles.find(({ profile }) => profile.profile_id === selectedProfileId)?.profile;
+
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      labelledBy="inventory-management-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col"
-      backdropClassName="bg-black/60 p-4"
-    >
-      {/* Header */}
-      <div className="p-4 border-b border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-purple-400" />
-            <h2 id="inventory-management-title" className="text-lg font-semibold text-white">
-              Inventory
-            </h2>
-          </div>
-          <div className="flex items-center gap-1">
-            {(inventory.size > 0 || ownedAttributes.size > 0) && (
-              <button onClick={handleClearAll} title="Clear all inventory" className="p-2 hover:bg-red-500/20 rounded-lg transition-colors cursor-pointer">
-                <Trash2 className="w-5 h-5 text-red-400" />
-              </button>
-            )}
-            <button onClick={onClose} className="p-2 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer">
-              <X className="w-5 h-5 text-slate-400" />
-            </button>
-          </div>
-        </div>
-
-        {/* Import Section */}
-        <div className="space-y-3">
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Minecraft username..."
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleImport()}
-                className={TAB_INPUT}
-              />
-            </div>
-            <button
-              onClick={handleImport}
-              disabled={!username.trim() || isLoading}
-              className="px-4 py-2 bg-purple-500/20 border border-purple-500/30 hover:bg-purple-500/30 rounded-md text-purple-300 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer flex items-center gap-2"
+    <ModalDialog labelledBy="inventory-management-title" onClose={onClose} maxWidth="max-w-3xl">
+      <DialogFrame
+        id="inventory-management-title"
+        title="Inventory"
+        onClose={onClose}
+        actions={
+          (inventory.size > 0 || ownedAttributes.size > 0) && (
+            <IconButton
+              variant="ghost"
+              size="md"
+              aria-label="Clear all inventory"
+              onClick={handleClearAll}
+              className="text-problem hover:bg-problem/10 hover:text-problem"
             >
-              <RefreshCw className={`w-4 h-4${isLoading ? " animate-spin" : ""}`} />
-              <span>{isLoading ? "Importing..." : "Import"}</span>
-            </button>
-          </div>
-
-          {/* Error message */}
-          {error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-md p-2 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
-              <span className="text-red-300 text-sm">{error}</span>
+              <Trash2 />
+            </IconButton>
+          )
+        }
+        toolbar={
+          <>
+            {/* Import */}
+            <div className="flex gap-2">
+              <label className="relative min-w-0 flex-1">
+                <User aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-meta" />
+                <KitInput
+                  type="text"
+                  placeholder="Minecraft username..."
+                  aria-label="Minecraft username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleImport()}
+                  className="w-full pl-8"
+                />
+              </label>
+              <KitButton variant="accent" size="md" onClick={handleImport} disabled={!username.trim() || isLoading}>
+                <RefreshCw className={cn(isLoading && "animate-spin motion-reduce:animate-none")} />
+                <span>{isLoading ? "Importing..." : "Import"}</span>
+              </KitButton>
             </div>
-          )}
 
-          {/* Success message with profile selector */}
-          {importSuccess && profileData && (
-            <div className="bg-green-500/10 border border-green-500/20 rounded-md p-2 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Check className="w-4 h-4 text-green-400" />
-                <span className="text-green-300 text-sm">
-                  Imported from <span className="font-medium">{profileMeta?.profileName}</span>
-                </span>
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 rounded-control border border-problem/25 bg-problem/5 px-2.5 py-2 text-secondary text-problem"
+              >
+                <AlertTriangle aria-hidden className="size-4 shrink-0" />
+                <span>{error}</span>
               </div>
-              {sortedProfiles.length > 1 && (
-                <div className="relative">
-                  <select
-                    value={selectedProfileId || ""}
-                    onChange={(e) => handleProfileChange(e.target.value)}
-                    className="pl-2 pr-6 py-1 bg-slate-700 border border-slate-600 rounded text-white text-xs focus:outline-none focus:border-purple-400 appearance-none cursor-pointer"
+            )}
+
+            {importSuccess && profileData && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-gain/25 bg-gain/5 px-2.5 py-1.5">
+                <span role="status" className="flex items-center gap-2 text-secondary text-fg-body">
+                  <Check aria-hidden className="size-4 shrink-0 text-gain" />
+                  <span>
+                    Imported from <span className="font-medium text-fg">{profileMeta?.profileName}</span>
+                  </span>
+                </span>
+                {sortedProfiles.length > 1 && (
+                  <Dropdown
+                    label={`Profile: ${selectedProfile ? profileLabel(selectedProfile) : "none"}`}
+                    width={280}
+                    align="end"
+                    className="max-w-full text-secondary"
+                    button={<span className="truncate">{selectedProfile ? profileLabel(selectedProfile) : ""}</span>}
                   >
-                    {sortedProfiles.map(({ profile }) => (
-                      <option key={profile.profile_id} value={profile.profile_id}>
-                        {profile.cute_name}
-                        {profile.game_mode ? ` (${profile.game_mode})` : ""} - {formatDate(profile.last_save)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-1 top-1/2 transform -translate-y-1/2 w-3 h-3 text-slate-400 pointer-events-none" />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                    {(close) =>
+                      sortedProfiles.map(({ profile }) => (
+                        <MenuItem
+                          key={profile.profile_id}
+                          checked={profile.profile_id === selectedProfileId}
+                          onSelect={() => {
+                            handleProfileChange(profile.profile_id);
+                            close();
+                          }}
+                        >
+                          {profileLabel(profile)}
+                        </MenuItem>
+                      ))
+                    }
+                  </Dropdown>
+                )}
+              </div>
+            )}
 
-        <div className="flex gap-2 mt-4">
-          <TabButton active={activeTab === "shards"} count={inventory.size} onClick={() => setActiveTab("shards")}>
-            Shards
-          </TabButton>
-          <TabButton active={activeTab === "attributes"} count={ownedAttributes.size} onClick={() => setActiveTab("attributes")}>
-            Attributes
-          </TabButton>
-        </div>
-      </div>
-
-      <div className="flex-1 overflow-y-auto p-4">
+            <Tabs<TabType>
+              value={activeTab}
+              onChange={setActiveTab}
+              idPrefix={TABS_ID}
+              label="Inventory"
+              // Sits on the toolbar's bottom edge: the toolbar's own line is the tab line.
+              className="-mb-3 border-b-0"
+              items={[
+                { value: "shards", label: "Shards", count: inventory.size },
+                { value: "attributes", label: "Attributes", count: ownedAttributes.size },
+              ]}
+            />
+          </>
+        }
+        footer={
+          <>
+            {activeTab === "shards" ? (
+              <div className="mr-auto flex gap-2">
+                <KitButton
+                  size="md"
+                  onClick={() =>
+                    setShardsDisabled(
+                      filteredShards.map((shard) => shard.id),
+                      false,
+                    )
+                  }
+                  disabled={filteredShards.length === 0}
+                >
+                  Select All
+                </KitButton>
+                <KitButton
+                  variant="ghost"
+                  size="md"
+                  onClick={() =>
+                    setShardsDisabled(
+                      filteredShards.map((shard) => shard.id),
+                      true,
+                    )
+                  }
+                  disabled={filteredShards.length === 0}
+                >
+                  Clear All
+                </KitButton>
+              </div>
+            ) : (
+              <div className="mr-auto text-secondary text-fg-muted">
+                {profileMeta && (
+                  <span>
+                    Last imported: {profileMeta.username} ({profileMeta.profileName}) - {new Date(profileMeta.lastImportTime).toLocaleDateString()}
+                  </span>
+                )}
+              </div>
+            )}
+            <KitButton size="md" onClick={onClose}>
+              Close
+            </KitButton>
+          </>
+        }
+      >
         {activeTab === "shards" && (
-          <div className="space-y-3">
+          <TabPanel idPrefix={TABS_ID} value="shards" className="space-y-3">
             <div className="flex gap-2">
               <SearchInput value={shardsQuery} onChange={setShardsQuery} placeholder="Search shards..." />
               <RarityFilter value={shardsRarity} onChange={setShardsRarity} />
@@ -402,49 +425,47 @@ export const InventoryManagementModal = ({
               />
             </div>
 
-            <div className="text-xs text-slate-400">
+            <div className="text-secondary tabular-nums text-fg-muted">
               {isShardsFiltered
                 ? `Showing ${filteredShards.length} of ${shards.length} shards`
                 : `${inventory.size} shard${inventory.size !== 1 ? "s" : ""} in inventory`}
             </div>
 
             {filteredShards.length === 0 ? (
-              <div className="text-center py-8 text-slate-400">
+              <div className={EMPTY_STATE}>
                 {isShardsFiltered ? (
                   <p>No shards match your search</p>
                 ) : (
                   <>
-                    <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                    <Package aria-hidden className="mx-auto mb-2 size-8 text-fg-meta" />
                     <p>No shards in inventory</p>
-                    <p className="text-sm mt-1">Enter your username above to import</p>
+                    <p className="mt-1 text-secondary text-fg-meta">Enter your username above to import</p>
                   </>
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredShards.map((shard) => {
                   const owned = inventory.get(shard.id) ?? 0;
                   const disabled = disabledShards.has(shard.id);
-                  const styles = rarityCardStyles(shard.rarity);
 
                   return (
-                    <div key={shard.id} className={`bg-slate-800/50 border ${styles.border} rounded-md p-2 space-y-2 ${disabled ? "opacity-50" : ""}`}>
+                    <div key={shard.id} className={cn(STATIC_ROW, "space-y-2 p-2", disabled && "opacity-50")}>
                       <div className="flex items-center gap-2">
-                        <img src={shardIconUrl(shard.id)} alt={shard.name} className="w-5 h-5 object-contain flex-shrink-0" loading="lazy" />
-                        <span className={`text-sm font-medium flex-1 truncate ${styles.text}`}>{shard.name}</span>
-                        <button
-                          type="button"
+                        <img src={shardIconUrl(shard.id)} alt={shard.name} className="size-5 shrink-0 object-contain" loading="lazy" />
+                        <span className={cn("flex-1 truncate text-body font-medium", getRarityColor(shard.rarity))}>{shard.name}</span>
+                        <IconButton
                           onClick={() => setShardsDisabled([shard.id], !disabled)}
+                          aria-label={`${disabled ? "Enable" : "Disable"} ${shard.name}`}
                           title={disabled ? "Enable shard" : "Disable shard"}
-                          className="flex-shrink-0 p-0.5 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
                         >
-                          {disabled ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
+                          {disabled ? <EyeOff /> : <Eye />}
+                        </IconButton>
                       </div>
 
-                      <div>
-                        <label className="text-xs text-slate-400 block mb-1">Qty</label>
-                        <input
+                      <label className="block">
+                        <span className="mb-1 block text-meta text-fg-meta">Qty</span>
+                        <KitInput
                           type="number"
                           min="0"
                           value={owned === 0 ? "" : owned}
@@ -452,141 +473,111 @@ export const InventoryManagementModal = ({
                           onWheel={blurOnWheel}
                           onKeyDown={blockArrowKeys}
                           placeholder="0"
-                          className="w-full px-2 py-1 bg-slate-700 border border-slate-600 rounded text-white text-sm focus:outline-none focus:border-purple-400"
+                          className="h-7 w-full tabular-nums"
                         />
-                      </div>
+                      </label>
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </TabPanel>
         )}
 
         {activeTab === "attributes" && (
-          <div className="space-y-3">
-            <div className="flex gap-2">
-              <SearchInput value={attrsQuery} onChange={setAttrsQuery} placeholder="Search attributes..." />
-              <RarityFilter value={attrsRarity} onChange={setAttrsRarity} />
-              <LockFilterDropdown value={attrsLockFilter} onChange={setAttrsLockFilter} />
-              <ResetFiltersButton
-                onClick={() => {
-                  setAttrsQuery("");
-                  setAttrsRarity("all");
-                  setAttrsLockFilter("both");
-                }}
-              />
+          <TabPanel idPrefix={TABS_ID} value="attributes" className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <div className="flex min-w-48 flex-1">
+                <SearchInput value={attrsQuery} onChange={setAttrsQuery} placeholder="Search attributes..." />
+              </div>
+              <div className="flex gap-2">
+                <RarityFilter value={attrsRarity} onChange={setAttrsRarity} />
+                <LockFilterDropdown value={attrsLockFilter} onChange={setAttrsLockFilter} />
+                <ResetFiltersButton
+                  onClick={() => {
+                    setAttrsQuery("");
+                    setAttrsRarity("all");
+                    setAttrsLockFilter("both");
+                  }}
+                />
+              </div>
             </div>
 
-            <div className="text-xs text-slate-400">
+            <div className="text-secondary tabular-nums text-fg-muted">
               Showing {filteredAttributes.length} of {attributesList.length} attributes
             </div>
 
             {filteredAttributes.length === 0 ? (
-              <div className="text-center py-8 text-slate-400">
+              <div className={EMPTY_STATE}>
                 <p>No attributes match your search</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {filteredAttributes.map((attr) => {
                   const owned = attr.level > 0;
-                  const styles = rarityCardStyles(attr.rarity);
                   const percentage = owned ? Math.min(100, Math.round((attr.level / attr.max) * 100)) : 0;
-
-                  return (
-                    <div
-                      key={attr.id}
-                      onClick={() => {
-                        if (onShardClick) {
-                          onShardClick(attr.id);
-                          onClose();
-                        }
-                      }}
-                      className={`bg-slate-800/50 border ${styles.border} rounded-md p-2 space-y-1.5 ${
-                        !owned ? "opacity-40" : ""
-                      } ${onShardClick ? "cursor-pointer hover:bg-slate-700/50 transition-colors" : ""}`}
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <div className="relative flex-shrink-0">
-                          <img src={shardIconUrl(attr.id)} alt={attr.title} className="w-8 h-8 object-contain" loading="lazy" />
+                  const body = (
+                    <>
+                      <span className="flex items-center gap-1.5">
+                        <span className="relative shrink-0">
+                          <img src={shardIconUrl(attr.id)} alt={attr.title} className="size-8 object-contain" loading="lazy" />
                           {attr.capped && (
-                            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 flex items-center justify-center">
-                              <span className="text-[8px] font-bold text-slate-900">✓</span>
+                            <span
+                              aria-label="Maxed"
+                              className="absolute -top-1 -right-1 grid size-3.5 place-items-center rounded-full bg-gain text-surface-page"
+                            >
+                              <Check aria-hidden className="size-2.5" strokeWidth={4} />
                             </span>
                           )}
-                        </div>
-                        <div className="min-w-0">
-                          <span className={`text-xs font-medium leading-tight ${styles.text} truncate block`}>{attr.title}</span>
-                          {attr.shardName && <span className="text-[10px] text-slate-500 truncate block">{attr.shardName}</span>}
-                        </div>
-                      </div>
+                        </span>
+                        <span className="min-w-0">
+                          <span className={cn("block truncate text-secondary font-medium", getRarityColor(attr.rarity))}>{attr.title}</span>
+                          {attr.shardName && <span className="block truncate text-meta text-fg-meta">{attr.shardName}</span>}
+                        </span>
+                      </span>
 
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-[10px] text-slate-400 uppercase tracking-wide">Level</span>
-                          <span className={`text-xs font-bold ${owned ? styles.text : "text-slate-500"}`}>
+                      <span className="block">
+                        <span className="mb-1 flex items-center justify-between">
+                          <span className="text-label uppercase text-fg-meta">Level</span>
+                          <span className={cn("text-secondary font-semibold tabular-nums", owned ? "text-fg" : "text-fg-meta")}>
                             {attr.level}/{attr.max}
                           </span>
-                        </div>
-                        <div className="h-1 w-full rounded-full bg-slate-700 overflow-hidden">
-                          <div className={`h-full rounded-full ${styles.bar}`} style={{ width: `${percentage}%` }} />
-                        </div>
-                      </div>
+                        </span>
+                        <span className="block h-1 w-full overflow-hidden rounded-full bg-surface-hover">
+                          <span className={cn("block h-full rounded-full", attr.capped ? "bg-gain" : "bg-fg-muted")} style={{ width: `${percentage}%` }} />
+                        </span>
+                      </span>
+                    </>
+                  );
+                  const card = cn(STATIC_ROW, "block w-full space-y-1.5 p-2 text-left", !owned && "opacity-40");
+
+                  // Clickable when the page can target it: it becomes the calculator's target and the dialog closes.
+                  return onShardClick ? (
+                    <button
+                      key={attr.id}
+                      type="button"
+                      onClick={() => {
+                        onShardClick(attr.id);
+                        onClose();
+                      }}
+                      className={cn(
+                        card,
+                        "focus-ring cursor-pointer transition-colors duration-(--duration-hover) hover:border-line-strong hover:bg-surface-hover",
+                      )}
+                    >
+                      {body}
+                    </button>
+                  ) : (
+                    <div key={attr.id} className={card}>
+                      {body}
                     </div>
                   );
                 })}
               </div>
             )}
-          </div>
+          </TabPanel>
         )}
-      </div>
-
-      <div className="p-3 border-t border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          {activeTab === "shards" ? (
-            <div className="flex gap-2">
-              <button
-                onClick={() =>
-                  setShardsDisabled(
-                    filteredShards.map((shard) => shard.id),
-                    false,
-                  )
-                }
-                className="px-4 py-2 text-sm bg-green-500/20 hover:bg-green-500/30 border border-green-500/20 hover:border-green-500/30 rounded-md text-green-400 font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={filteredShards.length === 0}
-              >
-                Select All
-              </button>
-              <button
-                onClick={() =>
-                  setShardsDisabled(
-                    filteredShards.map((shard) => shard.id),
-                    true,
-                  )
-                }
-                className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={filteredShards.length === 0}
-              >
-                Clear All
-              </button>
-            </div>
-          ) : (
-            <div className="text-xs text-slate-400">
-              {profileMeta && (
-                <span>
-                  Last imported: {profileMeta.username} ({profileMeta.profileName}) - {new Date(profileMeta.lastImportTime).toLocaleDateString()}
-                </span>
-              )}
-            </div>
-          )}
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 rounded-md text-white text-sm transition-colors cursor-pointer"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };

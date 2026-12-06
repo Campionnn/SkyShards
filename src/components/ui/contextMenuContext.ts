@@ -81,7 +81,8 @@ export const focusablesIn = (el: HTMLElement) =>
 
 /** Focus the control after (or before) `from` in Tab order, skipping floating layers (Tab out of a menu). */
 export function focusNextAfter(from: HTMLElement, back: boolean) {
-  const root = from.closest<HTMLElement>('[aria-modal="true"]') ?? document.body;
+  // Inside a modal (a native <dialog> from ModalDialog), the rest of the page is inert: stay in it.
+  const root = from.closest<HTMLElement>('[aria-modal="true"], dialog[open]') ?? document.body;
   const list = focusablesIn(root).filter((el) => !floatingLayers.some((l) => l.contains(el)) && !from.contains(el));
   const target = back
     ? list.filter((el) => from.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING).pop()
