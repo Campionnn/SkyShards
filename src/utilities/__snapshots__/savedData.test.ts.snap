@@ -504,6 +504,44 @@ exports[`saved data fixtures > profit_page_settings.wrong-types.json > survives 
 }
 `;
 
+exports[`saved data fixtures > recipe_overrides.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+[
+  {
+    "recipe": {
+      "inputs": [
+        "C1",
+        "R42",
+      ],
+      "isReptile": false,
+      "outputQuantity": 1,
+    },
+    "shardId": "R45",
+  },
+]
+`;
+
+exports[`saved data fixtures > recipe_overrides.not-an-array.json > survives the startup prune and loads without writing 1`] = `[]`;
+
+exports[`saved data fixtures > recipe_overrides.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `
+[
+  {
+    "recipe": {
+      "inputs": [
+        "C1",
+        "R42",
+      ],
+      "isReptile": false,
+      "outputQuantity": 1,
+    },
+    "shardId": "R45",
+  },
+  {
+    "recipe": null,
+    "shardId": "C11",
+  },
+]
+`;
+
 exports[`saved data fixtures > skyshards_profile_type.normal.json > survives the startup prune and loads without writing 1`] = `"normal"`;
 
 exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > survives the startup prune and loads without writing 1`] = `"ironman"`;

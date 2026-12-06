@@ -1,0 +1,6 @@
+{
+  "key": "recipe_overrides",
+  "build": "hand-edited",
+  "notes": "Not a list: no overrides.",
+  "value": { "R45": { "inputs": ["C1", "R42"], "outputQuantity": 1, "isReptile": false } }
+}

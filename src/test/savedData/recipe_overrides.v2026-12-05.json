@@ -1,0 +1,9 @@
+{
+  "key": "recipe_overrides",
+  "build": "P3.7 (2026-12-05) persisted recipe overrides",
+  "notes": "Pinned recipes in pin order: a fusion recipe for Tiamat's Crocodile input and 'farm it' (recipe null) for Verdant.",
+  "value": [
+    { "shardId": "R45", "recipe": { "inputs": ["C1", "R42"], "outputQuantity": 1, "isReptile": false } },
+    { "shardId": "C11", "recipe": null }
+  ]
+}

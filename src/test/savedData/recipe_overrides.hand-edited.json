@@ -1,0 +1,14 @@
+{
+  "key": "recipe_overrides",
+  "build": "hand-edited",
+  "notes": "Malformed entries are dropped (one input, no shard id, quantity 0, wrong types); a second pin for the same shard is ignored like the solver ignores it.",
+  "value": [
+    { "shardId": "R45", "recipe": { "inputs": ["C1", "R42"], "outputQuantity": 1, "isReptile": false, "note": "kept, extra field dropped" } },
+    { "shardId": "R45", "recipe": null },
+    { "shardId": "U1", "recipe": { "inputs": ["U10"], "outputQuantity": 2, "isReptile": false } },
+    { "recipe": null },
+    { "shardId": "L6", "recipe": { "inputs": ["E30", "E33"], "outputQuantity": 0, "isReptile": true } },
+    { "shardId": "C4", "recipe": { "inputs": ["C1", "C7"], "outputQuantity": "1", "isReptile": false } },
+    "C10"
+  ]
+}

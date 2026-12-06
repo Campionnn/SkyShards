@@ -1,9 +1,11 @@
 import { optimizeAttributes } from "../services/attributeOptimizer";
+import { areRecipesEqual } from "../services/fusionMath";
 import { calculatePath, emptyCalculationResult } from "../services/recipeTree";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../types/types";
 import type { EngineJob, EngineResult, EngineStats, InventoryValuation, WorkerProgress } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createOptimizerPlanner } from "./optimizerPlanner";
+import { recipeOptions } from "./recipeOptions";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
@@ -72,6 +74,13 @@ const planWithInventory = (
     remainingInventory,
   };
 };
+/** Overrides whose shard and recipe exist in the data (a pinned recipe from an older data release may not). */
+export const knownOverrides = (engineData: EngineData, overrides: RecipeOverride[]): RecipeOverride[] =>
+  overrides.every((override) => isKnownOverride(engineData, override)) ? overrides : overrides.filter((override) => isKnownOverride(engineData, override));
+
+const isKnownOverride = ({ fusionJson, recipes }: EngineData, { shardId, recipe }: RecipeOverride): boolean =>
+  Boolean(fusionJson.shards[shardId]) && (recipe === null || (recipes[shardId] ?? []).some((known) => areRecipesEqual(known, recipe)));
+
 /** Contexts kept: the current settings, plus a few recent ones to flip back to (profile switch, undoing an override). */
 export const MAX_CONTEXTS = 4;
 
@@ -121,9 +130,11 @@ export class Engine {
 
   async run(job: EngineJob, { signal, onProgress }: RunHooks = {}): Promise<{ result: EngineResult; stats: EngineStats }> {
     const started = performance.now();
-    const key = contextKey(job.params, job.overrides);
+    // Saved overrides can outlive the data (a recipe removed by an update): those are skipped.
+    const overrides = knownOverrides(this.engineData, job.overrides);
+    const key = contextKey(job.params, overrides);
     if (!this.contexts.get(key)) onProgress?.({ phase: "computing", progress: 0, message: "Computing optimal costs..." });
-    const { context, created } = this.context(job.params, job.overrides, key);
+    const { context, created } = this.context(job.params, overrides, key);
     const { data, params, choices, cycleNodes } = context;
     const table = { shards: data.shards, dataKey: context.dataKey };
 
@@ -172,6 +183,18 @@ export class Engine {
 
         case "alternatives":
           return { kind: "alternatives", alternatives: alternativesForNode(data, params, context.minCosts, job.shardId, job.context), ...table };
+
+        case "recipeOptions": {
+          const valued = job.ownedAttributes !== undefined && job.keepValueShare !== undefined;
+          const options = recipeOptions(context, {
+            shardId: job.shardId,
+            currentRecipe: job.currentRecipe,
+            targets: job.targets,
+            inventory: job.inventory,
+            keepValue: valued ? keepValueFor(context, job as InventoryValuation) : undefined,
+          });
+          return { kind: "recipeOptions", options, ...table };
+        }
 
         case "optimize": {
           const planner = createOptimizerPlanner(context, {

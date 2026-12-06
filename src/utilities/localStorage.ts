@@ -1,6 +1,6 @@
 import { calculationSchema, type CalculationFormData } from "../schemas";
 import { DEFAULT_TREE_EXPORT_OPTIONS } from "../constants";
-import type { Shard, TreeExportOptions } from "../types/types";
+import type { Recipe, RecipeOverride, Shard, TreeExportOptions } from "../types/types";
 
 /**
  * One persisted value. Every slot needs the same three things — a key, a way in and
@@ -297,6 +297,58 @@ const profileTypeSlot = createStorageSlot<ProfileType>("skyshards_profile_type",
 });
 export const saveProfileType = (type: ProfileType): void => profileTypeSlot.write(type);
 
+// ─── Recipe overrides ───
+
+const isRecipe = (value: unknown): value is Recipe =>
+  isPlainObject(value) &&
+  Array.isArray(value.inputs) &&
+  value.inputs.length === 2 &&
+  value.inputs.every((input) => typeof input === "string" && input !== "") &&
+  typeof value.outputQuantity === "number" &&
+  Number.isFinite(value.outputQuantity) &&
+  value.outputQuantity > 0 &&
+  typeof value.isReptile === "boolean";
+
+/**
+ * Pinned recipes ("Alternative Recipes"), in the order they were pinned: `recipe: null` pins
+ * farming the shard. Malformed entries are dropped, and only the first per shard is kept (the
+ * solver ignores later ones anyway). Whether a recipe still exists in the current data is
+ * checked by the engine, which skips overrides it doesn't know.
+ */
+export const sanitizeRecipeOverrides = (value: unknown): RecipeOverride[] => {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const overrides: RecipeOverride[] = [];
+  for (const entry of value) {
+    if (!isPlainObject(entry) || typeof entry.shardId !== "string" || entry.shardId === "" || seen.has(entry.shardId)) continue;
+    if (entry.recipe !== null && !isRecipe(entry.recipe)) continue;
+    seen.add(entry.shardId);
+    const recipe =
+      entry.recipe === null
+        ? null
+        : {
+            inputs: [entry.recipe.inputs[0], entry.recipe.inputs[1]] as [string, string],
+            outputQuantity: entry.recipe.outputQuantity,
+            isReptile: entry.recipe.isReptile,
+          };
+    overrides.push({ shardId: entry.shardId, recipe });
+  }
+  return overrides;
+};
+
+const recipeOverridesSlot = createStorageSlot<RecipeOverride[]>("recipe_overrides", {
+  label: "recipe overrides",
+  fallback: () => [],
+  deserialize: (raw) => sanitizeRecipeOverrides(JSON.parse(raw)),
+});
+
+export const loadRecipeOverrides = (): RecipeOverride[] => recipeOverridesSlot.read();
+/** An empty list clears the entry. */
+export const saveRecipeOverrides = (overrides: RecipeOverride[]): void => {
+  const clean = sanitizeRecipeOverrides(overrides);
+  if (clean.length === 0) recipeOverridesSlot.clear();
+  else recipeOverridesSlot.write(clean);
+};
 // ─── Copy Tree dialog ───
 
 /**
@@ -357,6 +409,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   "hypixel_profile_meta",
   "inventory_disabled_shards",
   "inventory_spare_value_percent",
+  "recipe_overrides",
   "custom_prices_buy_order",
   "custom_prices_instant_buy",
   "greenhouse_modal_seen",

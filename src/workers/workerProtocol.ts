@@ -1,10 +1,12 @@
 import type { GroupedAlternatives } from "../engine/alternatives";
+import type { RecipeOptionCost } from "../engine/recipeOptions";
 import type { AttributeOptimization } from "../services/attributeOptimizer";
 import type {
   AlternativeSelectionContext,
   CalculationParams,
   CalculationResult,
   InventoryCalculationResult,
+  Recipe,
   RecipeOverride,
   Shard,
   Shards,
@@ -61,6 +63,20 @@ export type EngineJob =
   | (JobBase & InventoryValuation & { kind: "plan"; targets: CalculationTarget[]; inventory: Map<string, number> })
   /** Options for the recipe-override modal. */
   | (JobBase & { kind: "alternatives"; shardId: string; context: AlternativeSelectionContext })
+  /**
+   * Every way to make one shard with cost deltas (engine/recipeOptions), for the inspector: with
+   * an inventory, priced with owned shards at their keep value; with `targets`, also what pinning
+   * each of the cheapest options does to the whole plan.
+   */
+  | (JobBase &
+      Partial<InventoryValuation> & {
+        kind: "recipeOptions";
+        shardId: string;
+        currentRecipe: Recipe | null;
+        targets?: CalculationTarget[];
+        /** Owned shards, disabled ones removed. */
+        inventory?: Map<string, number>;
+      })
   /** "Optimize Inventory" (services/attributeOptimizer on engine/plan). Long: reports progress and stops when cancelled. */
   | (JobBase &
       InventoryValuation & {
@@ -78,6 +94,7 @@ export const CHANNEL_OF_JOB: Record<EngineJobKind, EngineChannel> = {
   inventory: "calculation",
   plan: "calculation",
   alternatives: "alternatives",
+  recipeOptions: "alternatives",
   optimize: "optimizer",
 };
 
@@ -106,6 +123,7 @@ export type EngineResult =
       remainingInventory: Map<string, number>;
     })
   | (ResultBase & { kind: "alternatives"; alternatives: GroupedAlternatives })
+  | (ResultBase & { kind: "recipeOptions"; options: RecipeOptionCost[] })
   | (ResultBase & { kind: "optimize"; plan: AttributeOptimization });
 
 export type EngineResultFor<K extends EngineJobKind> = Extract<EngineResult, { kind: K }>;

@@ -9,7 +9,8 @@ import type { CalculationParams, RecipeOverride } from "../types/types";
 import type { EngineJob, EngineResult } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
-import { Engine, MAX_CONTEXTS } from "./engine";
+import { Engine, MAX_CONTEXTS, knownOverrides } from "./engine";
+import { recipeOptions } from "./recipeOptions";
 import { createOptimizerPlanner } from "./optimizerPlanner";
 import { keepValues, planTargets, projectTree, type PlanContext } from "./plan";
 import { computeFreelyUsableShards } from "../utilities";
@@ -319,6 +320,60 @@ describe("parity with today's services", () => {
     expect(result.plan.completions.length).toBeGreaterThan(0);
     expect(exact(result.plan)).toBe(exact(expected));
   }, 30_000);
+});
+
+describe("recipe options and saved overrides (P3.7)", () => {
+  it("answers recipeOptions jobs with the options engine/recipeOptions computes on the cached context", async () => {
+    const engine = new Engine(engineData);
+    const params = PROFILES.maxed;
+    const ownedAttributes = new Map([["C1", 96]]);
+    const inventory = new Map([
+      ["C1", 500],
+      ["C7", 500],
+    ]);
+    const { result } = await run(engine, {
+      kind: "recipeOptions",
+      params,
+      overrides: [],
+      shardId: "C10",
+      currentRecipe: null,
+      targets: [{ shard: "C10", quantity: 10 }],
+      inventory,
+      ownedAttributes,
+      keepValueShare: 0.25,
+    });
+    const ctx = engine.context(params, []).context;
+    const keepValue = keepValues({ minCosts: ctx.minCosts, freelyUsable: ctx.freelyUsable(ownedAttributes), share: 0.25, coinMode: false });
+    const expected = recipeOptions(ctx, { shardId: "C10", currentRecipe: null, targets: [{ shard: "C10", quantity: 10 }], inventory, keepValue });
+    expect(exact(result.options)).toBe(exact(expected));
+    expect(result.options.some((option) => option.planDelta !== undefined)).toBe(true);
+  });
+
+  it("skips saved overrides the data doesn't know (a removed recipe or shard), so they can't break a run", async () => {
+    const engine = new Engine(engineData);
+    const params = PROFILES.ironman;
+    const plain = await run(engine, { kind: "single", params, overrides: [], target: "C10", quantity: 10 });
+    const stale = await run(engine, {
+      kind: "single",
+      params,
+      overrides: [
+        { shardId: "C10", recipe: { inputs: ["C1", "not-a-shard"], outputQuantity: 1, isReptile: false } },
+        { shardId: "not-a-shard", recipe: null },
+      ],
+      target: "C10",
+      quantity: 10,
+    });
+    expect(stale.stats.contextCreated).toBe(false);
+    expect(exact(stale.result)).toBe(exact(plain.result));
+    // Known overrides are kept as they are.
+    const recipe = engineData.recipes.C10.find((r) => r.inputs[0] === "C1" && r.inputs[1] === "C7")!;
+    expect(
+      knownOverrides(engineData, [
+        { shardId: "C10", recipe },
+        { shardId: "C4", recipe: null },
+      ]),
+    ).toHaveLength(2);
+  });
 });
 
 describe("contexts", () => {
