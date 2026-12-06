@@ -31,8 +31,9 @@ exports[`inventory mode (Use Inventory) > ironman default > L6 Tiamat (legendary
     ],
   },
   "shardsUsed": [
-    "280x U20 Salmon · 720 left · 280 of 1000",
+    "200x C11 Verdant · 0 left · 200 of 200",
     "85x R6 Glacite Walker · 15 left · 85 of 100",
+    "80x U20 Salmon · 920 left · 80 of 1000",
     "40x R42 Matcho · 0 left · 40 of 40",
     "2x E6 Alligator · 1 left · 2 of 3",
   ],
@@ -66,27 +67,26 @@ exports[`inventory mode (Use Inventory) > ironman default > R8 Lizard King (rept
 exports[`inventory mode (Use Inventory) > ironman default > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
 {
   "cards": [
-    "Time per Shard: 0.733023 h",
-    "Total Time: 26.3888 h",
+    "Time per Shard: 0.714151 h",
+    "Total Time: 25.7094 h",
     "Shards Produced: 36",
-    "Total Fusions: 2350x (0.522222 h)",
+    "Total Fusions: 2358x (0.524 h)",
   ],
   "materials": {
-    "badge": "36x Hideongeon · 2350 crafts",
+    "badge": "36x Hideongeon · 2358 crafts",
     "list": [
-      "6590x R6 Glacite Walker · 980/hr · 6.72449 h",
-      "2480x C11 Verdant · 1100/hr · 2.25455 h",
-      "2320x C10 Hideonleaf · 168/hr · 13.8095 h",
-      "836x U59 Tewtil · 271.6/hr · 3.07806 h",
+      "6650x R6 Glacite Walker · 980/hr · 6.78571 h",
+      "2340x C10 Hideonleaf · 168/hr · 13.9286 h",
+      "1500x C11 Verdant · 1100/hr · 1.36364 h",
+      "844x U59 Tewtil · 271.6/hr · 3.10751 h",
     ],
   },
   "shardsUsed": [
+    "1000x U20 Salmon · 0 left · 1000 of 1000",
     "200x C11 Verdant · 0 left · 200 of 200",
     "100x R6 Glacite Walker · 0 left · 100 of 100",
-    "60x U20 Salmon · 940 left · 60 of 1000",
     "50x U59 Tewtil · 0 left · 50 of 50",
-    "40x R42 Matcho · 0 left · 40 of 40",
-    "6x C35 Newt · 0 left · 6 of 6",
+    "6x U8 Salamander · 1 left · 6 of 7",
   ],
 }
 `;
@@ -156,25 +156,24 @@ exports[`inventory mode (Use Inventory) > ironman maxed > R8 Lizard King (reptil
 exports[`inventory mode (Use Inventory) > ironman maxed > R13 Hideongeon (deep chain) ×35 (remaining) 1`] = `
 {
   "cards": [
-    "Time per Shard: 0.0926608 h",
-    "Total Time: 3.33579 h",
+    "Time per Shard: 0.0882456 h",
+    "Total Time: 3.17684 h",
     "Shards Produced: 36",
-    "Total Fusions: 1217x (0.270444 h)",
+    "Total Fusions: 1219x (0.270889 h)",
   ],
   "materials": {
-    "badge": "36x Hideongeon · 1217 crafts",
+    "badge": "36x Hideongeon · 1219 crafts",
     "list": [
-      "4710x R6 Glacite Walker · 5106.97/hr · 0.922269 h",
-      "840x C10 Hideonleaf · 505.68/hr · 1.66113 h",
-      "394x U59 Tewtil · 817.516/hr · 0.481948 h",
+      "3770x R6 Glacite Walker · 5106.97/hr · 0.738207 h",
+      "850x C10 Hideonleaf · 505.68/hr · 1.6809 h",
+      "398x U59 Tewtil · 817.516/hr · 0.486841 h",
     ],
   },
   "shardsUsed": [
+    "1000x U20 Salmon · 0 left · 1000 of 1000",
     "100x R6 Glacite Walker · 0 left · 100 of 100",
-    "60x C11 Verdant · 140 left · 60 of 200",
     "50x U59 Tewtil · 0 left · 50 of 50",
-    "40x R42 Matcho · 0 left · 40 of 40",
-    "6x C35 Newt · 0 left · 6 of 6",
+    "6x U8 Salamander · 1 left · 6 of 7",
   ],
 }
 `;
@@ -527,20 +526,19 @@ exports[`multi-shard with Use Inventory (one shared inventory) > ironman default
 exports[`multi-shard with Use Inventory (one shared inventory) > ironman maxed · C4 ×96, R13 ×10, R8 ×48, L6 ×24, E30 ×32, R54 ×48 1`] = `
 {
   "cards": [
-    "Total Time: 1.53885 h",
+    "Total Time: 1.45261 h",
     "Shards Produced: 258",
-    "Total Fusions: 626x (0.139111 h)",
+    "Total Fusions: 638x (0.141778 h)",
   ],
   "materials": {
-    "badge": "258x 6 Shards · 626 crafts",
+    "badge": "258x 6 Shards · 638 crafts",
     "list": [
-      "1735x R6 Glacite Walker · 5106.97/hr · 0.339732 h",
+      "1440x R6 Glacite Walker · 5106.97/hr · 0.281968 h",
       "550x R39 Wither Spectre · 3564.46/hr · 0.154301 h",
       "300x C10 Hideonleaf · 505.68/hr · 0.593261 h",
-      "182x U59 Tewtil · 817.516/hr · 0.222626 h",
-      "75x U38 Stridersurfer · 3238.59/hr · 0.0231582 h",
+      "180x U59 Tewtil · 817.516/hr · 0.220179 h",
       "50x E33 Ghost · 4429.52/hr · 0.0112879 h",
-      "20x C23 Coralot · 361.2/hr · 0.055371 h",
+      "18x C23 Coralot · 361.2/hr · 0.0498339 h",
     ],
   },
   "perTarget": {
@@ -551,55 +549,54 @@ exports[`multi-shard with Use Inventory (one shared inventory) > ironman maxed �
       "Total Fusions: 0x (0 h)",
     ],
     "E30 Caiman ×32": [
-      "Time per Shard: 0.00536 h",
-      "Total Time: 0.174159 h",
+      "Time per Shard: 0.00583005 h",
+      "Total Time: 0.189432 h",
       "Shards Produced: 32.4923",
       "Total Fusions: 109x (0.0242222 h)",
     ],
     "L6 Tiamat ×24": [
-      "Time per Shard: 0.00533967 h",
-      "Total Time: 0.128152 h",
+      "Time per Shard: 0.0057884 h",
+      "Total Time: 0.138922 h",
       "Shards Produced: 24",
       "Total Fusions: 81x (0.018 h)",
     ],
     "R13 Hideongeon ×10": [
-      "Time per Shard: 0.092913 h",
-      "Total Time: 0.92913 h",
+      "Time per Shard: 0.0845715 h",
+      "Total Time: 0.845715 h",
       "Shards Produced: 10",
       "Total Fusions: 345x (0.0766667 h)",
     ],
     "R54 King Cobra ×48": [
-      "Time per Shard: 0.0042009 h",
-      "Total Time: 0.203084 h",
+      "Time per Shard: 0.0041928 h",
+      "Total Time: 0.202692 h",
       "Shards Produced: 48.3429",
       "Total Fusions: 63x (0.014 h)",
     ],
     "R8 Lizard King ×48": [
-      "Time per Shard: 0.00216438 h",
-      "Total Time: 0.104323 h",
+      "Time per Shard: 0.00157361 h",
+      "Total Time: 0.0758478 h",
       "Shards Produced: 48.2",
-      "Total Fusions: 28x (0.00622222 h)",
+      "Total Fusions: 40x (0.00888889 h)",
     ],
   },
   "shardsUsed": [
-    "565x U20 Salmon · 435 left · 565 of 1000",
+    "1000x U20 Salmon · 0 left · 1000 of 1000",
     "100x R6 Glacite Walker · 0 left · 100 of 100",
     "96x C4 Phanpyre · 404 left · 96 of 500",
     "50x U59 Tewtil · 0 left · 50 of 50",
     "40x R42 Matcho · 0 left · 40 of 40",
-    "6x C35 Newt · 0 left · 6 of 6",
-    "6x U8 Salamander · 1 left · 6 of 7",
+    "5x C35 Newt · 1 left · 5 of 6",
     "5x R8 Lizard King · 0 left · 5 of 5",
+    "5x U8 Salamander · 2 left · 5 of 7",
     "1x E6 Alligator · 2 left · 1 of 3",
   ],
   "usage": {
     "C10 Hideonleaf": "R13 Hideongeon 240 (80.0%) · R54 King Cobra 60 (20.0%)",
-    "C23 Coralot": "R8 Lizard King 20 (100.0%)",
+    "C23 Coralot": "R8 Lizard King 18 (100.0%)",
     "E33 Ghost": "L6 Tiamat 50 (100.0%)",
     "R39 Wither Spectre": "E30 Caiman 330 (60.0%) · L6 Tiamat 220 (40.0%)",
-    "R6 Glacite Walker": "R13 Hideongeon 1305 (75.2%) · R54 King Cobra 241 (13.9%) · E30 Caiman 118 (6.8%) · L6 Tiamat 71 (4.1%)",
-    "U38 Stridersurfer": "R8 Lizard King 75 (100.0%)",
-    "U59 Tewtil": "R13 Hideongeon 100 (54.9%) · E30 Caiman 28 (15.4%) · L6 Tiamat 19 (10.4%) · R54 King Cobra 19 (10.4%) · R8 Lizard King 16 (8.8%)",
+    "R6 Glacite Walker": "R13 Hideongeon 879 (61.0%) · R54 King Cobra 239 (16.6%) · E30 Caiman 196 (13.6%) · L6 Tiamat 126 (8.8%)",
+    "U59 Tewtil": "R13 Hideongeon 100 (55.6%) · E30 Caiman 28 (15.6%) · L6 Tiamat 19 (10.6%) · R54 King Cobra 19 (10.6%) · R8 Lizard King 14 (7.8%)",
   },
 }
 `;

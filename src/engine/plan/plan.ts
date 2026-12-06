@@ -77,24 +77,42 @@ export const planTargets = (
     const cheapened = (shard: ShardId) => (repriced.minCosts.get(shard) ?? Infinity) < minCost(shard) - tolerance * Math.max(1, minCost(shard));
     const chosen = templatesFor(repriced);
 
-    const rule = (key: string): Rule => {
-      const primary = chosen.get(key);
-      const usual = standard.get(key);
-      if (primary.regime !== "main" || primary.method === "cycle" || usual.method === "cycle") return { takeInventory: worthUsing(primary.shard), primary };
-      // Owning it is the cheapest way to get it: take it, and make any shortfall the standard way.
-      if (fromInventory(primary.shard)) return { takeInventory: true, inventoryPriced: true, primary: usual, primaryIsFallback: true };
-      // Owned units are still taken first wherever keeping them is worth less than making one now
-      // (a shard that ran short is re-priced at a blend, but its owned units cost only their keep value).
-      const takeInventory = ownedUsable(primary.shard) && keepValue(primary.shard) < (repriced.minCosts.get(primary.shard) ?? Infinity);
-      const cheapInputs = [...new Set(primary.inputs.filter((input) => cheapened(shardOfKey(input))))];
-      // A recipe owned shards make cheap: as far as they go, the standard way for the rest.
-      if (primary.method === "recipe" && cheapInputs.length > 0 && !areRecipesEqual(primary.recipe, usual.recipe)) {
-        return { takeInventory, primary, cheapInputs, fallback: usual };
-      }
-      return { takeInventory, primary, cheapInputs };
-    };
+    /**
+     * `takeOwned`: whether an owned shard the re-solve would rather make than spend is still
+     * taken. The re-solve prices owned inputs at their keep value as if they never ran out, so
+     * making a shard can look cheaper than it is once they do; each round allocates both ways
+     * and keeps the better plan.
+     */
+    const ruleFor =
+      (takeOwned: boolean) =>
+      (key: string): Rule => {
+        const primary = chosen.get(key);
+        const usual = standard.get(key);
+        if (primary.regime !== "main" || primary.method === "cycle" || usual.method === "cycle") return { takeInventory: worthUsing(primary.shard), primary };
+        // Owning it is the cheapest way to get it: take it, and make any shortfall the standard way.
+        if (fromInventory(primary.shard)) return { takeInventory: true, inventoryPriced: true, primary: usual, primaryIsFallback: true };
+        // Owned units are still taken first wherever keeping them is worth less than making one now
+        // (a shard that ran short is re-priced at a blend, but its owned units cost only their keep value).
+        const owned = ownedUsable(primary.shard);
+        const cheaperToMake = owned && !(keepValue(primary.shard) < (repriced.minCosts.get(primary.shard) ?? Infinity));
+        if (cheaperToMake) keptOwned = true;
+        const takeInventory = owned && (takeOwned || !cheaperToMake);
+        const cheapInputs = [...new Set(primary.inputs.filter((input) => cheapened(shardOfKey(input))))];
+        // A recipe owned shards make cheap: as far as they go, the standard way for the rest. Only
+        // inputs the standard recipe doesn't also use limit it: one both need (Wither Spectre in
+        // Grove + Wither Spectre vs Verdant + Wither Spectre) costs the same either way once it runs out.
+        if (primary.method === "recipe" && cheapInputs.length > 0 && !areRecipesEqual(primary.recipe, usual.recipe)) {
+          const limiting = cheapInputs.filter((input) => !usual.inputs.includes(input));
+          return limiting.length > 0 ? { takeInventory, primary, cheapInputs: limiting, fallback: usual } : { takeInventory, primary, cheapInputs: [] };
+        }
+        return { takeInventory, primary, cheapInputs };
+      };
 
-    const { plan, shortfall } = allocate(ctx, targets, inventory, policy, keepValue, rule, "repriced");
+    let keptOwned = false;
+    const keeping = allocate(ctx, targets, inventory, policy, keepValue, ruleFor(false), "repriced");
+    // The other way only differs if the plan kept an owned shard somewhere.
+    const spending = keptOwned ? allocate(ctx, targets, inventory, policy, keepValue, ruleFor(true), "repriced") : keeping;
+    const { plan, shortfall } = better(keeping.plan, spending.plan) === keeping.plan ? keeping : spending;
     best = better(best, plan);
 
     // Shards that ran short cost, per unit wanted, their keep value for the owned units and
