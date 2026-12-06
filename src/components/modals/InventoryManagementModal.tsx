@@ -392,10 +392,9 @@ export const InventoryManagementModal = ({
         {activeTab === "shards" && (
           <div className="space-y-3">
             <div className="flex gap-2">
-              <SearchInput value={shardsQuery} onChange={setShardsQuery} placeholder="Search shards..." className={TAB_INPUT} />
-              <RarityFilter value={shardsRarity} onChange={setShardsRarity} size="sm" />
+              <SearchInput value={shardsQuery} onChange={setShardsQuery} placeholder="Search shards..." />
+              <RarityFilter value={shardsRarity} onChange={setShardsRarity} />
               <ResetFiltersButton
-                size="sm"
                 onClick={() => {
                   setShardsQuery("");
                   setShardsRarity("all");
@@ -467,11 +466,10 @@ export const InventoryManagementModal = ({
         {activeTab === "attributes" && (
           <div className="space-y-3">
             <div className="flex gap-2">
-              <SearchInput value={attrsQuery} onChange={setAttrsQuery} placeholder="Search attributes..." className={TAB_INPUT} />
-              <RarityFilter value={attrsRarity} onChange={setAttrsRarity} size="sm" />
+              <SearchInput value={attrsQuery} onChange={setAttrsQuery} placeholder="Search attributes..." />
+              <RarityFilter value={attrsRarity} onChange={setAttrsRarity} />
               <LockFilterDropdown value={attrsLockFilter} onChange={setAttrsLockFilter} />
               <ResetFiltersButton
-                size="sm"
                 onClick={() => {
                   setAttrsQuery("");
                   setAttrsRarity("all");

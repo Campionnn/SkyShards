@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X, Search, Check } from "lucide-react";
+import { Search, Check } from "lucide-react";
 import { getRarityColor, shardIconUrl } from "../../utilities";
 import type { Shard } from "../../types/types";
 import { maxQuantityForRarity } from "../../constants";
-import { Modal, ToggleSwitch } from "../ui";
+import { cn, DialogFrame, KitButton, KitInput, ModalDialog, Switch } from "../ui";
 import { RarityFilter, ResetFiltersButton, SearchInput } from "./shardPicker";
-import { MODAL_SEARCH_INPUT, searchShards } from "./shardSearch";
+import { searchShards } from "./shardSearch";
+import { EMPTY_STATE } from "./styles";
 
 interface MultiSelectShardModalProps {
   isOpen: boolean;
@@ -106,89 +107,106 @@ export const MultiSelectShardModal = ({
   if (!isOpen) return null;
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={onClose}
-      labelledBy="multi-select-shard-title"
-      panelClassName="bg-slate-800 rounded-lg shadow-2xl w-full max-w-5xl max-h-[90vh] sm:max-h-[85vh] flex flex-col border border-slate-700"
-      backdropClassName="bg-black/60 p-2 sm:p-4"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-slate-700">
-        <div>
-          <h2 id="multi-select-shard-title" className="text-xl font-bold text-white">
+    <ModalDialog labelledBy="multi-select-shard-title" onClose={onClose} maxWidth="max-w-5xl">
+      <DialogFrame
+        id="multi-select-shard-title"
+        title={
+          <span className="flex flex-col">
             Select Shards
-          </h2>
-          <p className="text-sm text-slate-400 mt-1">
-            {selections.size} shard{selections.size !== 1 ? "s" : ""} selected
-          </p>
-        </div>
-        <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors cursor-pointer" aria-label="Close modal">
-          <X className="w-6 h-6" />
-        </button>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="p-4 border-b border-slate-700 space-y-3">
-        <div className="flex gap-2">
-          <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search shards..." className={MODAL_SEARCH_INPUT} autoFocus />
-          <RarityFilter value={rarityFilter} onChange={setRarityFilter} />
-          <ResetFiltersButton
-            onClick={() => {
-              setSearchQuery("");
-              setRarityFilter("all");
-            }}
-          />
-        </div>
-        <div className="flex items-center justify-between text-sm text-slate-400">
-          <span>
-            Showing {filteredShards.length} of {shards.length} shards
+            <span className="text-secondary font-normal tabular-nums text-fg-muted">
+              {selections.size} shard{selections.size !== 1 ? "s" : ""} selected
+            </span>
           </span>
-          <ToggleSwitch label="Show Selected First" checked={showSelectedFirst} onChange={setShowSelectedFirst} />
-        </div>
-      </div>
-
-      {/* Shards List */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+        }
+        onClose={onClose}
+        bodyRef={scrollContainerRef}
+        toolbar={
+          <>
+            <div className="flex gap-2">
+              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search shards..." autoFocus />
+              <RarityFilter value={rarityFilter} onChange={setRarityFilter} />
+              <ResetFiltersButton
+                onClick={() => {
+                  setSearchQuery("");
+                  setRarityFilter("all");
+                }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <span className="text-secondary tabular-nums text-fg-muted">
+                Showing {filteredShards.length} of {shards.length} shards
+              </span>
+              <Switch label="Show Selected First" showLabel labelSide="start" checked={showSelectedFirst} onChange={setShowSelectedFirst} />
+            </div>
+          </>
+        }
+        footer={
+          <>
+            <div className="mr-auto flex flex-wrap gap-2">
+              <KitButton size="md" onClick={handleSelectAll}>
+                Select All
+              </KitButton>
+              <KitButton size="md" onClick={handleSelectMissing} title="Select all shards not yet maxed, with the quantity still needed to reach max">
+                Select Missing
+              </KitButton>
+              <KitButton variant="ghost" size="md" onClick={() => setSelections(new Map())} disabled={selections.size === 0}>
+                Clear All
+              </KitButton>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-secondary tabular-nums text-fg-muted">
+                Total: {totalSelected} shard{totalSelected !== 1 ? "s" : ""}
+              </span>
+              <KitButton variant="primary" size="md" onClick={handleDone} disabled={selections.size === 0}>
+                Show Materials
+              </KitButton>
+            </div>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
           {filteredShards.map((shard) => {
             const isSelected = selections.has(shard.id);
             const quantity = selections.get(shard.id) || 1;
             return (
               <div
                 key={shard.id}
-                onClick={() => toggleShard(shard)}
-                className={`flex items-center gap-2 p-2.5 rounded-lg transition-all duration-300 border cursor-pointer ${
-                  isSelected
-                    ? "bg-blue-500/20 border-blue-500/50 hover:border-blue-500/70"
-                    : "bg-slate-700/30 hover:bg-slate-700/60 border border-slate-600/50 hover:border-slate-500"
-                }`}
+                className={cn(
+                  "flex items-center rounded-control border transition-colors duration-(--duration-hover)",
+                  isSelected ? "border-select/60 bg-select/10" : "border-line bg-surface-card hover:border-line-strong hover:bg-surface-hover",
+                )}
               >
-                <div className="flex items-center gap-2 flex-1 min-w-0 group">
-                  <div className="relative flex-shrink-0">
-                    <img src={shardIconUrl(shard.id)} alt={shard.name} className="w-7 h-7 object-contain" loading="lazy" />
+                {/* The whole card toggles (a real button); the quantity box sits beside it. */}
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => toggleShard(shard)}
+                  className="focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch rounded-control p-2.5 text-left"
+                >
+                  <span className="relative shrink-0">
+                    <img src={shardIconUrl(shard.id)} alt={shard.name} className="size-7 object-contain" loading="lazy" />
                     {isSelected && (
-                      <div className="absolute -top-1 -right-1 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center border border-slate-800">
-                        <Check className="w-3 h-3 text-white" />
-                      </div>
+                      <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full border border-surface-panel bg-select text-surface-page">
+                        <Check className="size-3" strokeWidth={3} />
+                      </span>
                     )}
-                  </div>
-                  <div className="min-w-0 flex-1 text-left">
-                    <div className={`font-medium text-sm truncate ${getRarityColor(shard.rarity)} group-hover:brightness-125 transition-all`}>{shard.name}</div>
-                    <div className="text-xs text-slate-400 truncate">
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate text-body font-medium", getRarityColor(shard.rarity))}>{shard.name}</span>
+                    <span className="block truncate text-secondary text-fg-muted">
                       {shard.family} • {shard.type}
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
                 {isSelected && (
-                  <input
+                  <KitInput
                     type="number"
                     min="1"
                     value={quantity}
+                    aria-label={`${shard.name} quantity`}
                     onChange={(e) => updateQuantity(shard.id, parseInt(e.target.value) || 1)}
-                    onClick={(e) => e.stopPropagation()}
                     onFocus={(e) => e.target.select()}
-                    className="w-14 px-2 py-1 text-sm bg-slate-700 border border-slate-600 rounded text-white text-center focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 flex-shrink-0"
+                    className="mr-2 w-14 shrink-0 px-1.5 text-center tabular-nums"
                   />
                 )}
               </div>
@@ -197,50 +215,12 @@ export const MultiSelectShardModal = ({
         </div>
 
         {filteredShards.length === 0 && (
-          <div className="text-center py-12 text-slate-400">
-            <Search className="w-12 h-12 mx-auto mb-4 opacity-50" />
+          <div className={EMPTY_STATE}>
+            <Search aria-hidden className="mx-auto mb-4 size-12 text-fg-meta" />
             <p>No shards found matching "{searchQuery}"</p>
           </div>
         )}
-      </div>
-
-      {/* Footer with Done Button */}
-      <div className="p-4 border-t border-slate-700 flex items-center justify-between">
-        <div className="flex gap-2">
-          <button
-            onClick={handleSelectAll}
-            className="px-4 py-2 text-sm bg-green-500/20 hover:bg-green-500/30 border border-green-500/20 hover:border-green-500/30 rounded-md text-green-400 font-medium transition-colors cursor-pointer"
-          >
-            Select All
-          </button>
-          <button
-            onClick={handleSelectMissing}
-            className="px-4 py-2 text-sm bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/20 hover:border-purple-500/30 rounded-md text-purple-400 font-medium transition-colors cursor-pointer"
-            title="Select all shards not yet maxed, with the quantity still needed to reach max"
-          >
-            Select Missing
-          </button>
-          <button
-            onClick={() => setSelections(new Map())}
-            className="px-4 py-2 text-sm text-slate-400 hover:text-white transition-colors cursor-pointer"
-            disabled={selections.size === 0}
-          >
-            Clear All
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-400">
-            Total: {totalSelected} shard{totalSelected !== 1 ? "s" : ""}
-          </span>
-          <button
-            onClick={handleDone}
-            className="px-6 py-2 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={selections.size === 0}
-          >
-            Show Materials
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };
