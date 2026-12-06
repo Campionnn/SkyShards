@@ -1,0 +1,6 @@
+{
+  "key": "inventory_spare_value_percent",
+  "build": "P3.5 (2026-12-05) value of spare shards (decision D5)",
+  "notes": "The \"Value of spare shards\" field under Use Inventory, a bare whole number 0-100 (default 25 when unset).",
+  "raw": "40"
+}

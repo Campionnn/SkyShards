@@ -1,0 +1,6 @@
+{
+  "key": "inventory_spare_value_percent",
+  "build": "hand-edited",
+  "notes": "Not a number: falls back to the default 25.",
+  "raw": "\"lots\""
+}

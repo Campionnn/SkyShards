@@ -2,7 +2,7 @@ import type { CalculationFormData } from "../../schemas";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../../types/types";
 import { DEFAULT_KEEP_VALUE_SHARE } from "../../engine/plan/keepValue";
 import { DataService, buildCalculationParams, engineClient, type AttributeOptimization, type WorkerProgress } from "../../services";
-import type { OptimizerSettings } from "../../utilities";
+import { loadSpareValuePercent, type OptimizerSettings } from "../../utilities";
 
 /**
  * The calculator page's calculation runs, independent of React. Each resolves to null
@@ -194,7 +194,7 @@ export interface InventoryInputs {
   inventory: Map<string, number>;
   disabledShards: Set<string>;
   ownedAttributes: Map<string, number>;
-  /** How much a spare shard is worth kept, as a share of its min cost (time mode, decision D5). Default 25 %. */
+  /** How much a spare shard is worth kept, as a share of its min cost (Ironman only, decision D5). Default: the saved "Value of spare shards". */
   keepValueShare?: number;
 }
 
@@ -203,9 +203,10 @@ export interface InventoryInputs {
  * the share in time mode, and in coin mode what they sell for instantly (the highest buy
  * order, whichever price the costs use).
  */
-const valuation = async (params: CalculationParams, { ownedAttributes, keepValueShare = DEFAULT_KEEP_VALUE_SHARE }: InventoryInputs) => ({
+const valuation = async (params: CalculationParams, { ownedAttributes, keepValueShare = loadSpareValuePercent() / 100 }: InventoryInputs) => ({
   ownedAttributes,
-  keepValueShare,
+  // The Normal profile values spare shards at their sell price; the share only covers shards the Bazaar doesn't list.
+  keepValueShare: params.rateAsCoinValue ? DEFAULT_KEEP_VALUE_SHARE : keepValueShare,
   sellPrices: params.rateAsCoinValue ? await DataService.getInstance().loadShardCosts(false) : undefined,
 });
 

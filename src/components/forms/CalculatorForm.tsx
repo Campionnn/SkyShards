@@ -6,7 +6,7 @@ import { useCalculatorState, useShards } from "../../hooks";
 import { LevelDropdown, KuudraDropdown, remainingToMax } from "../calculator";
 import { LEVELED_SHARDS, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
 import { useShardDescriptions } from "../../data/useShardDescriptions";
-import { clearAllStorage } from "../../utilities";
+import { DEFAULT_SPARE_VALUE_PERCENT, clearAllStorage, loadSpareValuePercent, saveSpareValuePercent } from "../../utilities";
 import { ShardDescription } from "../ui/ShardDescription";
 import { Tooltip, ToggleSwitch } from "../ui";
 import type { Shard } from "../../types/types";
@@ -91,6 +91,11 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   const [moneyInput, setMoneyInput] = useState("");
   const [kuudraTimeInput, setKuudraTimeInput] = useState("");
   const [craftPenaltyInput, setCraftPenaltyInput] = useState("");
+  // "Value of spare shards" lives in its own slot, not the form: like Use Inventory, it is an inventory setting.
+  const [spareValueInput, setSpareValueInput] = useState(() => {
+    const percent = loadSpareValuePercent();
+    return percent === DEFAULT_SPARE_VALUE_PERCENT ? "" : String(percent);
+  });
 
   const [isMultiSelectModalOpen, setIsMultiSelectModalOpen] = useState(false);
   const [allShards, setAllShards] = useState<Shard[]>([]);
@@ -200,6 +205,15 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
     if (!isNaN(num) && num >= 0) update({ craftPenalty: num });
   };
 
+  /** Saved, then the current form is recalculated (calculations.ts reads the saved value). */
+  const handleSpareValueChange = (value: string) => {
+    setSpareValueInput(value);
+    const percent = value.trim() === "" ? DEFAULT_SPARE_VALUE_PERCENT : Number(value);
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) return;
+    saveSpareValuePercent(percent);
+    submit(form);
+  };
+
   const handleMoneyChange = (value: string) => {
     setMoneyInput(value);
     update({ moneyPerHour: value.trim() === "" ? Infinity : parseShorthandNumber(value) });
@@ -259,6 +273,39 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
             onChange={setSaveEnabledState}
           />
         </div>
+
+        {onUseInventoryChange && useInventory && (
+          <div className="flex items-center justify-between gap-2 -mt-1">
+            <span className={`flex items-center gap-1 text-xs font-medium ${form.ironManView ? "text-slate-300" : "text-slate-500"}`}>
+              Value of spare shards
+              <Tooltip
+                content={
+                  form.ironManView
+                    ? "How much a shard you own is worth keeping, as a share of what it costs to get one. The calculator only uses an owned shard, or switches to a recipe that uses it, when that saves more than this. 0 %: use anything you own. 100 %: only where it saves its full cost. Shards whose fusion line you've maxed are always used freely."
+                    : "Normal profile: spare shards are valued at their instant-sell price after tax."
+                }
+              />
+            </span>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                aria-label="Value of spare shards (%)"
+                disabled={!form.ironManView}
+                value={spareValueInput}
+                placeholder={String(DEFAULT_SPARE_VALUE_PERCENT)}
+                onChange={(e) => handleSpareValueChange(e.target.value)}
+                onBlur={() => setSpareValueInput((value) => (value.trim() === "" ? "" : String(loadSpareValuePercent())))}
+                onKeyDown={blurOnEnter}
+                onWheel={blurOnWheel}
+                className="w-16 px-2 py-1 text-sm text-right bg-white/5 border border-white/10 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+              <span className="text-xs text-slate-400">%</span>
+            </div>
+          </div>
+        )}
 
         {/* Target Shard or Select Shards */}
         <div className="space-y-2">

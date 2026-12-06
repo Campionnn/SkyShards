@@ -265,6 +265,24 @@ const useInventorySlot = booleanSlot("skyshards_use_inventory", "use inventory t
 export const loadUseInventory = (): boolean => useInventorySlot.read();
 export const saveUseInventory = (enabled: boolean): void => useInventorySlot.write(enabled);
 
+/** "Value of spare shards" under Use Inventory (decision D5): what an owned shard is worth kept, in % of its farming cost. */
+export const DEFAULT_SPARE_VALUE_PERCENT = 25;
+
+/** A whole number in 0–100; anything else (hand-edited, empty) falls back to the default. */
+export const sanitizeSpareValuePercent = (value: unknown): number => {
+  const percent = typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? Number(value) : NaN;
+  return Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : DEFAULT_SPARE_VALUE_PERCENT;
+};
+
+const spareValueSlot = createStorageSlot<number>("inventory_spare_value_percent", {
+  label: "spare shard value",
+  fallback: () => DEFAULT_SPARE_VALUE_PERCENT,
+  serialize: (percent) => String(percent),
+  deserialize: (raw) => sanitizeSpareValuePercent(JSON.parse(raw)),
+});
+export const loadSpareValuePercent = (): number => spareValueSlot.read();
+export const saveSpareValuePercent = (percent: number): void => spareValueSlot.write(sanitizeSpareValuePercent(percent));
+
 const greenhouseSeenSlot = booleanSlot("greenhouse_modal_seen", "greenhouse modal seen");
 export const hasSeenGreenhouseModal = (): boolean => greenhouseSeenSlot.read();
 export const markGreenhouseModalSeen = (): void => greenhouseSeenSlot.write(true);
@@ -338,6 +356,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   "owned_attributes",
   "hypixel_profile_meta",
   "inventory_disabled_shards",
+  "inventory_spare_value_percent",
   "custom_prices_buy_order",
   "custom_prices_instant_buy",
   "greenhouse_modal_seen",

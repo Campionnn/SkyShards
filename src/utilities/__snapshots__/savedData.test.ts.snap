@@ -368,6 +368,12 @@ Set {
 }
 `;
 
+exports[`saved data fixtures > inventory_spare_value_percent.hand-edited.json > survives the startup prune and loads without writing 1`] = `100`;
+
+exports[`saved data fixtures > inventory_spare_value_percent.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `40`;
+
+exports[`saved data fixtures > inventory_spare_value_percent.wrong-types.json > survives the startup prune and loads without writing 1`] = `25`;
+
 exports[`saved data fixtures > optimizer_settings.empty-order.json > survives the startup prune and loads without writing 1`] = `
 {
   "minSavingsPercent": 25,

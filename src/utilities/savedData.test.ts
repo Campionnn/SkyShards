@@ -16,6 +16,7 @@ import {
   loadInventory,
   loadOptimizerSettings,
   loadOwnedAttributes,
+  loadSpareValuePercent,
   loadTreeExportOptions,
   loadUseInventory,
   markGreenhouseModalSeen,
@@ -29,6 +30,7 @@ import {
   saveOptimizerSettings,
   saveOwnedAttributes,
   saveProfileType,
+  saveSpareValuePercent,
   saveTreeExportOptions,
   saveUseInventory,
   setSaveEnabled,
@@ -161,6 +163,7 @@ const ADAPTERS: Record<string, Adapter> = {
     },
   },
   inventory_disabled_shards: { load: loadDisabledShards, save: (disabled) => saveDisabledShards(disabled as Set<string>) },
+  inventory_spare_value_percent: { load: loadSpareValuePercent, save: (percent) => saveSpareValuePercent(percent as number) },
   custom_prices_buy_order: { load: () => loadCustomPrices(false), save: (prices) => saveCustomPrices(false, prices as Map<string, number>) },
   custom_prices_instant_buy: { load: () => loadCustomPrices(true), save: (prices) => saveCustomPrices(true, prices as Map<string, number>) },
   greenhouse_modal_seen: {

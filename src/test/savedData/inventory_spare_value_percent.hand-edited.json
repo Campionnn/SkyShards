@@ -1,0 +1,6 @@
+{
+  "key": "inventory_spare_value_percent",
+  "build": "hand-edited",
+  "notes": "Out of range and fractional: rounded and clamped to 0-100.",
+  "raw": "180.4"
+}
