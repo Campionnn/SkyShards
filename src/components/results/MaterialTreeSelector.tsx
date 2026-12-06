@@ -9,9 +9,11 @@ interface MaterialTreeSelectorProps {
   shardCalculationData: Map<string, CalculationResult | InventoryCalculationResult> | undefined;
   value: string;
   onChange: (key: string) => void;
+  /** Totals are hours in ironman mode, coins otherwise. */
+  ironManView: boolean;
 }
 
-export const MaterialTreeSelector = ({ shards, shardCalculationData, value, onChange }: MaterialTreeSelectorProps) => {
+export const MaterialTreeSelector = ({ shards, shardCalculationData, value, onChange, ironManView }: MaterialTreeSelectorProps) => {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -151,6 +153,7 @@ export const MaterialTreeSelector = ({ shards, shardCalculationData, value, onCh
               index={index}
               focusedIndex={focusedIndex}
               time={shardCalculationData?.get(shard.id)?.totalTime ?? Number.POSITIVE_INFINITY}
+              ironManView={ironManView}
               onSelect={handleSelect}
               isSelecting={false}
               setFocusedIndex={setFocusedIndex}

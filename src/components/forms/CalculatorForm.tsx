@@ -354,7 +354,7 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
                 onChange={(checked) => update({ materialsOnly: checked })}
               />
             </div>
-            {form.materialsOnly && form.ironManView ? (
+            {form.materialsOnly ? (
               <div className="flex gap-2">
                 <button
                   type="button"

@@ -163,6 +163,7 @@ export const CalculationResults = ({
               shardCalculationData={materialShardResults}
               value={materialTreeShardKey}
               onChange={(key) => onMaterialTreeShardChange?.(key)}
+              ironManView={ironManView}
             />
             <FusionTreeSortDropdown value={materialTreeSort} onChange={setMaterialTreeSort} />
           </div>
