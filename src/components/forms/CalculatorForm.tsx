@@ -38,6 +38,40 @@ const parseShorthandNumber = (value: string): number => {
   return Math.round(parseFloat(match[1].replace(/,/g, "")) * multiplier);
 };
 
+/** A saved amount as the field shows it: 10000000 → "10m", 2500000 → "2.5m", 1234567 → "1234567". */
+const formatShorthandNumber = (value: number): string => {
+  for (const [suffix, unit] of [
+    ["b", 1_000_000_000],
+    ["m", 1_000_000],
+    ["k", 1_000],
+  ] as const) {
+    const scaled = value / unit;
+    if (scaled >= 1 && Math.round(scaled * 100) / 100 === scaled) return `${scaled}${suffix}`;
+  }
+  return String(value);
+};
+
+/** Money per Hour: empty = ignore key cost (stored as Infinity, or null in older saves). */
+const moneyText = (money: number | null | undefined) => (typeof money === "number" && Number.isFinite(money) && money > 0 ? formatShorthandNumber(money) : "");
+const kuudraTimeText = (seconds: number | null | undefined) => (seconds ? String(seconds) : "");
+
+/**
+ * Raw text of an input that parses into a form field. It starts from the saved value and follows the
+ * field whenever something else changes it (a profile switch, Reset Stats, a filled-in default); what
+ * the user types stays as long as it is what set the field. `setText` takes the text and the value it
+ * set the field to (the current value when it set nothing).
+ */
+const useFieldText = <T,>(value: T, format: (value: T) => string) => {
+  const [field, setField] = useState(() => ({ value, text: format(value) }));
+  let { text } = field;
+  if (!Object.is(field.value, value)) {
+    text = format(value);
+    setField({ value, text });
+  }
+  const setText = useCallback((nextText: string, nextValue: T) => setField({ value: nextValue, text: nextText }), []);
+  return [text, setText] as const;
+};
+
 const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -87,10 +121,12 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   const { form, setForm, saveEnabled, setSaveEnabledState } = useCalculatorState();
   const { shards } = useShards();
 
-  // Raw text of the inputs that parse into a form field.
-  const [moneyInput, setMoneyInput] = useState("");
-  const [kuudraTimeInput, setKuudraTimeInput] = useState("");
-  const [craftPenaltyInput, setCraftPenaltyInput] = useState("");
+  // Raw text of the inputs that parse into a form field; empty shows the placeholder (the default).
+  const [moneyInput, setMoneyInput] = useFieldText(form.moneyPerHour, moneyText);
+  const [kuudraTimeInput, setKuudraTimeInput] = useFieldText(form.kuudraTimeSeconds, kuudraTimeText);
+  const [craftPenaltyInput, setCraftPenaltyInput] = useFieldText(form.craftPenalty, (penalty) =>
+    penalty === undefined || penalty === null || penalty === defaultCraftPenalty(form.ironManView) ? "" : String(penalty),
+  );
   // "Value of spare shards" lives in its own slot, not the form: like Use Inventory, it is an inventory setting.
   const [spareValueInput, setSpareValueInput] = useState(() => {
     const percent = loadSpareValuePercent();
@@ -140,17 +176,11 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
     if (moneyUnset && moneyInput === "") submitLatest({ moneyPerHour: Infinity });
   }, [form.moneyPerHour, moneyInput, submitLatest]);
 
-  useEffect(() => {
-    if (form.moneyPerHour === null || form.moneyPerHour === undefined) setMoneyInput("");
-  }, [form.moneyPerHour]);
-
   // Fill in a missing craft penalty, and swap the other mode's default for this one's.
   useEffect(() => {
     if (form.craftPenalty === undefined || form.craftPenalty === null) submitLatest({ craftPenalty: defaultCraftPenalty(form.ironManView) });
     else if (form.craftPenalty === defaultCraftPenalty(!form.ironManView)) submitLatest({ craftPenalty: defaultCraftPenalty(form.ironManView) });
   }, [form.ironManView, form.craftPenalty, submitLatest]);
-
-  useEffect(() => setCraftPenaltyInput(""), [form.ironManView]);
 
   const handleMaxStats = () => update({ hunterFortune: MAX_HUNTER_FORTUNE, safariFortune: MAX_SAFARI_FORTUNE, ...allLevels(10), kuudraTier: "t5" });
 
@@ -170,8 +200,9 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
       craftPenalty: defaultCraftPenalty(form.ironManView),
       shardQuantities: form.shardQuantities || [],
     });
-    setMoneyInput("");
-    setKuudraTimeInput("");
+    setMoneyInput("", Infinity);
+    setKuudraTimeInput("", null);
+    setCraftPenaltyInput("", defaultCraftPenalty(form.ironManView));
   };
 
   const handleResetEverything = () => {
@@ -199,10 +230,10 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   };
 
   const handleCraftPenaltyChange = (value: string) => {
-    setCraftPenaltyInput(value);
-    if (value.trim() === "") return update({ craftPenalty: defaultCraftPenalty(form.ironManView) });
-    const num = Number(value);
-    if (!isNaN(num) && num >= 0) update({ craftPenalty: num });
+    const num = value.trim() === "" ? defaultCraftPenalty(form.ironManView) : Number(value);
+    const valid = !isNaN(num) && num >= 0;
+    setCraftPenaltyInput(value, valid ? num : form.craftPenalty);
+    if (valid) update({ craftPenalty: num });
   };
 
   /** Saved, then the current form is recalculated (calculations.ts reads the saved value). */
@@ -215,20 +246,21 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   };
 
   const handleMoneyChange = (value: string) => {
-    setMoneyInput(value);
-    update({ moneyPerHour: value.trim() === "" ? Infinity : parseShorthandNumber(value) });
+    const moneyPerHour = value.trim() === "" ? Infinity : parseShorthandNumber(value);
+    setMoneyInput(value, moneyPerHour);
+    update({ moneyPerHour });
   };
 
   const handleCustomKuudraTimeChange = (checked: boolean) => {
     update(checked ? { customKuudraTime: true } : { customKuudraTime: false, kuudraTimeSeconds: null });
-    if (!checked) setKuudraTimeInput("");
+    if (!checked) setKuudraTimeInput("", null);
   };
 
   const handleKuudraTimeChange = (value: string) => {
-    setKuudraTimeInput(value);
-    if (value.trim() === "") return update({ kuudraTimeSeconds: null });
-    const parsed = parseInt(value);
-    if (!isNaN(parsed) && parsed > 0) update({ kuudraTimeSeconds: parsed });
+    const parsed = value.trim() === "" ? null : parseInt(value);
+    const valid = parsed === null || (!isNaN(parsed) && parsed > 0);
+    setKuudraTimeInput(value, valid ? parsed : form.kuudraTimeSeconds);
+    if (valid) update({ kuudraTimeSeconds: parsed });
   };
 
   // Only Crocodile is shown on a normal profile; the rest are ironman-only.
