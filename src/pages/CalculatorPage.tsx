@@ -11,6 +11,7 @@ import {
   InventoryPanel,
   CalculationProgress,
   CalculatorEmptyState,
+  CalculatorErrorState,
   RecalculatingOverlay,
   remainingToMax,
   useTreeExpansion,
@@ -49,7 +50,7 @@ export const CalculatorPage = () => {
   const [materialTreeShardKey, setMaterialTreeShardKey] = useState("");
   const inventoryTree = useTreeExpansion();
 
-  const { outcome, outcomeForm, isCalculating, isSlow, isPending, progress, schedule } = useCalculation({
+  const { outcome, outcomeForm, error, isCalculating, isSlow, isPending, progress, schedule, retry } = useCalculation({
     customRates,
     recipeOverrides,
     useInventory,
@@ -228,7 +229,7 @@ export const CalculatorPage = () => {
               </div>
             )}
 
-            {!shown && !isCalculating && <CalculatorEmptyState />}
+            {!shown && !isCalculating && (error ? <CalculatorErrorState error={error} onRetry={retry} /> : <CalculatorEmptyState />)}
           </div>
         </div>
       </div>

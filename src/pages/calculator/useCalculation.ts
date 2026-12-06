@@ -10,10 +10,6 @@ export interface CalculationInputs extends InventoryInputs {
   useInventory: boolean;
 }
 
-/** Failures that just mean "nothing to show" (or "a newer run took over") rather than a bug worth logging. */
-const isExpectedFailure = (err: unknown) =>
-  isAbortError(err) || (err instanceof Error && (err.message === "Worker calculation failed" || err.message.includes("not found")));
-
 /** A run that takes longer than this gets a visible "recalculating" indicator over the result it will replace. */
 const SLOW_RUN_MS = 150;
 
@@ -23,8 +19,9 @@ const SLOW_RUN_MS = 150;
  * `schedule` cancels whatever is pending or running and starts a fresh run after `delay`;
  * only the latest run ever writes state. The last outcome stays available (with the form
  * it was calculated from) until the new run replaces it, so results don't unmount while
- * recalculating. The form is passed in, everything else is read from the latest `inputs`
- * when the run starts.
+ * recalculating. A failed run leaves no result but its `error` (until a run succeeds), and
+ * `retry` runs the last scheduled form again. The form is passed in, everything else is read
+ * from the latest `inputs` when the run starts.
  */
 export const useCalculation = (inputs: CalculationInputs) => {
   const [latest, setLatest] = useState<{ outcome: CalculationOutcome; form: CalculationFormData } | null>(null);
@@ -35,6 +32,9 @@ export const useCalculation = (inputs: CalculationInputs) => {
   /** A run is scheduled or running: what is shown is about to be replaced. */
   const [isPending, setIsPending] = useState(false);
   const [progress, setProgress] = useState<WorkerProgress | null>(null);
+  /** Why the latest run failed (failed Bazaar fetch, engine error); null once a run succeeds. */
+  const [error, setError] = useState<Error | null>(null);
+  const lastFormRef = useRef<CalculationFormData | null>(null);
 
   const inputsRef = useRef(inputs);
   useEffect(() => {
@@ -74,12 +74,17 @@ export const useCalculation = (inputs: CalculationInputs) => {
         useInventory && !formData.materialsOnly
           ? await calculateInventory(formData, customRates, recipeOverrides, inventoryInputs, callbacks)
           : await calculateStandard(formData, customRates, recipeOverrides, callbacks, useInventory ? inventoryInputs : undefined);
-      if (!signal.aborted) setLatest(next ? { outcome: next, form: formData } : null);
-    } catch (err) {
       if (!signal.aborted) {
+        setLatest(next ? { outcome: next, form: formData } : null);
+        setError(null);
+      }
+    } catch (err) {
+      // An aborted or superseded run is not a failure: a newer run took over.
+      if (!signal.aborted && !isAbortError(err)) {
+        console.error("Calculation failed:", err);
         // Never leave the previous result on screen as if it were this one.
         setLatest(null);
-        if (!isExpectedFailure(err)) console.error("Calculation failed:", err);
+        setError(err instanceof Error ? err : new Error(String(err)));
       }
     } finally {
       // A superseded run leaves the indicator to its successor, so it doesn't flicker off between runs.
@@ -97,11 +102,16 @@ export const useCalculation = (inputs: CalculationInputs) => {
   const schedule = useCallback(
     (formData: CalculationFormData, delay: number) => {
       cancel();
+      lastFormRef.current = formData;
       setIsPending(true);
       timerRef.current = setTimeout(() => void run(formData), delay);
     },
     [cancel, run],
   );
+
+  const retry = useCallback(() => {
+    if (lastFormRef.current) schedule(lastFormRef.current, 0);
+  }, [schedule]);
 
   useEffect(
     () => () => {
@@ -112,5 +122,5 @@ export const useCalculation = (inputs: CalculationInputs) => {
     [cancel],
   );
 
-  return { outcome: latest?.outcome ?? null, outcomeForm: latest?.form ?? null, isCalculating, isSlow, isPending, progress, schedule };
+  return { outcome: latest?.outcome ?? null, outcomeForm: latest?.form ?? null, error, isCalculating, isSlow, isPending, progress, schedule, retry };
 };
