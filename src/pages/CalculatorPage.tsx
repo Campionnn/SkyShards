@@ -21,7 +21,7 @@ import { DataService, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride } from "../types/types";
 import type { ShardLevelKey } from "../constants";
-import { isFirstVisit, setSaveEnabled, saveProfileType, type ProfileType } from "../utilities";
+import { isFirstVisit, loadRecipeOverrides, saveRecipeOverrides, setSaveEnabled, saveProfileType, type ProfileType } from "../utilities";
 import { hasTarget, isTargetChange } from "./calculator/calculations";
 import { useCalculation } from "./calculator/useCalculation";
 import { useInventoryState } from "./calculator/useInventoryState";
@@ -39,7 +39,8 @@ export const CalculatorPage = () => {
   const { customRates } = useCustomRates();
   const { useInventory, setUseInventory, inventory, setInventory, ownedAttributes, setOwnedAttributes, disabledShards, setDisabledShards } =
     useInventoryState();
-  const [recipeOverrides, setRecipeOverrides] = useState<RecipeOverride[]>([]);
+  const [recipeOverrides, setRecipeOverrides] = useState<RecipeOverride[]>(loadRecipeOverrides);
+  useEffect(() => saveRecipeOverrides(recipeOverrides), [recipeOverrides]);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(isFirstVisit);
