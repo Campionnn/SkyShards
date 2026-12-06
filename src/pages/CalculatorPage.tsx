@@ -91,10 +91,15 @@ export const CalculatorPage = () => {
     [setForm, schedule],
   );
 
-  // Recalculate when an input outside the form changes.
+  // Recalculate when an input outside the form changes. The inventory, its disabled shards and the
+  // owned attributes only feed a run while Use Inventory is on (B13: editing them used to recalculate
+  // the standard result for nothing); turning it on recalculates with their latest values.
+  const inventoryForRuns = useInventory ? inventory : null;
+  const disabledShardsForRuns = useInventory ? disabledShards : null;
+  const ownedAttributesForRuns = useInventory ? ownedAttributes : null;
   useEffect(() => {
     if (hasTarget(formRef.current)) schedule(formRef.current, 150);
-  }, [customRates, recipeOverrides, inventory, useInventory, disabledShards, ownedAttributes, schedule]);
+  }, [customRates, recipeOverrides, inventoryForRuns, useInventory, disabledShardsForRuns, ownedAttributesForRuns, schedule]);
 
   // Editing the inventory ends an opened optimizer step's own inventory.
   useEffect(() => setStepInventory(null), [inventory]);
