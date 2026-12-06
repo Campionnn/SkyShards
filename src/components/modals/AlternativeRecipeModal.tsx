@@ -1,10 +1,12 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { Modal } from "../ui";
-import { X, Star, Search, Plus, ChevronDown } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Plus, ChevronDown } from "lucide-react";
+import { cn, DialogFrame, KitInput, ModalDialog, Pill, Popover, Spinner } from "../ui";
 import { NAME_AND_FAMILY_FILTER_CONFIG, formatLargeNumber, formatTime, getRarityColor, matchesSearchQuery, shardIconUrl } from "../../utilities";
 import type { AlternativeRecipeOption, CalculationParams, Data, Recipe, Shard } from "../../types/types";
 import { CalculationService } from "../../services";
 import { dropdownOrder, processAlternatives, sortGroup, sortedGroupKeys, type Alternatives } from "./alternativeOptions";
+import { SearchInput } from "./shardPicker";
+import { EMPTY_STATE, OPTION_ROW, QTY } from "./styles";
 
 interface AlternativeRecipeModalProps {
   isOpen: boolean;
@@ -25,34 +27,34 @@ interface OptionContext {
   outputShard: Shard | undefined;
   shardName: string;
   format: (value: number) => string;
+  /** The role colour of a total: time (Ironman) or coins (Normal). */
+  totalTone: string;
   /** Total cost of `requiredQuantity` shards via the option, or null when no quantity is known. */
   totalFor: (option: AlternativeRecipeOption) => number | null;
   select: (recipe: Recipe | null) => void;
 }
 
-const CURRENT_BADGE = "px-1 py-0.4 text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-md flex-shrink-0";
-const OPTION_BUTTON = "w-full p-3 rounded-lg border text-left transition-all duration-200";
-const optionButtonState = (isCurrent: boolean) =>
-  isCurrent ? "bg-blue-500/20 border-blue-500/50 ring-2 ring-blue-500/30" : "bg-slate-800/50 border-slate-600/50 hover:bg-slate-700/50 hover:border-slate-500";
+/** The recipe in use: selected look, not pickable again. */
+const optionState = (isCurrent: boolean) => (isCurrent ? "border-select/60 bg-select/10 hover:border-select/60 hover:bg-select/10" : "");
 
-const CurrentBadge = ({ className = "" }: { className?: string }) => <span className={`${CURRENT_BADGE} ${className}`}>Current</span>;
+const CurrentBadge = () => <Pill tone="select">Current</Pill>;
 
 const OptionCost = ({ option, context }: { option: AlternativeRecipeOption; context: OptionContext }) => {
   const total = context.totalFor(option);
   return (
-    <div className="text-right">
-      <div>{context.format(option.timePerShard)}</div>
-      {total !== null && <div className="text-xs text-blue-400">Total: {context.format(total)}</div>}
-    </div>
+    <span className="block text-right tabular-nums">
+      <span className="block text-secondary text-fg-body">{context.format(option.timePerShard)}</span>
+      {total !== null && <span className={cn("block text-secondary", context.totalTone)}>Total: {context.format(total)}</span>}
+    </span>
   );
 };
 
-const ShardAmount = ({ quantity, shardId, shard, textClass = "" }: { quantity: number; shardId: string; shard: Shard | undefined; textClass?: string }) => (
-  <div className="flex items-center gap-1.5">
-    <span className="text-slate-300 text-xs">{quantity}x</span>
-    {shard && <img src={shardIconUrl(shardId)} alt={shard.name} className="w-4 h-4 object-contain" loading="lazy" />}
-    <span className={`${shard ? getRarityColor(shard.rarity) : "text-slate-300"} ${textClass}`}>{shard?.name}</span>
-  </div>
+const ShardAmount = ({ quantity, shardId, shard }: { quantity: number; shardId: string; shard: Shard | undefined }) => (
+  <span className="flex items-center gap-1.5">
+    <span className={QTY}>{quantity}x</span>
+    {shard && <img src={shardIconUrl(shardId)} alt={shard.name} className="size-4 object-contain" loading="lazy" />}
+    <span className={shard ? getRarityColor(shard.rarity) : "text-fg-body"}>{shard?.name}</span>
+  </span>
 );
 
 const DirectOption = ({ option, context, rateAsCoinValue }: { option: AlternativeRecipeOption; context: OptionContext; rateAsCoinValue: boolean }) => {
@@ -60,17 +62,13 @@ const DirectOption = ({ option, context, rateAsCoinValue }: { option: Alternativ
   if (option.timePerShard === Infinity) return null;
 
   return (
-    <button onClick={() => context.select(option.recipe)} className={`${OPTION_BUTTON} ${optionButtonState(option.isCurrent)}`} disabled={option.isCurrent}>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 bg-green-400 rounded-full" />
-          <span className="text-green-400 font-medium text-sm">{rateAsCoinValue ? "Buy from Bazaar" : "Direct"}</span>
-          {option.isCurrent && <CurrentBadge />}
-        </div>
-        <div className="flex items-center gap-1 text-slate-400 text-sm">
-          <OptionCost option={option} context={context} />
-        </div>
-      </div>
+    <button type="button" onClick={() => context.select(option.recipe)} className={cn(OPTION_ROW, optionState(option.isCurrent))} disabled={option.isCurrent}>
+      <span className="flex items-center gap-2">
+        <span aria-hidden className="size-2 rounded-full bg-fg-meta" />
+        <span className="text-body font-medium text-fg">{rateAsCoinValue ? "Buy from Bazaar" : "Direct"}</span>
+        {option.isCurrent && <CurrentBadge />}
+      </span>
+      <OptionCost option={option} context={context} />
     </button>
   );
 };
@@ -84,99 +82,73 @@ const FusionOption = ({ option, context }: { option: AlternativeRecipeOption; co
   if (!firstShard || !partnerShard) return null;
 
   const { outputShard, shardName } = context;
-  const outputClass = outputShard ? getRarityColor(outputShard.rarity) : "text-slate-300";
-  const outputIcon = outputShard && <img src={shardIconUrl(outputShard.id)} alt={outputShard.name} className="w-4 h-4 object-contain" loading="lazy" />;
+  const outputClass = outputShard ? getRarityColor(outputShard.rarity) : "text-fg-body";
+  const outputIcon = outputShard && <img src={shardIconUrl(outputShard.id)} alt={outputShard.name} className="size-4 object-contain" loading="lazy" />;
 
   return (
-    <button
-      onClick={() => context.select(option.recipe)}
-      className={`${OPTION_BUTTON} cursor-pointer ${optionButtonState(option.isCurrent)}`}
-      disabled={option.isCurrent}
-    >
-      <div className="flex items-center justify-between text-nowrap overflow-x-auto">
-        <div className="flex items-center gap-0 sm:gap-3">
-          <div className="w-2 h-2 bg-purple-400 rounded-full ml-0.5" />
-          <div className="flex sm:hidden ml-4">
-            <div className="flex flex-col">
-              <div className="mb-1 ml-5">
-                <ShardAmount quantity={firstShard.fuse_amount} shardId={firstInput} shard={firstShard} textClass="text-sm" />
-              </div>
-              <div className="flex items-center gap-1.5 mb-1">
-                <span className="text-slate-400 mr-1">+</span>
-                <ShardAmount quantity={partnerShard.fuse_amount} shardId={partner} shard={partnerShard} textClass="text-sm" />
-              </div>
-              <div className="border-t border-slate-500 my-1"></div>
-              <div className="flex items-center gap-1.5 ml-5">
-                <span className="text-slate-300 text-xs">{option.recipe.outputQuantity}x</span>
-                {outputIcon}
-                <span className={`${outputClass} text-sm`}>{shardName}</span>
-              </div>
-            </div>
-          </div>
-          <div className="hidden sm:flex flex-col sm:flex-row gap-1.5 text-sm">
+    <button type="button" onClick={() => context.select(option.recipe)} className={cn(OPTION_ROW, optionState(option.isCurrent))} disabled={option.isCurrent}>
+      <span className="flex min-w-0 items-center gap-3 text-body text-nowrap">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-fg-meta" />
+        <span className="flex flex-col sm:hidden">
+          <span className="mb-1 ml-5">
             <ShardAmount quantity={firstShard.fuse_amount} shardId={firstInput} shard={firstShard} />
-            <p className="hidden sm:block text-slate-400 mb-0.5 mx-0.5">+</p>
+          </span>
+          <span className="mb-1 flex items-center gap-1.5">
+            <span className="mr-1 text-fg-meta">+</span>
             <ShardAmount quantity={partnerShard.fuse_amount} shardId={partner} shard={partnerShard} />
-            <p className="hidden sm:block text-slate-400 mb-0.5 mx-0.5">=</p>
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-300 text-xs">{option.recipe.outputQuantity}x</span>
-              {outputIcon}
-              <span className={outputClass}>{shardName}</span>
-            </div>
-          </div>
-          {option.isCurrent && <CurrentBadge className="ml-3 sm:ml-0" />}
-        </div>
-        <div className="text-slate-400 text-sm">
-          <OptionCost option={option} context={context} />
-        </div>
-      </div>
+          </span>
+          <span className="my-1 border-t border-line-strong" />
+          <span className="ml-5 flex items-center gap-1.5">
+            <span className={QTY}>{option.recipe.outputQuantity}x</span>
+            {outputIcon}
+            <span className={outputClass}>{shardName}</span>
+          </span>
+        </span>
+        <span className="hidden items-center gap-1.5 sm:flex">
+          <ShardAmount quantity={firstShard.fuse_amount} shardId={firstInput} shard={firstShard} />
+          <span className="mx-0.5 text-fg-meta">+</span>
+          <ShardAmount quantity={partnerShard.fuse_amount} shardId={partner} shard={partnerShard} />
+          <span className="mx-0.5 text-fg-meta">=</span>
+          <span className="flex items-center gap-1.5">
+            <span className={QTY}>{option.recipe.outputQuantity}x</span>
+            {outputIcon}
+            <span className={outputClass}>{shardName}</span>
+          </span>
+        </span>
+        {option.isCurrent && <CurrentBadge />}
+      </span>
+      <OptionCost option={option} context={context} />
     </button>
   );
 };
 
 /** `+ 2x Partner` with Reptile/Current badges: a dropdown row naming the group's other input. */
 const PartnerSummary = ({ partnerId, partner, isCurrent }: { partnerId: string; partner: Shard | undefined; isCurrent: boolean }) => (
-  <>
-    <Plus className="w-4 h-4 text-fuchsia-400" />
-    <span className="text-slate-400 text-xs">{partner?.fuse_amount || 2}x</span>
-    <img src={shardIconUrl(partnerId)} alt={partner?.name} className="w-4 h-4 object-contain" loading="lazy" />
-    <span className={`text-xs ${partner ? getRarityColor(partner.rarity) : "text-slate-300"}`}>{partner?.name || partnerId}</span>
-    {partner?.family?.includes("Reptile") && (
-      <span className="px-1 py-0.4 text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-md flex-shrink-0">Reptile</span>
-    )}
+  <span className="flex min-w-0 items-center gap-1.5 text-secondary">
+    <Plus aria-hidden className="size-3.5 shrink-0 text-fg-meta" />
+    <span className="tabular-nums text-fg-body">{partner?.fuse_amount || 2}x</span>
+    <img src={shardIconUrl(partnerId)} alt={partner?.name} className="size-4 object-contain" loading="lazy" />
+    <span className={cn("truncate", partner ? getRarityColor(partner.rarity) : "text-fg-body")}>{partner?.name || partnerId}</span>
+    {partner?.family?.includes("Reptile") && <Pill>Reptile</Pill>}
     {isCurrent && <CurrentBadge />}
-  </>
+  </span>
 );
-
-const DROPDOWN_HEIGHT = 260;
 
 interface FusionGroupProps {
   groupShard: string;
   options: AlternativeRecipeOption[];
   context: OptionContext;
-  /** The modal's scrolling body, scrolled so an opened dropdown is fully visible. */
-  scrollContainerRef: RefObject<HTMLDivElement | null>;
 }
 
 /**
  * Every recipe sharing `groupShard` as an input: the chosen one shown as an option, and
- * a searchable dropdown of the partners to switch between them.
+ * a searchable list of the partners (a kit Popover) to switch between them.
  */
-const FusionGroup = ({ groupShard, options, context, scrollContainerRef }: FusionGroupProps) => {
+const FusionGroup = ({ groupShard, options, context }: FusionGroupProps) => {
   const [chosenIndex, setChosenIndex] = useState<number | undefined>(undefined);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  // A click outside every group's dropdown closes this one.
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleMouseDown = (event: MouseEvent) => {
-      if (!(event.target as Element).closest("[data-dropdown-container]")) setIsOpen(false);
-    };
-    document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
-  }, [isOpen]);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
 
   const { shards } = context;
   const group = sortGroup(options);
@@ -194,29 +166,14 @@ const FusionGroup = ({ groupShard, options, context, scrollContainerRef }: Fusio
       })
     : dropdownOrder(group, shards);
 
-  const toggle = () => {
-    if (!isOpen) {
-      // Once rendered, scroll the modal body so the whole dropdown is visible.
-      setTimeout(() => {
-        const button = buttonRef.current;
-        const container = scrollContainerRef.current;
-        if (!button || !container) return;
-        const overflow =
-          button.getBoundingClientRect().bottom - container.getBoundingClientRect().top + DROPDOWN_HEIGHT - container.getBoundingClientRect().height;
-        if (overflow > 0) container.scrollBy({ top: overflow + 20 });
-      }, 50);
-    }
-    setIsOpen(!isOpen);
-  };
-
   return (
     <div className="mb-6">
-      <div className="flex items-center gap-2 mb-3">
+      <div className="mb-3 flex items-center gap-2">
         {groupShardData && (
           <>
-            <img src={shardIconUrl(groupShard)} alt={groupShardData.name} className="w-5 h-5 object-contain" loading="lazy" />
-            <span className={getRarityColor(groupShardData.rarity) + " font-semibold text-base"}>{groupShardData.name}</span>
-            <span className="text-xs text-slate-400">
+            <img src={shardIconUrl(groupShard)} alt={groupShardData.name} className="size-5 object-contain" loading="lazy" />
+            <span className={cn("text-body font-semibold", getRarityColor(groupShardData.rarity))}>{groupShardData.name}</span>
+            <span className="text-secondary tabular-nums text-fg-meta">
               ({group.length} recipe{group.length !== 1 ? "s" : ""})
             </span>
           </>
@@ -228,86 +185,87 @@ const FusionGroup = ({ groupShard, options, context, scrollContainerRef }: Fusio
       {group.length > 1 && (
         <div className="mt-3" data-dropdown-container>
           <button
-            ref={buttonRef}
+            ref={setAnchor}
             type="button"
-            onClick={toggle}
-            className="w-full px-4 py-3 bg-slate-800/95 border border-slate-600/70 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 hover:border-slate-500/80 hover:bg-slate-700/80 transition-all duration-200 cursor-pointer"
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen(!isOpen)}
+            className="focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line-control bg-surface-well px-3 py-2.5 text-left transition-colors duration-(--duration-hover) hover:bg-surface-hover"
           >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                {selectedOption?.recipe && (
-                  <PartnerSummary
-                    partnerId={partnerOf(selectedOption.recipe.inputs)}
-                    partner={shards[partnerOf(selectedOption.recipe.inputs)]}
-                    isCurrent={selectedOption.isCurrent}
-                  />
-                )}
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="flex items-center gap-1 text-slate-400 text-xs">
-                  {selectedOption && <OptionCost option={selectedOption} context={context} />}
-                </div>
-                <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
-              </div>
-            </div>
+            {selectedOption?.recipe && (
+              <PartnerSummary
+                partnerId={partnerOf(selectedOption.recipe.inputs)}
+                partner={shards[partnerOf(selectedOption.recipe.inputs)]}
+                isCurrent={selectedOption.isCurrent}
+              />
+            )}
+            <span className="flex shrink-0 items-center gap-2">
+              {selectedOption && <OptionCost option={selectedOption} context={context} />}
+              <ChevronDown
+                aria-hidden
+                className={cn("size-4 text-fg-meta transition-transform duration-(--duration-ink) ease-snappy", isOpen && "rotate-180")}
+              />
+            </span>
           </button>
 
-          {isOpen && (
-            <div className="w-full mt-1 bg-slate-900/98 backdrop-blur-sm border border-slate-700/80 rounded-lg shadow-xl max-h-64 overflow-hidden">
-              <div className="p-2 border-b border-slate-700/50">
-                <div className="relative">
-                  <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search name or family..."
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    className="w-full pl-7 pr-2 py-1.5 bg-slate-800 border border-slate-700 rounded text-white placeholder-slate-400 text-xs focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-transparent"
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </div>
-              </div>
-
-              <div className="max-h-52 overflow-y-auto pb-1">
-                {listed.length === 0 ? (
-                  <div className="px-4 py-3 text-center text-slate-400 text-xs">No shards found</div>
-                ) : (
-                  listed.map((option, idx) => {
-                    if (!option.recipe) return null;
-                    const partnerId = partnerOf(option.recipe.inputs);
-                    const index = group.indexOf(option);
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => {
-                          setChosenIndex(index);
-                          setIsOpen(false);
-                        }}
-                        className={`w-full px-4 py-3 text-left hover:bg-slate-800/90 transition-colors duration-150 border-b border-slate-700/40 last:border-b-0 cursor-pointer ${
-                          index === selectedIndex ? "bg-purple-500/20 text-purple-200" : "text-white"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <div className="flex items-center gap-2">
-                            <PartnerSummary partnerId={partnerId} partner={shards[partnerId]} isCurrent={option.isCurrent} />
-                          </div>
-                          <div className="flex items-center gap-1 text-slate-400 text-xs">
-                            <OptionCost option={option} context={context} />
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+          <Popover
+            anchor={anchor}
+            open={isOpen}
+            onClose={() => setIsOpen(false)}
+            label={`Other recipes with ${groupShardData?.name ?? groupShard}`}
+            width={anchor?.offsetWidth}
+            className="p-0"
+          >
+            <div className="border-b border-line p-2">
+              <SearchInputSmall value={query} onChange={setQuery} />
             </div>
-          )}
+            <div className="scrollbar-dark max-h-52 overflow-y-auto overscroll-contain p-1">
+              {listed.length === 0 ? (
+                <div className="px-4 py-3 text-center text-secondary text-fg-muted">No shards found</div>
+              ) : (
+                listed.map((option, idx) => {
+                  if (!option.recipe) return null;
+                  const partnerId = partnerOf(option.recipe.inputs);
+                  const index = group.indexOf(option);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setChosenIndex(index);
+                        setIsOpen(false);
+                      }}
+                      className={cn(
+                        "focus-ring-inset flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-2.5 text-left transition-colors duration-(--duration-hover)",
+                        index === selectedIndex ? "bg-select/10" : "hover:bg-surface-hover",
+                      )}
+                    >
+                      <PartnerSummary partnerId={partnerId} partner={shards[partnerId]} isCurrent={option.isCurrent} />
+                      <OptionCost option={option} context={context} />
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </Popover>
         </div>
       )}
     </div>
   );
 };
+
+/** The partner list's own search (first focus when the list opens). */
+const SearchInputSmall = ({ value, onChange }: { value: string; onChange: (value: string) => void }) => (
+  <KitInput
+    type="text"
+    data-autofocus
+    placeholder="Search name or family..."
+    aria-label="Search name or family"
+    value={value}
+    onChange={(e) => onChange(e.target.value)}
+    className="h-7 w-full text-secondary"
+  />
+);
 
 /** Picker for how a tree node's shard is obtained: directly, or via any fusion recipe that makes it. */
 export const AlternativeRecipeModal = ({
@@ -322,7 +280,6 @@ export const AlternativeRecipeModal = ({
   params,
 }: AlternativeRecipeModalProps) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Each new set of alternatives starts with every group's dropdown reset.
   const [generation, setGeneration] = useState(0);
@@ -358,6 +315,7 @@ export const AlternativeRecipeModal = ({
     outputShard,
     shardName,
     format: params.rateAsCoinValue ? formatLargeNumber : formatTime,
+    totalTone: params.rateAsCoinValue ? "text-coin" : "text-time",
     totalFor,
     select: (recipe) => {
       onSelect(recipe);
@@ -369,75 +327,47 @@ export const AlternativeRecipeModal = ({
   const isEmpty = processed.direct === null && fusionCount === 0;
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={onClose}
-      labelledBy="alternative-recipe-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-3xl w-full max-h-[80vh] overflow-hidden flex flex-col"
-    >
-      <div className="p-4 border-b border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Star className="w-5 h-5 text-purple-400" />
-            <h2 id="alternative-recipe-title" className="text-lg font-semibold text-white">
-              Alternative Recipes
-            </h2>
-            <span className="flex items-center gap-1 text-slate-400 text-sm">
+    <ModalDialog labelledBy="alternative-recipe-title" onClose={onClose} maxWidth="max-w-3xl">
+      <DialogFrame
+        id="alternative-recipe-title"
+        title={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            Alternative Recipes
+            <span className="flex min-w-0 items-center gap-1 text-body font-normal text-fg-muted">
               <span>for</span>
-              {outputShard && <img src={shardIconUrl(outputShard.id)} alt={outputShard.name} className="w-5 h-5 object-contain" loading="lazy" />}
-              <span className={outputShard ? getRarityColor(outputShard.rarity) : "text-slate-400"}>{shardName}</span>
+              {outputShard && <img src={shardIconUrl(outputShard.id)} alt="" className="size-5 object-contain" loading="lazy" />}
+              <span className={cn("truncate", outputShard ? getRarityColor(outputShard.rarity) : "text-fg-muted")}>{shardName}</span>
+            </span>
+          </span>
+        }
+        onClose={onClose}
+        toolbar={<SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search by input shard name or family..." />}
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 text-secondary text-fg-muted">
+            <span>Recipes grouped by most common input • Best options shown first</span>
+            <span className="tabular-nums">
+              {processed.direct && processed.direct.timePerShard !== Infinity ? "1 direct + " : ""}
+              {fusionCount} fusion recipe{fusionCount !== 1 ? "s" : ""}
+              {searchQuery && ` (filtered)`}
             </span>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer">
-            <X className="w-5 h-5 text-slate-400" />
-          </button>
-        </div>
-
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by input shard name or family..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-          />
-        </div>
-      </div>
-
-      <div ref={scrollContainerRef} className="p-4 overflow-y-auto flex-1 min-h-0">
+        }
+      >
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="w-8 h-8 border-2 border-purple-500/20 border-t-purple-500 rounded-full animate-spin" />
+          <div role="status" aria-label="Loading alternatives" className="flex items-center justify-center py-12">
+            <Spinner className="size-8 text-go-fg" />
           </div>
         ) : isEmpty ? (
-          <div className="text-center py-12 text-slate-400">{searchQuery ? `No alternatives found matching "${searchQuery}"` : "No alternatives found"}</div>
+          <div className={EMPTY_STATE}>{searchQuery ? `No alternatives found matching "${searchQuery}"` : "No alternatives found"}</div>
         ) : (
           <div className="space-y-4">
             {processed.direct && <DirectOption option={processed.direct} context={context} rateAsCoinValue={params.rateAsCoinValue} />}
             {sortedGroupKeys(processed.grouped).map((groupShard) => (
-              <FusionGroup
-                key={`${generation}-${groupShard}`}
-                groupShard={groupShard}
-                options={processed.grouped[groupShard]}
-                context={context}
-                scrollContainerRef={scrollContainerRef}
-              />
+              <FusionGroup key={`${generation}-${groupShard}`} groupShard={groupShard} options={processed.grouped[groupShard]} context={context} />
             ))}
           </div>
         )}
-      </div>
-
-      <div className="p-4 border-t border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between text-sm text-slate-400">
-          <span>Recipes grouped by most common input • Best options shown first</span>
-          <span>
-            {processed.direct && processed.direct.timePerShard !== Infinity ? "1 direct + " : ""}
-            {fusionCount} fusion recipe{fusionCount !== 1 ? "s" : ""}
-            {searchQuery && ` (filtered)`}
-          </span>
-        </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };

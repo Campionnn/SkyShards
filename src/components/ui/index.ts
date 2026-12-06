@@ -15,6 +15,7 @@ export {
   KitTextarea,
   Pill,
   Segmented,
+  Spinner,
   Switch,
   TabPanel,
   Tabs,
