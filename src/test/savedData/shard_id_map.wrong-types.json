@@ -1,0 +1,6 @@
+{
+  "key": "shard_id_map",
+  "build": "hand-edited",
+  "notes": "Not a version and a table of strings: treated as no recorded numbering (the saved ids are read as they are).",
+  "value": { "version": 3, "ids": { "C1": 1 } }
+}

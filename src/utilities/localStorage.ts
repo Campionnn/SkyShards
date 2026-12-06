@@ -1,6 +1,7 @@
 import { calculationSchema, type CalculationFormData } from "../schemas";
 import { DEFAULT_TREE_EXPORT_OPTIONS } from "../constants";
 import type { Recipe, RecipeOverride, Shard, TreeExportOptions } from "../types/types";
+import { SHARD_DATA_VERSION, currentShardIdMap, idTranslator, type ShardIdMap } from "./idMap";
 
 /**
  * One persisted value. Every slot needs the same three things — a key, a way in and
@@ -18,6 +19,8 @@ interface SlotConfig<T> {
   serialize?: (value: T) => string;
   /** Defaults to `JSON.parse`. Only called with a non-null raw string. */
   deserialize?: (raw: string) => T;
+  /** Holds shard ids: kept in the current numbering (`shard_id_map`, P3.4). */
+  shardKeyed?: boolean;
 }
 
 interface StorageSlot<T> {
@@ -28,9 +31,13 @@ interface StorageSlot<T> {
   isUnset: () => boolean;
 }
 
-const createStorageSlot = <T>(key: string, { label, fallback, serialize = JSON.stringify, deserialize = JSON.parse }: SlotConfig<T>): StorageSlot<T> => ({
+const createStorageSlot = <T>(
+  key: string,
+  { label, fallback, serialize = JSON.stringify, deserialize = JSON.parse, shardKeyed = false }: SlotConfig<T>,
+): StorageSlot<T> => ({
   read: () => {
     try {
+      if (shardKeyed) ensureCurrentNumbering();
       const raw = localStorage.getItem(key);
       return raw === null ? fallback() : deserialize(raw);
     } catch (error) {
@@ -42,6 +49,7 @@ const createStorageSlot = <T>(key: string, { label, fallback, serialize = JSON.s
   write: (value: T) => {
     try {
       localStorage.setItem(key, serialize(value));
+      if (shardKeyed) rememberNumbering();
     } catch (error) {
       console.warn(`Failed to save ${label} to localStorage:`, error);
     }
@@ -76,6 +84,7 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => type
 const countMapSlot = (key: string, label: string): StorageSlot<Map<string, number>> =>
   createStorageSlot(key, {
     label,
+    shardKeyed: true,
     fallback: () => new Map(),
     serialize: (map) => JSON.stringify(Object.fromEntries(map)),
     deserialize: (raw) => {
@@ -135,6 +144,7 @@ const sanitizeFormData = (raw: unknown): Partial<CalculationFormData> | null => 
 
 const formDataSlot = createStorageSlot<CalculationFormData | null>("calculator_data", {
   label: "form data",
+  shardKeyed: true,
   fallback: () => null,
   serialize: (data) => JSON.stringify(data === null ? null : filterFormDataForSave(data)),
   deserialize: (raw) => sanitizeFormData(JSON.parse(raw)) as CalculationFormData | null,
@@ -217,6 +227,7 @@ export const clearHypixelProfileMeta = (): void => profileMetaSlot.clear();
 
 const disabledShardsSlot = createStorageSlot<Set<string>>("inventory_disabled_shards", {
   label: "disabled shards",
+  shardKeyed: true,
   fallback: () => new Set(),
   serialize: (disabled) => JSON.stringify([...disabled]),
   deserialize: (raw) => {
@@ -236,6 +247,7 @@ export const clearDisabledShards = (): void => disabledShardsSlot.clear();
 /** Only rates that differ from rates.json are stored. */
 const customRatesSlot = createStorageSlot<Record<string, number>>("customRates", {
   label: "custom rates",
+  shardKeyed: true,
   fallback: () => ({}),
   deserialize: (raw) => {
     const parsed: unknown = JSON.parse(raw);
@@ -338,6 +350,7 @@ export const sanitizeRecipeOverrides = (value: unknown): RecipeOverride[] => {
 
 const recipeOverridesSlot = createStorageSlot<RecipeOverride[]>("recipe_overrides", {
   label: "recipe overrides",
+  shardKeyed: true,
   fallback: () => [],
   deserialize: (raw) => sanitizeRecipeOverrides(JSON.parse(raw)),
 });
@@ -392,6 +405,150 @@ const profitSettingsSlot = createStorageSlot<Record<string, unknown> | null>("pr
 export const loadProfitSettings = (): Record<string, unknown> | null => profitSettingsSlot.read();
 export const saveProfitSettings = (settings: object): void => profitSettingsSlot.write({ ...settings });
 
+// ─── Shard numbering (PLAN P3.4, utilities/idMap.ts) ───
+
+const SHARD_ID_MAP_KEY = "shard_id_map";
+
+const isShardIdMap = (value: unknown): value is ShardIdMap =>
+  isPlainObject(value) && typeof value.version === "string" && isPlainObject(value.ids) && Object.values(value.ids).every((id) => typeof id === "string");
+
+/**
+ * The numbering the saved shard ids were written in. Written as `{"version":…,"ids":…}` so the
+ * version can be checked without parsing the ~8 KB table.
+ */
+const shardIdMapSlot = createStorageSlot<ShardIdMap | null>(SHARD_ID_MAP_KEY, {
+  label: "shard id map",
+  fallback: () => null,
+  serialize: (map) => JSON.stringify(map === null ? null : { version: map.version, ids: map.ids }),
+  deserialize: (raw) => {
+    const parsed: unknown = JSON.parse(raw);
+    return isShardIdMap(parsed) ? { version: parsed.version, ids: { ...parsed.ids } } : null;
+  },
+});
+
+export const loadShardIdMap = (): ShardIdMap | null => shardIdMapSlot.read();
+export const saveShardIdMap = (map: ShardIdMap | null): void => (map === null ? shardIdMapSlot.clear() : shardIdMapSlot.write(map));
+
+const isCurrentNumbering = (raw: string | null): boolean => raw !== null && raw.startsWith(`{"version":${JSON.stringify(SHARD_DATA_VERSION)},`);
+
+/** After writing shard ids: record that they are in this build's numbering (once it isn't recorded already). */
+const rememberNumbering = (): void => {
+  if (!isCurrentNumbering(localStorage.getItem(SHARD_ID_MAP_KEY))) shardIdMapSlot.write(currentShardIdMap());
+};
+
+type Translate = (id: string) => string | undefined;
+
+/** Plain `{ [id]: value }`: entries keep their value under the new id; untranslatable ones go. */
+const translateKeys = (value: unknown, translate: Translate, drop: (id: string) => void): unknown => {
+  if (!isPlainObject(value)) return value;
+  const out: Record<string, unknown> = {};
+  for (const [id, entry] of Object.entries(value)) {
+    const next = translate(id);
+    if (next === undefined) drop(id);
+    else out[next] = entry;
+  }
+  return out;
+};
+
+const translateList = (value: unknown, translate: Translate, drop: (id: string) => void): unknown =>
+  Array.isArray(value)
+    ? value.flatMap((id) => {
+        if (typeof id !== "string") return [id];
+        const next = translate(id);
+        if (next === undefined) drop(id);
+        return next === undefined ? [] : [next];
+      })
+    : value;
+
+/** Every key that holds shard ids, and how its ids are found. Malformed parts are left to the slot's sanitiser. */
+const SHARD_KEYED: Record<string, (value: unknown, translate: Translate, drop: (id: string) => void) => unknown> = {
+  inventory: translateKeys,
+  owned_attributes: translateKeys,
+  custom_prices_buy_order: translateKeys,
+  custom_prices_instant_buy: translateKeys,
+  customRates: translateKeys,
+  inventory_disabled_shards: translateList,
+  recipe_overrides: (value, translate, drop) =>
+    Array.isArray(value)
+      ? value.flatMap((entry) => {
+          if (!isPlainObject(entry) || typeof entry.shardId !== "string") return [entry];
+          const ids = [entry.shardId, ...(isPlainObject(entry.recipe) && Array.isArray(entry.recipe.inputs) ? entry.recipe.inputs : [])];
+          const next = ids.map((id) => (typeof id === "string" ? translate(id) : id));
+          if (next.some((id) => id === undefined)) {
+            ids.forEach((id, i) => next[i] === undefined && drop(String(id)));
+            return [];
+          }
+          return [{ ...entry, shardId: next[0], ...(isPlainObject(entry.recipe) ? { recipe: { ...entry.recipe, inputs: next.slice(1) } } : {}) }];
+        })
+      : value,
+  calculator_data: (value, translate, drop) => {
+    if (!isPlainObject(value)) return value;
+    const form: Record<string, unknown> = { ...value, selectedShardKeys: translateList(value.selectedShardKeys, translate, drop) };
+    if (value.selectedShardKeys === undefined) delete form.selectedShardKeys;
+    if (Array.isArray(value.shardQuantities)) {
+      form.shardQuantities = value.shardQuantities.flatMap((item) => {
+        if (!isPlainObject(item) || !isPlainObject(item.shard) || typeof item.shard.id !== "string") return [item];
+        const id = translate(item.shard.id);
+        if (id === undefined) drop(item.shard.id);
+        return id === undefined ? [] : [{ ...item, shard: { ...item.shard, id } }];
+      });
+    }
+    return form;
+  },
+};
+
+/**
+ * Before shard ids are read: if they were written in another numbering (a data update
+ * renumbered shards since), translate every saved id old id -> internal_id -> new id, rewrite
+ * the keys (same shapes as before), then record the new numbering. All or nothing: if a write
+ * fails, the keys written so far are put back and the old numbering stays recorded, to retry
+ * next time (the ids are then read as they are). Nothing recorded (data from before P3.4, or
+ * never saved): assumed current.
+ */
+const ensureCurrentNumbering = (): void => {
+  const rawMap = localStorage.getItem(SHARD_ID_MAP_KEY);
+  if (rawMap === null || isCurrentNumbering(rawMap)) return;
+  const previous = shardIdMapSlot.read();
+  if (previous === null) return void shardIdMapSlot.write(currentShardIdMap());
+
+  const translate = idTranslator(previous);
+  const dropped: string[] = [];
+  const rewrites: [key: string, before: string, after: string][] = [];
+  for (const [key, translateValue] of Object.entries(SHARD_KEYED)) {
+    const before = localStorage.getItem(key);
+    if (before === null) continue;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(before);
+    } catch {
+      continue; // Unreadable: the slot's own read reports it.
+    }
+    const after = JSON.stringify(translateValue(parsed, translate, (id) => dropped.push(`${key}:${id}`)));
+    if (after !== before) rewrites.push([key, before, after]);
+  }
+
+  const written: [string, string][] = [];
+  try {
+    for (const [key, before, after] of rewrites) {
+      localStorage.setItem(key, after);
+      written.push([key, before]);
+    }
+    shardIdMapSlot.write(currentShardIdMap());
+  } catch (error) {
+    // Never lose data over this: put back what was rewritten and read the old ids as they are.
+    try {
+      for (const [key, before] of written) localStorage.setItem(key, before);
+    } catch {
+      // Nothing more to do; the next load retries.
+    }
+    console.warn("Failed to move saved shard ids to the new numbering:", error);
+    return;
+  }
+  console.info(
+    `Shard ids renumbered by a data update: saved data moved to the new ids (${rewrites.map(([key]) => key).join(", ") || "nothing to move"})` +
+      (dropped.length > 0 ? `; dropped shards the data no longer has: ${dropped.join(", ")}.` : "."),
+  );
+};
 // ─── Housekeeping ───
 
 /**
@@ -410,6 +567,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   "inventory_disabled_shards",
   "inventory_spare_value_percent",
   "recipe_overrides",
+  "shard_id_map",
   "custom_prices_buy_order",
   "custom_prices_instant_buy",
   "greenhouse_modal_seen",

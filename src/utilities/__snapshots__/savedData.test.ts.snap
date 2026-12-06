@@ -542,6 +542,20 @@ exports[`saved data fixtures > recipe_overrides.v2026-12-05.json > survives the 
 ]
 `;
 
+exports[`saved data fixtures > shard_id_map.v2026-12-06.json > survives the startup prune and loads without writing 1`] = `
+{
+  "ids": {
+    "C1": "SHARD_GROVE",
+    "C11": "SHARD_VERDANT",
+    "C2": "SHARD_MIST",
+    "L6": "SHARD_TIAMAT",
+  },
+  "version": "0badc0de",
+}
+`;
+
+exports[`saved data fixtures > shard_id_map.wrong-types.json > survives the startup prune and loads without writing 1`] = `null`;
+
 exports[`saved data fixtures > skyshards_profile_type.normal.json > survives the startup prune and loads without writing 1`] = `"normal"`;
 
 exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > survives the startup prune and loads without writing 1`] = `"ironman"`;

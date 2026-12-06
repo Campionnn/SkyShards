@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadSettings as loadProfitPageSettings, saveSettings as saveProfitPageSettings, type ProfitSettings } from "../components/profit/profitSettings";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, TreeExportOptions } from "../types/types";
+import type { ShardIdMap } from "./idMap";
 import {
   getSaveEnabled,
   hasSeenGreenhouseModal,
@@ -17,6 +18,7 @@ import {
   loadOptimizerSettings,
   loadOwnedAttributes,
   loadRecipeOverrides,
+  loadShardIdMap,
   loadSpareValuePercent,
   loadTreeExportOptions,
   loadUseInventory,
@@ -32,6 +34,7 @@ import {
   saveOwnedAttributes,
   saveProfileType,
   saveRecipeOverrides,
+  saveShardIdMap,
   saveSpareValuePercent,
   saveTreeExportOptions,
   saveUseInventory,
@@ -167,6 +170,7 @@ const ADAPTERS: Record<string, Adapter> = {
   inventory_disabled_shards: { load: loadDisabledShards, save: (disabled) => saveDisabledShards(disabled as Set<string>) },
   inventory_spare_value_percent: { load: loadSpareValuePercent, save: (percent) => saveSpareValuePercent(percent as number) },
   recipe_overrides: { load: loadRecipeOverrides, save: (overrides) => saveRecipeOverrides(overrides as RecipeOverride[]) },
+  shard_id_map: { load: loadShardIdMap, save: (map) => saveShardIdMap(map as ShardIdMap | null) },
   custom_prices_buy_order: { load: () => loadCustomPrices(false), save: (prices) => saveCustomPrices(false, prices as Map<string, number>) },
   custom_prices_instant_buy: { load: () => loadCustomPrices(true), save: (prices) => saveCustomPrices(true, prices as Map<string, number>) },
   greenhouse_modal_seen: {

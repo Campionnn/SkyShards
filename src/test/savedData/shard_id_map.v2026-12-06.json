@@ -1,0 +1,6 @@
+{
+  "key": "shard_id_map",
+  "build": "P3.4 (2026-12-06) stable shard ids",
+  "notes": "The numbering saved shard ids were written in: a hash of fusion-data's id -> internal_id table and the table itself (trimmed here to four shards; the app writes all of them). When the app's table differs, every saved id is moved old id -> internal_id -> new id before it is read (utilities/idMap.ts).",
+  "raw": "{\"version\":\"0badc0de\",\"ids\":{\"C1\":\"SHARD_GROVE\",\"C2\":\"SHARD_MIST\",\"C11\":\"SHARD_VERDANT\",\"L6\":\"SHARD_TIAMAT\"}}"
+}
