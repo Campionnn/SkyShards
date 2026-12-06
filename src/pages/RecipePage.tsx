@@ -138,7 +138,7 @@ const RecipeCategory = ({ groups, heading, sub, colorClass, fusionData }: Recipe
       </div>
       <div
         className={`inline-grid gap-5 bg-slate-700/50 border border-slate-600/50 rounded-md p-2 lg:p-3 max-w-fit mx-auto ${
-          single ? "w-fit" : "lg:grid-cols-2 lg:gap-x-10 w-full"
+          single ? "w-fit" : "@5xl:grid-cols-2 @5xl:gap-x-10 w-full"
         }`}
       >
         {groups.map((group) => {
@@ -173,7 +173,7 @@ const PANEL_COLORS = {
 } as const;
 
 const ShardPanel = ({ variant, label, question, search, onSearchChange, onSelect, selected, groupCount, filter, onFilterChange }: ShardPanelProps) => (
-  <div className="bg-slate-800/40 border border-slate-600/30 rounded-md p-3 lg:p-4 flex flex-col gap-2 w-full lg:max-w-lg">
+  <div className="bg-slate-800/40 border border-slate-600/30 rounded-md p-3 lg:p-4 flex flex-col gap-2 w-full @3xl:max-w-lg">
     <div className="w-full">
       <label className={`flex items-center gap-2 text-sm font-medium ${PANEL_COLORS[variant].label} mb-2`}>
         <div className={`w-2 h-2 ${PANEL_COLORS[variant].dot} rounded-full`}></div>
@@ -273,7 +273,7 @@ export const RecipePage = () => {
   return (
     <div className="min-h-screen">
       <div className="px-2 sm:px-4 py-4">
-        <div className="flex flex-col lg:flex-row justify-center gap-3 lg:gap-6 mb-4 lg:mb-6">
+        <div className="flex flex-col @3xl:flex-row justify-center gap-3 @3xl:gap-6 mb-4 @3xl:mb-6">
           <ShardPanel
             variant="green"
             label="Input Shard"

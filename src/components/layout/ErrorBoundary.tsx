@@ -10,7 +10,11 @@ export class ErrorBoundary extends Component<{ children?: ReactNode }, { hasErro
   }
   render() {
     if (this.state.hasError) {
-      return <div style={{ color: "red", padding: 16 }}>Error: {String(this.state.error)}</div>;
+      return (
+        <div role="alert" className="m-4 rounded-container border border-problem/25 bg-problem/5 p-4 text-body text-problem">
+          Error: {String(this.state.error)}
+        </div>
+      );
     }
     return this.props.children;
   }

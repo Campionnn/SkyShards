@@ -147,10 +147,10 @@ export const CalculatorPage = () => {
     <>
       <WelcomeProfileModal open={showWelcome} onSelectProfile={handleSelectProfile} onClose={() => setShowWelcome(false)} />
       <div className="min-h-screen space-y-3 py-4">
-        <div className="grid grid-cols-1 xl:grid-cols-7 gap-1 lg:gap-4">
+        <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(22.5rem,2fr)_minmax(0,5fr)] gap-1 @3xl:gap-4">
           {/* Configuration Panel */}
-          <div className="xl:col-span-2">
-            <div className="xl:hidden mb-3">
+          <div className="min-w-0">
+            <div className="@3xl:hidden mb-3">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
                 className="w-full px-3 py-2.5 bg-purple-500/10 border border-purple-500/20 hover:border-purple-400/30 rounded-md text-white hover:bg-purple-500/20 flex items-center justify-center space-x-2 transition-colors duration-200 font-medium text-sm cursor-pointer"
@@ -160,7 +160,7 @@ export const CalculatorPage = () => {
               </button>
             </div>
 
-            <div className={`${sidebarOpen ? "block" : "hidden xl:block"} space-y-3`}>
+            <div className={`${sidebarOpen ? "block" : "hidden @3xl:block"} space-y-3`}>
               <InventoryPanel
                 inventorySize={inventory.size}
                 attributeCount={ownedAttributes.size}
@@ -177,7 +177,7 @@ export const CalculatorPage = () => {
           </div>
 
           {/* Results Panel */}
-          <div className="xl:col-span-5 space-y-3">
+          <div className="@container min-w-0 space-y-3">
             {isCalculating && <CalculationProgress progress={progress} />}
 
             {shown?.mode === "inventory" && (

@@ -59,7 +59,8 @@ const FusionGraphInner = () => {
     const update = () => {
       if (!containerRef.current) return;
       const top = containerRef.current.getBoundingClientRect().top;
-      setCanvasHeight(`${Math.max(360, window.innerHeight - top)}px`);
+      // Ends above the phone's bottom ad (--ad-bottom, kept by useBottomAdInset), so the zoom controls stay usable.
+      setCanvasHeight(`max(360px, calc(${Math.round(window.innerHeight - top)}px - var(--ad-bottom, 0px)))`);
     };
     update();
     const raf = requestAnimationFrame(update);

@@ -37,53 +37,52 @@ export const FusionTreePanel = ({
 
   return (
     <div className="bg-slate-800 border border-slate-600 rounded-md p-3">
-      <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-900">
-        <div className="min-w-[810px]">
-          <RecipeOverrideManager params={params} recipeOverrides={recipeOverrides} onRecipeOverridesUpdate={onRecipeOverridesUpdate}>
-            {(showAlternatives) => (
-              <>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-3">
-                  <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                    <div className="p-1 bg-slate-700 rounded-md">
-                      <BarChart3 className="w-5 h-5 text-purple-400" />
-                    </div>
-                    Fusion Tree
-                  </h3>
-                  <div className="flex gap-2 flex-wrap">
-                    {onCopyTree && (
-                      <button
-                        onClick={onCopyTree}
-                        className={`${BUTTON} bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border-blue-500/20 hover:border-blue-500/30 order-4 sm:order-1`}
-                      >
-                        <span>Copy Tree</span>
-                      </button>
-                    )}
-                    <button
-                      onClick={onShowActiveAlternatives}
-                      className={`${BUTTON} bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/20 hover:border-purple-500/30${order.alternatives}`}
-                    >
-                      <span>Alternatives{recipeOverrides.length > 0 ? ` (${recipeOverrides.length})` : ""}</span>
-                    </button>
-                    <button
-                      onClick={onExpandAll}
-                      className={`${BUTTON} bg-green-500/20 hover:bg-green-500/30 text-green-300 border-green-500/20 hover:border-green-500/30${order.expand}`}
-                    >
-                      <span>Expand All</span>
-                    </button>
-                    <button
-                      onClick={onCollapseAll}
-                      className={`${BUTTON} bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border-orange-500/20 hover:border-orange-500/30${order.collapse}`}
-                    >
-                      <span>Collapse All</span>
-                    </button>
-                  </div>
+      <RecipeOverrideManager params={params} recipeOverrides={recipeOverrides} onRecipeOverridesUpdate={onRecipeOverridesUpdate}>
+        {(showAlternatives) => (
+          <>
+            {/* The header stays at the panel's width (its buttons always in view); only the tree scrolls sideways. */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-3">
+              <h3 className="text-lg font-semibold text-white flex shrink-0 items-center gap-2">
+                <div className="p-1 bg-slate-700 rounded-md">
+                  <BarChart3 className="w-5 h-5 text-purple-400" />
                 </div>
-                {children(showAlternatives)}
-              </>
-            )}
-          </RecipeOverrideManager>
-        </div>
-      </div>
+                Fusion Tree
+              </h3>
+              <div className="flex gap-2 flex-wrap sm:justify-end">
+                {onCopyTree && (
+                  <button
+                    onClick={onCopyTree}
+                    className={`${BUTTON} bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border-blue-500/20 hover:border-blue-500/30 order-4 sm:order-1`}
+                  >
+                    <span>Copy Tree</span>
+                  </button>
+                )}
+                <button
+                  onClick={onShowActiveAlternatives}
+                  className={`${BUTTON} bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/20 hover:border-purple-500/30${order.alternatives}`}
+                >
+                  <span>Alternatives{recipeOverrides.length > 0 ? ` (${recipeOverrides.length})` : ""}</span>
+                </button>
+                <button
+                  onClick={onExpandAll}
+                  className={`${BUTTON} bg-green-500/20 hover:bg-green-500/30 text-green-300 border-green-500/20 hover:border-green-500/30${order.expand}`}
+                >
+                  <span>Expand All</span>
+                </button>
+                <button
+                  onClick={onCollapseAll}
+                  className={`${BUTTON} bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border-orange-500/20 hover:border-orange-500/30${order.collapse}`}
+                >
+                  <span>Collapse All</span>
+                </button>
+              </div>
+            </div>
+            <div className="w-full overflow-x-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-900">
+              <div className="min-w-[810px]">{children(showAlternatives)}</div>
+            </div>
+          </>
+        )}
+      </RecipeOverrideManager>
     </div>
   );
 };

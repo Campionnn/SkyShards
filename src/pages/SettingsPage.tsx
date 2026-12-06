@@ -298,7 +298,7 @@ export const SettingsPage = () => {
 
       <div className="bg-white/5 border border-white/10 rounded-md overflow-hidden flex-1">
         <div className="h-full overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 p-3 items-start">
+          <div className="grid grid-cols-1 @xl:grid-cols-2 @min-[54rem]:grid-cols-3 @6xl:grid-cols-4 gap-2 p-3 items-start">
             {filteredShards.map((shard) => {
               const desc = descriptions[shard.id];
               return (

@@ -22,7 +22,7 @@ export const ResultSummaryCards = ({ result, data, targetShard, ironManView, mat
   const targetRate = data.shards[targetShard]?.rate ?? 0;
 
   return (
-    <div className={`grid grid-cols-2 ${materialsOnly ? "lg:grid-cols-3" : ironManView ? "lg:grid-cols-4" : "lg:grid-cols-5"} gap-3`}>
+    <div className={`grid grid-cols-2 ${materialsOnly ? "@2xl:grid-cols-3" : ironManView ? "@3xl:grid-cols-4" : "@5xl:grid-cols-5"} gap-3`}>
       {ironManView ? (
         <>
           {!materialsOnly && <SummaryCard icon={Clock} iconColor="text-purple-400" label="Time per Shard" value={formatTime(result.timePerShard)} />}
