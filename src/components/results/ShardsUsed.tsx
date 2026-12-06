@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Package, Eye, EyeOff } from "lucide-react";
 import { getRarityColor, shardIconUrl } from "../../utilities";
 import type { Data } from "../../types/types";
@@ -12,6 +12,10 @@ interface ShardsUsedProps {
 }
 
 export const ShardsUsed = ({ inventory, remainingInventory, data, disabledShards, onDisabledShardsChange }: ShardsUsedProps) => {
+  // Shards disabled from this card stay listed (dimmed, with the eye to enable them again), so the
+  // eye works both ways here; shards disabled in Manage Inventory are enabled again there.
+  const [disabledHere, setDisabledHere] = useState<string[]>([]);
+
   // Compute shards used: inventory amount minus remaining
   const shardsUsed = useMemo(() => {
     const used: { shardId: string; amountUsed: number; remaining: number; total: number }[] = [];
@@ -30,14 +34,26 @@ export const ShardsUsed = ({ inventory, remainingInventory, data, disabledShards
     return used;
   }, [inventory, remainingInventory, disabledShards]);
 
-  if (shardsUsed.length === 0) return null;
+  const rows = useMemo(() => {
+    const disabledRows = disabledHere
+      .filter((shardId) => disabledShards.has(shardId) && (inventory.get(shardId) ?? 0) > 0)
+      .map((shardId) => {
+        const total = inventory.get(shardId) ?? 0;
+        return { shardId, amountUsed: 0, remaining: total, total };
+      });
+    return [...shardsUsed, ...disabledRows];
+  }, [shardsUsed, disabledHere, disabledShards, inventory]);
+
+  if (rows.length === 0) return null;
 
   const handleToggleDisabled = (shardId: string) => {
     const next = new Set(disabledShards);
     if (next.has(shardId)) {
       next.delete(shardId);
+      setDisabledHere((ids) => ids.filter((id) => id !== shardId));
     } else {
       next.add(shardId);
+      setDisabledHere((ids) => [...ids.filter((id) => id !== shardId), shardId]);
     }
     onDisabledShardsChange(next);
   };
@@ -57,7 +73,7 @@ export const ShardsUsed = ({ inventory, remainingInventory, data, disabledShards
       </div>
 
       <div className="grid grid-cols-1 @md:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 gap-2">
-        {shardsUsed.map(({ shardId, amountUsed, total }) => {
+        {rows.map(({ shardId, amountUsed, total }) => {
           const shard = data.shards[shardId];
           if (!shard) return null;
           const disabled = disabledShards.has(shardId);
