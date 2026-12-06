@@ -1,23 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Ban,
-  Calculator,
-  ChevronDown,
-  Check,
-  ChevronRight,
-  GripVertical,
-  Hammer,
-  Package,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-  Target,
-  X,
-} from "lucide-react";
-import { Modal, ShardChip, SummaryCard } from "../ui";
+import { AlertTriangle, ArrowRight, Ban, Calculator, ChevronDown, Check, ChevronRight, GripVertical, RefreshCw, RotateCcw } from "lucide-react";
+import { cn, DialogFrame, IconButton, InfoHint, KitButton, KitInput, ModalDialog, Portal, ShardChip } from "../ui";
 import { InventoryRecipeTreeNode, useTreeExpansion } from "../tree";
 import { CopyTreeModal } from "./CopyTreeModal";
 import { noFrillsTreeString, skyHanniTreeString } from "../results/treeExport";
@@ -26,6 +9,7 @@ import { fusedCountToTierLevel } from "../../constants";
 import { formatLargeNumber, formatQuantity, formatTime, getRarityColor, shardIconUrl, type OptimizerSettings } from "../../utilities";
 import type { AbsorbStep, AttributeOptimization, CompletionStep, Rarity } from "../../services";
 import type { Data } from "../../types/types";
+import { EMPTY_STATE, QTY, STATIC_ROW } from "./styles";
 
 const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
 const RARITY_LABELS: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
@@ -94,64 +78,46 @@ export const InventoryOptimizerModal = ({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      labelledBy="inventory-optimizer-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-hidden flex flex-col"
-    >
-      <div className="p-4 border-b border-slate-700 bg-slate-800/50 flex-shrink-0 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-purple-400" />
-            <h2 id="inventory-optimizer-title" className="text-lg font-semibold text-white">
-              Optimize Inventory
-            </h2>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer" aria-label="Close">
-            <X className="w-5 h-5 text-slate-400" />
-          </button>
-        </div>
-        <SettingsBar settings={settings} onChange={onSettingsChange} disabled={state.status === "running"} />
-      </div>
-
-      <div className="p-4 overflow-y-auto flex-1 min-h-0 space-y-5">
+    <ModalDialog labelledBy="inventory-optimizer-title" onClose={onClose} maxWidth="max-w-5xl">
+      <DialogFrame
+        id="inventory-optimizer-title"
+        title="Optimize Inventory"
+        onClose={onClose}
+        toolbar={<SettingsBar settings={settings} onChange={onSettingsChange} disabled={state.status === "running"} />}
+        footer={
+          <>
+            <span className="mr-auto self-center text-secondary text-fg-muted">Uses your current calculator settings and enabled inventory.</span>
+            <KitButton variant="accent" size="md" onClick={onRecalculate} disabled={state.status === "running"}>
+              <RefreshCw />
+              Recalculate
+            </KitButton>
+            <KitButton size="md" onClick={onClose}>
+              Close
+            </KitButton>
+          </>
+        }
+      >
         {isStale && state.status === "done" && (
-          <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm">
+          <div
+            data-stale-banner
+            className="flex items-center justify-between gap-3 rounded-control border border-warn/25 bg-warn/5 px-3 py-2 text-body text-fg-body"
+          >
             <span className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              <AlertTriangle aria-hidden className="size-4 shrink-0 text-warn" />
               Your inventory or calculator settings changed since this plan was made.
             </span>
-            <button
-              onClick={onRecalculate}
-              className="px-2 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 cursor-pointer flex-shrink-0"
-            >
-              Recalculate
-            </button>
+            <KitButton onClick={onRecalculate}>Recalculate</KitButton>
           </div>
         )}
         {(state.status === "running" || state.status === "idle") && <Progress progress={state.status === "running" ? state.progress : 0} />}
-        {state.status === "error" && <div className="text-center py-10 text-red-300 text-sm">{state.message}</div>}
+        {state.status === "error" && (
+          <div role="alert" className="py-10 text-center text-body text-problem">
+            {state.message}
+          </div>
+        )}
         {outcome && <Plan outcome={outcome} expandedSteps={expandedSteps} onToggleStep={toggleStep} onOpenInCalculator={openInCalculator} />}
-      </div>
-
-      <div className="p-4 border-t border-slate-700 bg-slate-800/50 flex-shrink-0 flex items-center justify-between gap-3 text-sm text-slate-400">
-        <span>Uses your current calculator settings and enabled inventory.</span>
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onRecalculate}
-            disabled={state.status === "running"}
-            className="px-3 py-2 rounded-md bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-300 flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className="w-4 h-4" />
-            Recalculate
-          </button>
-          <button onClick={onClose} className="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-md cursor-pointer">
-            Close
-          </button>
-        </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };
 
@@ -174,28 +140,20 @@ const SettingsBar = ({ settings, onChange, disabled }: { settings: OptimizerSett
   const orderChanged = !sameOrder(draftOrder, rarityOrder);
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-start gap-3 text-sm">
-      <div className="flex flex-col gap-2 min-w-0 flex-1">
+    <div className="flex flex-col gap-3 text-secondary lg:flex-row lg:items-start">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <RarityOrderPicker order={draftOrder} disabled={disabled} onChange={setDraftOrder} />
         {orderChanged && (
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-amber-200/80">Order changed: apply it to plan again.</span>
-            <button
-              onClick={() => onChange({ ...settings, rarityOrder: draftOrder })}
-              disabled={disabled}
-              className="px-2 py-1 rounded-md bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-200 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Check className="w-3 h-3" />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-warn">Order changed: apply it to plan again.</span>
+            <KitButton variant="accent" onClick={() => onChange({ ...settings, rarityOrder: draftOrder })} disabled={disabled}>
+              <Check />
               Apply order
-            </button>
-            <button
-              onClick={() => setDraftOrder(rarityOrder)}
-              disabled={disabled}
-              className="px-2 py-1 rounded-md bg-slate-700/60 hover:bg-slate-700 border border-slate-600 text-slate-300 flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <RotateCcw className="w-3 h-3" />
+            </KitButton>
+            <KitButton onClick={() => setDraftOrder(rarityOrder)} disabled={disabled}>
+              <RotateCcw />
               Reset
-            </button>
+            </KitButton>
           </div>
         )}
       </div>
@@ -220,6 +178,10 @@ interface DragState {
 }
 
 const DRAG_THRESHOLD = 4;
+
+/** A rarity chip: neutral surface, the rarity's name in its colour. */
+const CHIP =
+  "relative flex items-center gap-0.5 whitespace-nowrap rounded-inner border py-0.5 pr-1.5 pl-0.5 text-secondary font-medium select-none touch-none focus-ring";
 
 /**
  * The rarities to max, in order, as a row of chips sorted by dragging, with a second row
@@ -315,6 +277,8 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
     };
     const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
+        // Escape cancels the drag only: preventDefault also stops the native <dialog> from closing.
+        event.preventDefault();
         event.stopPropagation();
         reset();
       }
@@ -384,68 +348,73 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
         aria-disabled={disabled}
         onPointerDown={startDrag(rarity)}
         onKeyDown={onChipKeyDown(rarity)}
-        className={`relative flex items-center gap-0.5 pl-0.5 pr-1.5 py-0.5 rounded-md border text-xs font-medium whitespace-nowrap select-none touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-purple-400 ${
-          disabled ? "opacity-50 cursor-not-allowed" : "cursor-grab active:cursor-grabbing"
-        } ${isDragged ? "opacity-30" : ""} ${extra}`}
+        className={cn(CHIP, disabled ? "cursor-not-allowed opacity-40" : "cursor-grab active:cursor-grabbing", isDragged && "opacity-30", extra)}
       >
-        <GripVertical className="w-3 h-3 text-slate-500 flex-shrink-0" />
+        <GripVertical aria-hidden className="size-3 shrink-0 text-fg-meta" />
         <span className={getRarityColor(rarity)}>{label}</span>
-        {insertBefore === rarity && <span className="absolute -left-[5px] top-0 bottom-0 w-0.5 rounded bg-purple-400" />}
-        {insertAfter === rarity && <span className="absolute -right-[5px] top-0 bottom-0 w-0.5 rounded bg-purple-400" />}
+        {insertBefore === rarity && <span className="absolute top-0 bottom-0 -left-[5px] w-0.5 rounded-full bg-select" />}
+        {insertAfter === rarity && <span className="absolute top-0 -right-[5px] bottom-0 w-0.5 rounded-full bg-select" />}
       </span>
     );
   };
 
   return (
-    <div className="flex flex-col gap-2 min-w-0">
-      <div className="flex items-center gap-2 min-w-0">
-        <span
-          className="w-28 flex-shrink-0 text-slate-400 text-xs whitespace-nowrap"
-          title="Drag the rarities into the order to max them in. Drop one in the row below to skip it."
-        >
+    <div className="flex min-w-0 flex-col gap-2">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex w-32 shrink-0 items-center gap-1 whitespace-nowrap text-fg-muted">
           Max in this order:
+          <InfoHint title="Max in this order" label="About the rarity order">
+            Drag the rarities into the order to max them in. Drop one in the row below to skip it.
+          </InfoHint>
         </span>
         <div
           ref={orderZoneRef}
+          role="group"
           aria-label="Rarity order"
-          className={`flex-1 flex items-center gap-1.5 min-h-[30px] px-1.5 py-1 rounded-md border transition-colors overflow-x-auto ${
-            target?.zone === "order" ? "border-purple-400/60 bg-purple-500/5" : "border-slate-700"
-          }`}
+          className={cn(
+            "flex min-h-[30px] flex-1 items-center gap-1.5 overflow-x-auto rounded-control border px-1.5 py-1 transition-colors duration-(--duration-hover)",
+            target?.zone === "order" ? "border-select/60 bg-select/5" : "border-line",
+          )}
         >
           {order.map((rarity, index) =>
-            chip(rarity, `${index + 1}. ${RARITY_LABELS[rarity]}`, "bg-slate-700/60 border-slate-600" + (!disabled ? " hover:border-slate-400" : "")),
+            chip(rarity, `${index + 1}. ${RARITY_LABELS[rarity]}`, cn("border-line-strong bg-surface-control", !disabled && "hover:border-line-control")),
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="w-28 flex-shrink-0 flex items-center gap-1 text-xs text-slate-500 whitespace-nowrap" title="Rarities dropped here are not maxed.">
-          <Ban className="w-3 h-3" />
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex w-32 shrink-0 items-center gap-1 whitespace-nowrap text-fg-meta">
+          <Ban aria-hidden className="size-3" />
           Ignore:
+          <InfoHint title="Ignore" label="About ignored rarities">
+            Rarities dropped here are not maxed.
+          </InfoHint>
         </span>
         <div
           ref={ignoreZoneRef}
+          role="group"
           aria-label="Ignored rarities"
-          className={`flex-1 flex items-center gap-1.5 min-h-[30px] px-1.5 py-1 rounded-md border border-dashed transition-colors overflow-x-auto ${
-            ignoreTargeted ? "border-red-400 bg-red-500/10" : "border-slate-600"
-          }`}
+          className={cn(
+            "flex min-h-[30px] flex-1 items-center gap-1.5 overflow-x-auto rounded-control border border-dashed px-1.5 py-1 transition-colors duration-(--duration-hover)",
+            ignoreTargeted ? "border-problem bg-problem/10" : "border-line-strong",
+          )}
         >
-          {ignored.length === 0 && <span className="text-xs text-slate-600 italic whitespace-nowrap">Drop a rarity here to skip it</span>}
-          {ignored.map((rarity) => chip(rarity, RARITY_LABELS[rarity], "bg-slate-800/60 border-slate-700 line-through decoration-slate-500"))}
+          {ignored.length === 0 && <span className="whitespace-nowrap text-fg-meta italic">Drop a rarity here to skip it</span>}
+          {ignored.map((rarity) => chip(rarity, RARITY_LABELS[rarity], "border-line bg-surface-well line-through decoration-fg-meta"))}
         </div>
       </div>
 
-      {active &&
-        pointer &&
-        createPortal(
+      {active && pointer && (
+        // Into the dialog (top layer) through the kit Portal; <body> would sit under it.
+        <Portal>
           <span
-            style={{ position: "fixed", left: pointer.x - active.offsetX, top: pointer.y - active.offsetY, width: active.width, zIndex: 9999 }}
-            className="pointer-events-none flex items-center gap-0.5 pl-0.5 pr-1.5 py-0.5 rounded-md border border-purple-400 bg-slate-700 text-xs font-medium whitespace-nowrap shadow-lg shadow-black/40"
+            style={{ position: "fixed", left: pointer.x - active.offsetX, top: pointer.y - active.offsetY, width: active.width }}
+            className={cn(CHIP, "pointer-events-none z-(--z-tooltip) border-select bg-surface-raised shadow-raised")}
           >
-            <GripVertical className="w-3 h-3 text-slate-400 flex-shrink-0" />
+            <GripVertical aria-hidden className="size-3 shrink-0 text-fg-muted" />
             <span className={getRarityColor(active.rarity)}>{RARITY_LABELS[active.rarity]}</span>
-          </span>,
-          document.body,
-        )}
+          </span>
+        </Portal>
+      )}
     </div>
   );
 };
@@ -469,35 +438,44 @@ const MinSavingsInput = ({ value, disabled, onCommit }: { value: number; disable
   };
 
   return (
-    <label
-      className="flex items-center gap-2 lg:ml-auto text-xs text-slate-400"
-      title="Some attributes can't be maxed from your spare shards alone and need extra shards farmed or bought. Those are only planned when using your spares saves at least this much of the time or coins it would take to farm or buy the whole attribute from scratch."
-    >
-      Min. time/coin saving vs. farming or buying
-      <span className="flex items-center gap-1">
-        <input
-          type="number"
-          min={0}
-          max={100}
-          step={5}
-          value={draft}
-          disabled={disabled}
-          onChange={(event) => setDraft(event.target.value)}
-          onBlur={commit}
-          onKeyDown={onKeyDown}
-          className="w-14 px-2 py-1 bg-slate-800 border border-slate-600 rounded-md text-white text-xs focus:outline-none focus:border-purple-500 disabled:opacity-50"
-        />
-        %
-      </span>
-    </label>
+    <div className="flex items-center gap-1.5 lg:ml-auto">
+      <label className="flex items-center gap-2 text-fg-muted">
+        Min. time/coin saving vs. farming or buying
+        <span className="flex items-center gap-1 text-fg-body">
+          <KitInput
+            type="number"
+            min={0}
+            max={100}
+            step={5}
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commit}
+            onKeyDown={onKeyDown}
+            className="h-7 w-16 text-right tabular-nums"
+          />
+          %
+        </span>
+      </label>
+      <InfoHint title="Min. time/coin saving" label="About the minimum saving">
+        Some attributes can't be maxed from your spare shards alone and need extra shards farmed or bought. Those are only planned when using your spares saves
+        at least this much of the time or coins it would take to farm or buy the whole attribute from scratch.
+      </InfoHint>
+    </div>
   );
 };
 
 const Progress = ({ progress }: { progress: number }) => (
-  <div className="py-10 space-y-3 text-center">
-    <div className="text-sm text-slate-300">Planning attributes… {Math.round(progress * 100)}%</div>
-    <div className="h-1.5 bg-slate-700 rounded-full overflow-hidden max-w-sm mx-auto">
-      <div className="h-full bg-purple-500 transition-all duration-200" style={{ width: `${Math.round(progress * 100)}%` }} />
+  <div className="space-y-3 py-10 text-center">
+    <div role="status" className="text-body tabular-nums text-fg-body">
+      Planning attributes… {Math.round(progress * 100)}%
+    </div>
+    <div className="mx-auto h-1.5 max-w-sm overflow-hidden rounded-full bg-surface-hover">
+      {/* Grows with a transform (scaleX), never a width transition. */}
+      <div
+        className="h-full origin-left rounded-full bg-go transition-transform duration-(--duration-ink) ease-snappy"
+        style={{ transform: `scaleX(${Math.min(1, Math.max(0, progress))})` }}
+      />
     </div>
   </div>
 );
@@ -509,6 +487,14 @@ interface PlanProps {
   onOpenInCalculator: (shardId: string) => void;
 }
 
+/** One headline number of the plan: label over value, no icon tile. */
+const PlanStat = ({ label, value, tone }: { label: string; value: string; tone?: string }) => (
+  <div className={cn(STATIC_ROW, "px-3 py-2")}>
+    <p className="text-secondary text-fg-muted">{label}</p>
+    <p className={cn("text-title tabular-nums", tone ?? "text-fg")}>{value}</p>
+  </div>
+);
+
 const Plan = ({ outcome, expandedSteps, onToggleStep, onOpenInCalculator }: PlanProps) => {
   const { plan, data, ironManView } = outcome;
   const formatCost = (cost: number) => (ironManView ? formatTime(cost) : `${formatLargeNumber(cost)} coins`);
@@ -518,9 +504,9 @@ const Plan = ({ outcome, expandedSteps, onToggleStep, onOpenInCalculator }: Plan
 
   if (plan.absorbs.length === 0 && plan.completions.length === 0) {
     return (
-      <div className="text-center py-10 text-slate-400">
+      <div className={EMPTY_STATE}>
         <div>Nothing to do: none of your shards can move an unfinished attribute forward.</div>
-        <div className="text-sm mt-1">Import your profile in Manage Inventory so your shards and attribute levels are up to date.</div>
+        <div className="mt-1 text-secondary text-fg-meta">Import your profile in Manage Inventory so your shards and attribute levels are up to date.</div>
       </div>
     );
   }
@@ -542,21 +528,16 @@ const Plan = ({ outcome, expandedSteps, onToggleStep, onOpenInCalculator }: Plan
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <SummaryCard icon={Target} iconColor="text-green-400" label="Attributes Maxed" value={String(plan.totals.attributesMaxed)} />
-        <SummaryCard icon={Package} iconColor="text-purple-400" label="Shards Used" value={formatQuantity(plan.totals.inventoryUsed)} />
-        <SummaryCard icon={Hammer} iconColor="text-orange-400" label="Fusions" value={`${plan.totals.craftsNeeded}x`} />
-        <SummaryCard
-          icon={Calculator}
-          iconColor="text-yellow-400"
-          label={ironManView ? "Extra Time" : "Extra Cost"}
-          value={formatCost(plan.totals.extraCost)}
-        />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <PlanStat label="Attributes Maxed" value={String(plan.totals.attributesMaxed)} />
+        <PlanStat label="Shards Used" value={formatQuantity(plan.totals.inventoryUsed)} />
+        <PlanStat label="Fusions" value={`${plan.totals.craftsNeeded}x`} />
+        <PlanStat label={ironManView ? "Extra Time" : "Extra Cost"} value={formatCost(plan.totals.extraCost)} tone={ironManView ? "text-time" : "text-coin"} />
       </div>
 
       {plan.absorbs.length > 0 && (
         <Section title="Fuse into their own attributes" hint="Free: these shards only move their own attribute forward.">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {plan.absorbs.map((step) => (
               <AbsorbRow key={step.shardId} step={step} data={data} />
             ))}
@@ -582,7 +563,7 @@ const Plan = ({ outcome, expandedSteps, onToggleStep, onOpenInCalculator }: Plan
         </Section>
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-secondary text-fg-meta">
         {formatQuantity(leftover)} shard{leftover !== 1 ? "s" : ""} left over afterwards. Each step assumes the ones above it are done; the calculator itself
         always plans against your whole inventory.
       </p>
@@ -593,8 +574,8 @@ const Plan = ({ outcome, expandedSteps, onToggleStep, onOpenInCalculator }: Plan
 const Section = ({ title, hint, children }: { title: string; hint: string; children: ReactNode }) => (
   <section className="space-y-2">
     <div>
-      <h3 className="text-sm font-semibold text-white">{title}</h3>
-      <p className="text-xs text-slate-400">{hint}</p>
+      <h3 className="text-body font-semibold text-fg">{title}</h3>
+      <p className="text-secondary text-fg-muted">{hint}</p>
     </div>
     <div className="space-y-2">{children}</div>
   </section>
@@ -603,9 +584,9 @@ const Section = ({ title, hint, children }: { title: string; hint: string; child
 const levelOf = (data: Data, shardId: string, fused: number) => fusedCountToTierLevel(fused, data.shards[shardId].rarity);
 
 const AbsorbRow = ({ step, data }: { step: AbsorbStep; data: Data }) => (
-  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-slate-800/50 border border-slate-600/50 text-sm">
-    <div className="flex items-center gap-2 min-w-0">
-      <span className="text-slate-300 text-xs flex-shrink-0">{step.quantity}x</span>
+  <div className={cn(STATIC_ROW, "flex items-center justify-between gap-2 px-3 py-2 text-body")}>
+    <div className="flex min-w-0 items-center gap-2">
+      <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
       <ShardChip shard={data.shards[step.shardId]} fallbackTitleToName />
     </div>
     <LevelChange from={levelOf(data, step.shardId, step.fusedBefore)} to={levelOf(data, step.shardId, step.fusedAfter)} />
@@ -613,10 +594,10 @@ const AbsorbRow = ({ step, data }: { step: AbsorbStep; data: Data }) => (
 );
 
 const LevelChange = ({ from, to }: { from: number; to: number }) => (
-  <span className="flex items-center gap-1 text-xs flex-shrink-0">
-    <span className="text-slate-400">Lv {from}</span>
-    <ArrowRight className="w-3 h-3 text-slate-500" />
-    <span className={to >= 10 ? "text-green-400 font-semibold" : "text-slate-200"}>{to >= 10 ? "Max" : `Lv ${to}`}</span>
+  <span className="flex shrink-0 items-center gap-1 text-secondary tabular-nums">
+    <span className="text-fg-muted">Lv {from}</span>
+    <ArrowRight aria-hidden className="size-3 text-fg-meta" />
+    <span className={to >= 10 ? "font-semibold text-gain" : "text-fg-body"}>{to >= 10 ? "Max" : `Lv ${to}`}</span>
   </span>
 );
 
@@ -635,7 +616,7 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
   const saved = step.baselineCost - step.extraCost;
 
   return (
-    <div className="rounded-md bg-slate-800/50 border border-slate-600/50 text-sm">
+    <div className={cn(STATIC_ROW, "text-body")}>
       <div
         role="button"
         tabIndex={0}
@@ -646,36 +627,40 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
           onToggle();
         }}
         aria-expanded={expanded}
-        className="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer hover:bg-slate-700/30 rounded-md"
+        className="focus-ring-inset flex cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-2 transition-colors duration-(--duration-hover) hover:bg-surface-hover"
       >
-        <div className="flex items-center gap-2 min-w-0">
-          {expanded ? <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />}
-          <span className="text-slate-500 text-xs w-5 text-right flex-shrink-0">{index}.</span>
-          <span className="text-slate-300 text-xs flex-shrink-0">{step.quantity}x</span>
+        <div className="flex min-w-0 items-center gap-2">
+          {expanded ? (
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-meta" />
+          ) : (
+            <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-meta" />
+          )}
+          <span className="w-5 shrink-0 text-right text-meta tabular-nums text-fg-meta">{index}.</span>
+          <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
           <ShardChip shard={data.shards[step.shardId]} fallbackTitleToName />
         </div>
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <span className="hidden sm:inline text-xs text-slate-400">{step.craftsNeeded} fusions</span>
-          <span className="text-xs text-slate-200">{formatCost(step.extraCost)}</span>
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="hidden text-secondary tabular-nums text-fg-muted sm:inline">{step.craftsNeeded} fusions</span>
+          <span className="text-secondary font-medium tabular-nums text-fg-body">{formatCost(step.extraCost)}</span>
           <LevelChange from={levelOf(data, step.shardId, step.fusedBefore)} to={10} />
-          <button
+          <IconButton
+            variant="accent"
             onClick={(event) => {
               event.stopPropagation();
               onOpenInCalculator(step.shardId);
             }}
-            className="p-1.5 rounded-md text-purple-300 bg-purple-500/10 hover:bg-purple-500/25 border border-purple-500/20 cursor-pointer"
             title="Open in calculator (this plan is kept)"
             aria-label={`Open ${data.shards[step.shardId].name} in the calculator`}
           >
-            <Calculator className="w-3.5 h-3.5" />
-          </button>
+            <Calculator />
+          </IconButton>
         </div>
       </div>
 
       {expanded && (
-        <div className="px-3 pb-3 pt-2 border-t border-slate-700/60 space-y-3">
+        <div className="space-y-3 border-t border-line px-3 pt-2 pb-3">
           {step.materials.size > 0 && <ShardList label={ironManView ? "To farm" : "To buy"} shards={step.materials} data={data} />}
-          <div className="text-xs text-slate-400">
+          <div className="text-secondary tabular-nums text-fg-muted">
             {step.craftsNeeded} fusions ({formatCost(step.craftCost)})
             {!step.fromInventoryOnly && saved > 0 && (
               <>
@@ -700,27 +685,13 @@ const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Dat
   if (!tree) return null;
 
   return (
-    <div className="bg-slate-800 border border-slate-600 rounded-md p-2">
-      <div className="flex items-center justify-end gap-2 mb-2">
-        <button
-          onClick={() => setCopyModalOpen(true)}
-          className="px-2 py-1 rounded-md text-xs bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/20 cursor-pointer"
-          title="Export this step's fusion tree for the NoFrills or SkyHanni shard tracker"
-        >
+    <div className="rounded-control border border-line bg-surface-well p-2">
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+        <KitButton onClick={() => setCopyModalOpen(true)} title="Export this step's fusion tree for the NoFrills or SkyHanni shard tracker">
           Copy Tree
-        </button>
-        <button
-          onClick={expandAll}
-          className="px-2 py-1 rounded-md text-xs bg-green-500/20 hover:bg-green-500/30 text-green-300 border border-green-500/20 cursor-pointer"
-        >
-          Expand All
-        </button>
-        <button
-          onClick={collapseAll}
-          className="px-2 py-1 rounded-md text-xs bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 border border-orange-500/20 cursor-pointer"
-        >
-          Collapse All
-        </button>
+        </KitButton>
+        <KitButton onClick={expandAll}>Expand All</KitButton>
+        <KitButton onClick={collapseAll}>Collapse All</KitButton>
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[760px]">
@@ -738,7 +709,7 @@ const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Dat
         </div>
       </div>
 
-      {/* Opens over the optimizer; the Modal stack closes only this one on Escape. */}
+      {/* Opens over the optimizer (top layer); Escape closes only this one. */}
       <CopyTreeModal
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
@@ -752,17 +723,17 @@ const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Dat
 
 const ShardList = ({ label, shards, data }: { label: string; shards: Map<string, number>; data: Data }) => (
   <div>
-    <div className="text-xs text-slate-500 mb-1">{label}</div>
+    <div className="mb-1 text-meta text-fg-meta">{label}</div>
     <div className="flex flex-wrap gap-x-3 gap-y-1">
       {[...shards]
         .sort((a, b) => b[1] - a[1])
         .map(([shardId, quantity]) => {
           const shard = data.shards[shardId];
           return (
-            <span key={shardId} className="flex items-center gap-1 text-xs">
-              <span className="text-slate-300">{formatQuantity(quantity)}x</span>
-              <img src={shardIconUrl(shardId)} alt={shard?.name ?? shardId} className="w-4 h-4 object-contain" loading="lazy" />
-              <span className={shard ? getRarityColor(shard.rarity) : "text-slate-300"}>{shard?.name ?? shardId}</span>
+            <span key={shardId} className="flex items-center gap-1 text-secondary">
+              <span className="tabular-nums text-fg-body">{formatQuantity(quantity)}x</span>
+              <img src={shardIconUrl(shardId)} alt={shard?.name ?? shardId} className="size-4 object-contain" loading="lazy" />
+              <span className={shard ? getRarityColor(shard.rarity) : "text-fg-body"}>{shard?.name ?? shardId}</span>
             </span>
           );
         })}
