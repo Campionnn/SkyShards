@@ -56,7 +56,9 @@ export interface KitButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEle
   loading?: boolean;
 }
 
-const Spinner: React.FC<{ className?: string }> = ({ className }) => (
+/** The busy indicator (go-fg by default where it inherits; size it with `size-*`). Pair it with text or a
+ *  `role="status"` label: it is aria-hidden itself. Reduced motion: it pulses instead of rotating. */
+export const Spinner: React.FC<{ className?: string }> = ({ className }) => (
   // Reduced motion: the spinner pulses (opacity) instead of rotating.
   <LoaderCircle aria-hidden data-kit-spinner className={cn("animate-spin motion-reduce:animate-pulse", className)} />
 );
@@ -183,12 +185,13 @@ export const KitLabel: React.FC<{ children: React.ReactNode; className?: string;
 );
 
 /** Pill tones, by role (Greenhouse's colour-name aliases and script/restart are not ported). Add
- *  gain / coin / time when a page needs them. */
-export type Tone = "neutral" | "go" | "warn" | "problem";
+ *  gain / coin / time when a page needs them. `select`: the chosen / current one ("Current"). */
+export type Tone = "neutral" | "go" | "select" | "warn" | "problem";
 
 const TONE: Record<Tone, string> = {
   neutral: "bg-fg-muted/10 text-fg-muted",
   go: "bg-go/15 text-go-fg",
+  select: "bg-select/15 text-select-fg",
   warn: "bg-warn/10 text-warn",
   problem: "bg-problem/15 text-problem",
 };
@@ -218,6 +221,8 @@ export const Pill: React.FC<{ tone?: Tone; children: React.ReactNode; className?
  * On/off switch; the "on" track is `go`. `label` is its accessible name; pass `showLabel`
  * (renders `label`) or `children` (renders them) to show a visible label beside it, which also
  * becomes clickable. `labelSide` puts that text before or after the switch.
+ * `id` goes on the switch itself, for a `<label htmlFor>` laid out elsewhere in the row (a settings
+ * row with an InfoHint after its text, which must not sit inside the label).
  */
 export const Switch: React.FC<{
   checked: boolean;
@@ -228,12 +233,14 @@ export const Switch: React.FC<{
   children?: React.ReactNode;
   labelSide?: "start" | "end";
   className?: string;
-}> = ({ checked, onChange, label, disabled, showLabel, children, labelSide = "end", className }) => {
+  id?: string;
+}> = ({ checked, onChange, label, disabled, showLabel, children, labelSide = "end", className, id: switchId }) => {
   const id = useId();
   const visible = children ?? (showLabel ? label : null);
   const track = (
     <button
       type="button"
+      id={switchId}
       role="switch"
       aria-checked={checked}
       aria-label={visible == null ? label : undefined}

@@ -1,7 +1,7 @@
-import { Modal } from "../ui";
-import { X, Package } from "lucide-react";
+import { cn, DialogFrame, ModalDialog } from "../ui";
 import { formatNumber, getRarityColor, shardIconUrl } from "../../utilities";
 import type { Shard } from "../../types/types";
+import { STATIC_ROW } from "./styles";
 
 interface MaterialBreakdownModalProps {
   isOpen: boolean;
@@ -18,47 +18,33 @@ export const MaterialBreakdownModal = ({ isOpen, onClose, materialShard, breakdo
   const totalQuantity = Array.from(breakdown.values()).reduce((sum, qty) => sum + qty, 0);
 
   return (
-    <Modal
-      open={isOpen}
-      onClose={onClose}
-      labelledBy="material-breakdown-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-6xl w-full max-h-[80vh] overflow-hidden flex flex-col"
-    >
-      {/* Header */}
-      <div className="p-4 border-b border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-blue-400" />
-            <h2 id="material-breakdown-title" className="text-lg font-semibold text-white">
-              Material Usage Breakdown
-            </h2>
-            <span className="flex items-center gap-1 text-slate-400 text-sm">
+    <ModalDialog labelledBy="material-breakdown-title" onClose={onClose} maxWidth="max-w-6xl">
+      <DialogFrame
+        id="material-breakdown-title"
+        title={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            Material Usage Breakdown
+            <span className="flex min-w-0 items-center gap-1 text-body font-normal text-fg-muted">
               <span>for</span>
-              <img src={shardIconUrl(materialShard.id)} alt={materialShard.name} className="w-5 h-5 object-contain" loading="lazy" />
-              <span className={getRarityColor(materialShard.rarity)}>{materialShard.name}</span>
+              <img src={shardIconUrl(materialShard.id)} alt="" className="size-5 object-contain" loading="lazy" />
+              <span className={cn("truncate", getRarityColor(materialShard.rarity))}>{materialShard.name}</span>
             </span>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer">
-            <X className="w-5 h-5 text-slate-400" />
-          </button>
-        </div>
-
-        {/* Summary Info */}
+          </span>
+        }
+        onClose={onClose}
+      >
         <div className="flex flex-col gap-2">
-          <div className="inline-flex items-center gap-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/20 rounded-md p-2 self-start">
-            <span className="text-md text-amber-300">Total Needed:</span>
-            <span className="text-md font-bold text-amber-300">{formatNumber(totalQuantity)}x</span>
-            {!ironManView && <span className="text-sm text-slate-400">({formatNumber(totalQuantity * materialShard.rate)} coins)</span>}
+          <div className={cn(STATIC_ROW, "inline-flex flex-wrap items-center gap-x-2 self-start px-3 py-2 text-body")}>
+            <span className="text-fg-muted">Total Needed:</span>
+            <span className="font-semibold tabular-nums text-fg">{formatNumber(totalQuantity)}x</span>
+            {!ironManView && <span className="text-secondary tabular-nums text-fg-muted">({formatNumber(totalQuantity * materialShard.rate)} coins)</span>}
           </div>
-          <div className="text-xs text-slate-400">
+          <div className="text-secondary text-fg-meta">
             Used for {breakdown.size} target shard{breakdown.size !== 1 ? "s" : ""}
           </div>
         </div>
-      </div>
 
-      {/* Content - List of target shards */}
-      <div className="p-4 overflow-y-auto flex-1 min-h-0">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from(breakdown.entries())
             .sort(([, qtyA], [, qtyB]) => qtyB - qtyA)
             .map(([targetShardId, qty]) => {
@@ -68,28 +54,25 @@ export const MaterialBreakdownModal = ({ isOpen, onClose, materialShard, breakdo
               const percentage = ((qty / totalQuantity) * 100).toFixed(1);
 
               return (
-                <div
-                  key={targetShardId}
-                  className="bg-slate-800/50 border border-slate-600/50 rounded-lg p-3 hover:bg-slate-700/50 hover:border-slate-500 transition-all duration-200"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <img src={shardIconUrl(targetShard.id)} alt={targetShard.name} className="w-8 h-8 object-contain flex-shrink-0" loading="lazy" />
-                      <div className="flex-1 min-w-0">
-                        <div className={`font-medium truncate ${getRarityColor(targetShard.rarity)}`}>{targetShard.name}</div>
-                        <div className="text-xs text-slate-400 mt-0.5">{percentage}% of total usage</div>
+                <div key={targetShardId} className={cn(STATIC_ROW, "flex items-center justify-between gap-3 p-3")}>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <img src={shardIconUrl(targetShard.id)} alt={targetShard.name} className="size-8 shrink-0 object-contain" loading="lazy" />
+                    <div className="min-w-0 flex-1">
+                      <div className={cn("truncate text-body font-medium", getRarityColor(targetShard.rarity))} title={targetShard.name}>
+                        {targetShard.name}
                       </div>
+                      <div className="mt-0.5 text-secondary tabular-nums text-fg-muted">{percentage}% of total usage</div>
                     </div>
-                    <div className="text-right flex-shrink-0 ml-3">
-                      <div className="text-slate-300">{formatNumber(qty)}x</div>
-                      {!ironManView && <div className="text-xs text-slate-400 mt-0.5">{formatNumber(qty * materialShard.rate)} coins</div>}
-                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <div className="text-body tabular-nums text-fg-body">{formatNumber(qty)}x</div>
+                    {!ironManView && <div className="mt-0.5 text-secondary tabular-nums text-fg-muted">{formatNumber(qty * materialShard.rate)} coins</div>}
                   </div>
                 </div>
               );
             })}
         </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };

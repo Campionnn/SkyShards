@@ -1,5 +1,6 @@
-import { Modal } from "../ui";
-import { X, Star, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import { ButtonLink, DialogFrame, ModalDialog, Pill } from "../ui";
+import { OPTION_ROW } from "./styles";
 
 interface WelcomeProfileModalProps {
   open: boolean;
@@ -9,83 +10,44 @@ interface WelcomeProfileModalProps {
 
 const GUIDE_URL = "/guide";
 
+const PROFILES = [
+  { value: "ironman", name: "Ironman", detail: "Self-sufficient progression", badge: "No Bazaar" },
+  { value: "normal", name: "Normal", detail: "Bazaar trading allowed", badge: "Bazaar" },
+] as const;
+
 export const WelcomeProfileModal = ({ open, onSelectProfile, onClose }: WelcomeProfileModalProps) => {
   if (!open) return null;
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      labelledBy="welcome-profile-title"
-      panelClassName="bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-w-md w-full overflow-hidden flex flex-col"
-    >
-      {/* Header */}
-      <div className="p-4 border-b border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Star className="w-5 h-5 text-purple-400" />
-            <h2 id="welcome-profile-title" className="text-lg font-semibold text-white">
-              Choose Profile
-            </h2>
-          </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-700 rounded-lg transition-colors cursor-pointer" aria-label="Close">
-            <X className="w-5 h-5 text-slate-400" />
-          </button>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="p-4 overflow-y-auto flex-1 min-h-0">
-        <div className="mb-4">
-          <h3 className="text-base font-medium text-white">Welcome to SkyShards</h3>
-          <p className="text-slate-300 mt-1">Pick the profile type you play. You can change this later</p>
+    <ModalDialog labelledBy="welcome-profile-title" onClose={onClose} maxWidth="max-w-md">
+      <DialogFrame
+        id="welcome-profile-title"
+        title="Choose Profile"
+        onClose={onClose}
+        footer={
+          <ButtonLink href={GUIDE_URL} newTab variant="primary" size="md" className="mr-auto">
+            <BookOpen />
+            Read the Guide
+          </ButtonLink>
+        }
+      >
+        <div>
+          <h3 className="text-body font-semibold text-fg">Welcome to SkyShards</h3>
+          <p className="mt-1 text-body text-fg-body">Pick the profile type you play. You can change this later</p>
         </div>
 
         <div className="space-y-3">
-          <button
-            type="button"
-            onClick={() => onSelectProfile("ironman")}
-            className="w-full p-3 rounded-lg border text-left transition-all duration-200 bg-slate-800/50 border-slate-600/50 hover:bg-slate-700/50 hover:border-slate-500 cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-white font-medium">Ironman</div>
-                <div className="text-xs text-slate-400">Self-sufficient progression</div>
-              </div>
-              <span className="px-1 py-0.5 text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-md">No Bazaar</span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectProfile("normal")}
-            className="w-full p-3 rounded-lg border text-left transition-all duration-200 bg-slate-800/50 border-slate-600/50 hover:bg-slate-700/50 hover:border-slate-500 cursor-pointer"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-white font-medium">Normal</div>
-                <div className="text-xs text-slate-400">Bazaar trading allowed</div>
-              </div>
-              <span className="px-1 py-0.5 text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded-md">Bazaar</span>
-            </div>
-          </button>
+          {PROFILES.map((profile) => (
+            <button key={profile.value} type="button" onClick={() => onSelectProfile(profile.value)} className={OPTION_ROW}>
+              <span className="min-w-0">
+                <span className="block text-body font-medium text-fg">{profile.name}</span>
+                <span className="block text-secondary text-fg-muted">{profile.detail}</span>
+              </span>
+              <Pill>{profile.badge}</Pill>
+            </button>
+          ))}
         </div>
-      </div>
-
-      {/* Footer */}
-      <div className="p-4 border-t border-slate-700 bg-slate-800/50 flex-shrink-0">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <a
-            href={GUIDE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-md shadow focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-          >
-            <BookOpen className="w-4 h-4" />
-            Read the Guide
-          </a>
-        </div>
-      </div>
-    </Modal>
+      </DialogFrame>
+    </ModalDialog>
   );
 };

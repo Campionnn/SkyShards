@@ -8,6 +8,12 @@ import { BodyPortal, PortalHost } from "./Portal";
  * A native modal `<dialog>` in a portal (Escape, inert background, backdrop click closes), like
  * FlowExportDialog. The body is passed as children so SSR tests can render it without the portal.
  * `maxWidth` is a Tailwind max-width class ("max-w-lg").
+ *
+ * - First focus: `showModal()` focuses the first focusable control (usually the header's Close),
+ *   after the children's own effects, so React's `autoFocus` is lost. Mark the control that should
+ *   take it with `data-autofocus` (a search box), as in `Popover`.
+ * - Phones: the dialog and its scrim stop above Mediavine's adhesion ad (`--ad-bottom`,
+ *   useBottomAdInset), so the footer stays reachable and the ad stays uncovered.
  */
 export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; maxWidth?: string; children: React.ReactNode }> = ({
   labelledBy,
@@ -25,6 +31,9 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
     const previousFocus = document.activeElement;
     const previousOverflow = document.body.style.overflow;
     element.showModal();
+    // A marked control takes the first focus; otherwise the dialog itself does (Tab then starts at
+    // Close), so a dialog that opens on its own (first visit) doesn't greet you with a focus ring.
+    (element.querySelector<HTMLElement>("[data-autofocus]") ?? element).focus();
     document.body.style.overflow = "hidden";
     return () => {
       element.close();
@@ -36,6 +45,7 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
     <BodyPortal>
       <dialog
         ref={dialog}
+        tabIndex={-1}
         aria-labelledby={labelledBy}
         // Opaque panel (not surface.raised's translucent glass): a dialog is read for a while. The
         // scrim is the page colour at 70%, so the page recedes without a blur pass. Opacity-only
@@ -43,8 +53,8 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
         // the containing block of the position:fixed hints and popovers inside it, offsetting and
         // clipping them.
         className={cn(
-          "fixed inset-0 m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] rounded-container border border-line-strong bg-surface-panel p-0 text-body text-fg-body shadow-raised kit-fade-in sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)]",
-          "backdrop:bg-surface-page/70",
+          "fixed inset-x-0 top-0 bottom-[var(--ad-bottom,0px)] m-auto outline-none max-h-[calc(100dvh-1rem-var(--ad-bottom,0px))] w-[calc(100%-1rem)] rounded-container border border-line-strong bg-surface-panel p-0 text-body text-fg-body shadow-raised kit-fade-in sm:max-h-[calc(100dvh-2rem-var(--ad-bottom,0px))] sm:w-[calc(100%-2rem)]",
+          "backdrop:bottom-[var(--ad-bottom,0px)] backdrop:bg-surface-page/70",
           maxWidth,
         )}
         onCancel={(e) => {
@@ -63,15 +73,20 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
   );
 };
 
-/** Header / scrolling body / footer layout for a dialog body. */
-export const DialogFrame: React.FC<{ id: string; title: React.ReactNode; onClose: () => void; footer?: React.ReactNode; children: React.ReactNode }> = ({
-  id,
-  title,
-  onClose,
-  footer,
-  children,
-}) => (
-  <div className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-h-[calc(100dvh-2rem)]">
+/**
+ * Header / scrolling body / footer layout for a dialog body. `toolbar` sits between the header and
+ * the body and doesn't scroll (a search and filters over a long list); `bodyRef` is the scrolling body.
+ */
+export const DialogFrame: React.FC<{
+  id: string;
+  title: React.ReactNode;
+  onClose: () => void;
+  footer?: React.ReactNode;
+  toolbar?: React.ReactNode;
+  bodyRef?: React.Ref<HTMLDivElement>;
+  children: React.ReactNode;
+}> = ({ id, title, onClose, footer, toolbar, bodyRef, children }) => (
+  <div className="flex max-h-[calc(100dvh-1rem-var(--ad-bottom,0px))] flex-col sm:max-h-[calc(100dvh-2rem-var(--ad-bottom,0px))]">
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-4 sm:pl-5">
       <h2 id={id} className="flex min-w-0 items-center gap-2 text-title text-fg">
         {title}
@@ -80,7 +95,10 @@ export const DialogFrame: React.FC<{ id: string; title: React.ReactNode; onClose
         <X />
       </IconButton>
     </div>
-    <div className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
-    {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">{footer}</div>}
+    {toolbar && <div className="shrink-0 space-y-3 border-b border-line px-4 py-3 sm:px-5">{toolbar}</div>}
+    <div ref={bodyRef} className="min-h-0 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+      {children}
+    </div>
+    {footer && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">{footer}</div>}
   </div>
 );

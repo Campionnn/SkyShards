@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { getRarityColor, shardIconUrl } from "../../utilities";
 import { MoveRight } from "lucide-react";
+import { Portal } from "./Portal";
 
 const VIEWPORT_PADDING = 8;
 
@@ -175,8 +175,9 @@ export const Tooltip = ({
         )}
       </div>
 
-      {/* Click tooltips stay mounted for their fade; hover ones only exist while shown, since a page can hold many. */}
-      {(openOn === "click" || isVisible) && createPortal(tooltipEl, document.body)}
+      {/* Click tooltips stay mounted for their fade; hover ones only exist while shown, since a page can hold many.
+          The kit Portal renders into the open modal <dialog> (top layer) when there is one, else into <body>. */}
+      {(openOn === "click" || isVisible) && <Portal>{tooltipEl}</Portal>}
     </>
   );
 };
