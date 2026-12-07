@@ -17,11 +17,15 @@ import { BodyPortal, PortalHost } from "./Portal";
  *   instead of leaving for the browser's toolbar.
  * - Phones: the dialog and its scrim stop above Mediavine's adhesion ad (`--ad-bottom`,
  *   useBottomAdInset), so the footer stays reachable and the ad stays uncovered.
+ * - `align="top"`: anchored near the top (min(8dvh, 4rem); 0.5rem on phones) and growing downward, for a dialog whose
+ *   height changes between states (loading → preview → error): its controls stay where the pointer is. The gap is
+ *   `--dialog-top`, which `DialogFrame` subtracts from its own max height too.
  */
-export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; maxWidth?: string; children: React.ReactNode }> = ({
+export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; maxWidth?: string; align?: "center" | "top"; children: React.ReactNode }> = ({
   labelledBy,
   onClose,
   maxWidth = "max-w-lg",
+  align = "center",
   children,
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,7 +60,10 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
         // the containing block of the position:fixed hints and popovers inside it, offsetting and
         // clipping them.
         className={cn(
-          "fixed inset-x-0 top-0 bottom-[var(--ad-bottom,0px)] m-auto outline-none max-h-[calc(100dvh-1rem-var(--ad-bottom,0px))] w-[calc(100%-1rem)] rounded-container border border-line-strong bg-surface-panel p-0 text-body text-fg-body shadow-raised kit-fade-in sm:max-h-[calc(100dvh-2rem-var(--ad-bottom,0px))] sm:w-[calc(100%-2rem)]",
+          "fixed inset-x-0 top-0 bottom-[var(--ad-bottom,0px)] outline-none w-[calc(100%-1rem)] rounded-container border border-line-strong bg-surface-panel p-0 text-body text-fg-body shadow-raised kit-fade-in sm:w-[calc(100%-2rem)]",
+          align === "top"
+            ? "mx-auto mt-(--dialog-top) mb-auto [--dialog-top:0.5rem] max-h-[calc(100dvh-var(--dialog-top)-0.5rem-var(--ad-bottom,0px))] sm:[--dialog-top:min(8dvh,4rem)] sm:max-h-[calc(100dvh-var(--dialog-top)-1rem-var(--ad-bottom,0px))]"
+            : "m-auto max-h-[calc(100dvh-1rem-var(--ad-bottom,0px))] sm:max-h-[calc(100dvh-2rem-var(--ad-bottom,0px))]",
           "backdrop:bottom-[var(--ad-bottom,0px)] backdrop:bg-surface-page/70",
           maxWidth,
         )}
@@ -94,22 +101,28 @@ export const ModalDialog: React.FC<{ labelledBy: string; onClose: () => void; ma
 /**
  * Header / scrolling body / footer layout for a dialog body. `toolbar` sits between the header and
  * the body and doesn't scroll (a search and filters over a long list); `bodyRef` is the scrolling body.
- * `actions`: icon buttons in the header, left of Close (e.g. "Clear all").
+ * `actions`: icon buttons in the header, left of Close (e.g. "Clear all"). `hint`: an InfoHint after the title, kept
+ * out of the dialog's accessible name (`id` names the dialog by the title text alone).
  */
 export const DialogFrame: React.FC<{
   id: string;
   title: React.ReactNode;
+  hint?: React.ReactNode;
   onClose: () => void;
   footer?: React.ReactNode;
   toolbar?: React.ReactNode;
   actions?: React.ReactNode;
   bodyRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
-}> = ({ id, title, onClose, footer, toolbar, actions, bodyRef, children }) => (
-  <div className="flex max-h-[calc(100dvh-1rem-var(--ad-bottom,0px))] flex-col sm:max-h-[calc(100dvh-2rem-var(--ad-bottom,0px))]">
+}> = ({ id, title, hint, onClose, footer, toolbar, actions, bodyRef, children }) => (
+  // The gaps around the dialog: 1rem / 2rem when centred; `--dialog-top` + 0.5rem / 1rem for ModalDialog align="top".
+  <div className="flex max-h-[calc(100dvh-var(--dialog-top,0.5rem)-0.5rem-var(--ad-bottom,0px))] flex-col sm:max-h-[calc(100dvh-var(--dialog-top,1rem)-1rem-var(--ad-bottom,0px))]">
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-4 sm:pl-5">
-      <h2 id={id} className="flex min-w-0 items-center gap-2 text-title text-fg">
-        {title}
+      <h2 className="flex min-w-0 items-center gap-2 text-title text-fg">
+        <span id={id} className="flex min-w-0 items-center gap-2">
+          {title}
+        </span>
+        {hint}
       </h2>
       <div className="flex shrink-0 items-center gap-1">
         {actions}

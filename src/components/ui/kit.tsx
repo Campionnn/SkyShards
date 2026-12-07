@@ -92,8 +92,8 @@ export const KitButton = React.forwardRef<HTMLButtonElement, KitButtonProps>(
     >
       {loading ? (
         <>
-          {/* The content stays laid out (invisible) so the button keeps its width. */}
-          <span data-kit-content className="invisible inline-flex items-center gap-[inherit]">
+          {/* The content stays laid out (transparent, not `invisible`) so the button keeps its width and its accessible name. */}
+          <span data-kit-content className="inline-flex items-center gap-[inherit] opacity-0">
             {children}
           </span>
           <span className="absolute inset-0 grid place-items-center">
@@ -276,6 +276,37 @@ export const Switch: React.FC<{
     </label>
   );
 };
+
+/**
+ * A checkbox (Greenhouse's import list: native input, 14 px, `go` when ticked, the one focus ring). `mixed` shows the
+ * indeterminate state (some of its parts ticked); a click then ticks all. Give it a visible `<label>` around it or an
+ * `aria-label`.
+ */
+export const Checkbox = React.forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> & { checked: boolean; mixed?: boolean; onChange: (checked: boolean) => void }
+>(({ checked, mixed = false, onChange, className, ...rest }, forwarded) => {
+  const own = React.useRef<HTMLInputElement | null>(null);
+  React.useEffect(() => {
+    if (own.current) own.current.indeterminate = mixed;
+  }, [mixed]);
+  return (
+    <input
+      ref={(node) => {
+        own.current = node;
+        if (typeof forwarded === "function") forwarded(node);
+        else if (forwarded) forwarded.current = node;
+      }}
+      type="checkbox"
+      checked={checked}
+      aria-checked={mixed ? "mixed" : undefined}
+      onChange={(e) => onChange(mixed ? true : e.target.checked)}
+      className={cn("focus-ring size-3.5 shrink-0 cursor-pointer accent-go disabled:cursor-default disabled:opacity-40", className)}
+      {...rest}
+    />
+  );
+});
+Checkbox.displayName = "Checkbox";
 
 export interface SegmentOption<T extends string> {
   value: T;

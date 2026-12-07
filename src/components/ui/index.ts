@@ -6,6 +6,7 @@ export { useSlidingIndicator } from "./useSlidingIndicator";
 export {
   Bone,
   ButtonLink,
+  Checkbox,
   Divider,
   IconButton,
   Kbd,
