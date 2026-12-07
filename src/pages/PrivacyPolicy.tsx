@@ -27,6 +27,23 @@ export const PrivacyPolicy: React.FC = () => (
     </ul>
 
     <Divider />
+    <h2 className="text-xl font-semibold mb-2 text-slate-300">Import from Hypixel</h2>
+    <ul className="list-disc pl-6 mb-4 text-slate-400">
+      <li>
+        When you import a profile, the Minecraft username you type is sent to our server (api.skyshards.com), which reads that player&apos;s public SkyBlock
+        data from the Mojang and Hypixel APIs with our own API key. Nothing is sent until you ask for an import.
+      </li>
+      <li>
+        The server keeps Hypixel&apos;s answer in memory for about a minute, so switching profiles doesn&apos;t ask Hypixel again, and does not store it. Like
+        every request, the import appears in the server&apos;s request logs.
+      </li>
+      <li>
+        What you import (stats, shards, attributes, the username and profile name) is saved only in your browser&apos;s local storage. &quot;Clear all&quot; in
+        Manage Inventory, or clearing your site data, removes it.
+      </li>
+    </ul>
+
+    <Divider />
     <h2 className="text-xl font-semibold mb-2 text-slate-300">Flow Leaderboard &amp; Discord Login</h2>
     <p className="mb-4 text-slate-400">
       The Flow Leaderboard on the Greenhouse site lets you submit simulator flows to be verified and ranked. Submitting, editing, deleting and reporting flows
