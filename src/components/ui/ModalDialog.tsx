@@ -115,8 +115,9 @@ export const DialogFrame: React.FC<{
   bodyRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }> = ({ id, title, hint, onClose, footer, toolbar, actions, bodyRef, children }) => (
-  // The gaps around the dialog: 1rem / 2rem when centred; `--dialog-top` + 0.5rem / 1rem for ModalDialog align="top".
-  <div className="flex max-h-[calc(100dvh-var(--dialog-top,0.5rem)-0.5rem-var(--ad-bottom,0px))] flex-col sm:max-h-[calc(100dvh-var(--dialog-top,1rem)-1rem-var(--ad-bottom,0px))]">
+  // The gaps around the dialog: 1rem / 2rem when centred; `--dialog-top` + 0.5rem / 1rem for ModalDialog align="top";
+  // minus the dialog's 1 px borders (border-box), or a long body scrolls the whole dialog by 2 px.
+  <div className="flex max-h-[calc(100dvh-var(--dialog-top,0.5rem)-0.5rem-2px-var(--ad-bottom,0px))] flex-col sm:max-h-[calc(100dvh-var(--dialog-top,1rem)-1rem-2px-var(--ad-bottom,0px))]">
     <div className="flex items-center justify-between gap-3 border-b border-line py-3 pr-3 pl-4 sm:pl-5">
       <h2 className="flex min-w-0 items-center gap-2 text-title text-fg">
         <span id={id} className="flex min-w-0 items-center gap-2">
