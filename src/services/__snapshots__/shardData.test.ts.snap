@@ -53,7 +53,8 @@ exports[`which shards each modifier touches > Newt 10 (+20 fortune on commons) 1
 
 exports[`which shards each modifier touches > Python 10 (black-hole rate bonus) 1`] = `
 {
-  "×1.5": "19: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R36 R39 E18 E33",
+  "×1.325": "11: C6 C9 C12 C15 C21 C27 C30 C36 U30 R21 L27",
+  "×1.5": "12: U12 U15 U18 U33 U36 U38 R6 R18 R36 R39 E18 E33",
 }
 `;
 
@@ -71,6 +72,6 @@ exports[`which shards each modifier touches > Salamander 10 (+20 fortune on unco
 
 exports[`which shards each modifier touches > Sea Serpent 10 + Tiamat 10 on Python 10 1`] = `
 {
-  "×1.1": "19: C9 C12 C15 C21 C30 C33 C36 U12 U15 U18 U32 U33 U36 U38 R6 R36 R39 E18 E33",
+  "×1.1": "12: U12 U15 U18 U33 U36 U38 R6 R18 R36 R39 E18 E33",
 }
 `;

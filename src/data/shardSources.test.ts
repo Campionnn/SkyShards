@@ -93,10 +93,20 @@ describe("shard-source table", () => {
     expect(baitNotFishing).toEqual([]);
   });
 
-  it("captureLimited (Python) only on black-hole rates", () => {
-    expect(
-      Object.keys(SHARD_SOURCES).filter((internalId) => SHARD_SOURCES[internalId].captureLimited && SHARD_SOURCES[internalId].rateMethod !== "black_hole"),
-    ).toEqual([]);
+  it("every black-hole rate says what limits the farm (limitedBy, how much Python applies), and only black-hole rates do", () => {
+    const misplaced = Object.entries(SHARD_SOURCES).filter(([, source]) => (source.rateMethod === "black_hole") !== (source.limitedBy !== undefined));
+    expect(misplaced.map(([internalId]) => internalId)).toEqual([]);
+  });
+
+  it("D6 follow-up (2026-12-06): 12 black-hole-limited (full Python), 11 limited by both (capped), 19 mob-supply-limited (none)", () => {
+    // A new black-hole shard from the Parser changes these counts: classify it (research/fortune/python-review.md).
+    const counts: Record<string, number> = {};
+    for (const source of Object.values(SHARD_SOURCES)) {
+      if (source.rateMethod !== "black_hole") continue;
+      const limit = source.limitedBy ?? "unset";
+      counts[limit] = (counts[limit] ?? 0) + 1;
+    }
+    expect(counts).toEqual({ black_hole: 12, both: 11, mob_supply: 19 });
   });
 
   it("alsoFrom and review.proposed only name methods from the lore", () => {

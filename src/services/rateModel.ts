@@ -102,6 +102,14 @@ export const SAFARI_HUNTING_FORTUNE: readonly { bonus: number; source: string; a
 /** What "Max Stats" sets Safari Hunting Fortune to: the always-on gear (34 of the wiki's 69). */
 export const MAX_SAFARI_HUNTING_FORTUNE = SAFARI_HUNTING_FORTUNE.reduce((sum, { bonus, alwaysOn }) => (alwaysOn ? sum + bonus : sum), 0);
 
+/**
+ * The most Python multiplies a black-hole farm limited by both the black hole and mob supply
+ * (`limitedBy: "both"`): it helps fully until the mobs run out at +32.5 %, half of its maximum
+ * +65 % (Python X with both Echoes). Owner decision D6 follow-up 2026-12-06 ("Option 2"),
+ * research/fortune/python-review.md § Partial factor.
+ */
+export const PYTHON_MIXED_CAP = 1.325;
+
 export type RateStage = "base" | "rate" | "fortuneAdd" | "fortuneMult" | "override";
 
 export type RateStepId =
@@ -154,6 +162,11 @@ interface Modifier {
 
 const karmaOf = (c: RateContext): Karma | null => KARMA[c.shard.rarity] ?? null;
 
+/** Python's full speed-up of the capture animation, ×(1 + 5 % × level × Echo). */
+const pythonSpeed = (c: RateContext): number => 1 + c.multipliers.pythonMultiplier;
+/** Where mob supply also limits the farm, Python stops helping at the cap. */
+const pythonCapped = (c: RateContext): boolean => c.source?.limitedBy === "both" && pythonSpeed(c) > PYTHON_MIXED_CAP;
+
 /**
  * Every rule, in the order it is applied. Rate steps multiply the rate, fortuneAdd steps
  * sum the fortune, fortuneMult steps scale that sum; overrides replace the result.
@@ -171,12 +184,16 @@ export const MODIFIERS: readonly Modifier[] = [
     label: () => "No Wooden Bait",
   },
   {
-    // A flat approximation: Python shortens the capture animation, not the whole cycle (audit C9).
+    // Python speeds up the black hole's capture animation, so it only helps where the black hole is
+    // the bottleneck: fully when it is, up to PYTHON_MIXED_CAP when mob supply limits too, not at all
+    // when only mob supply does (`limitedBy`, D6 follow-up 2026-12-06). Still a flat approximation
+    // of each farm's animation share (audit C9).
     id: "python",
     stage: "rate",
-    appliesTo: (c) => c.method === "black_hole" && c.source?.captureLimited === true,
-    value: (c) => 1 + c.multipliers.pythonMultiplier,
-    label: (c) => `Python ${c.params.pythonLevel} (≈)`,
+    appliesTo: (c) => c.method === "black_hole" && (c.source?.limitedBy === "black_hole" || c.source?.limitedBy === "both"),
+    // Math.min keeps a NaN level NaN, as before.
+    value: (c) => (c.source?.limitedBy === "both" ? Math.min(pythonSpeed(c), PYTHON_MIXED_CAP) : pythonSpeed(c)),
+    label: (c) => `Python ${c.params.pythonLevel} (≈${pythonCapped(c) ? ", capped: mob supply" : ""})`,
   },
   {
     id: "huntingFortune",

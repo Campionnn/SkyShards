@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseHowToHunt, type HowToHuntRecord } from "../src/data/howToHunt";
-import type { AcquisitionMethod, CorrectionClass, ShardSource, SourceReview } from "../src/data/shardSourceTypes";
+import type { AcquisitionMethod, BlackHoleLimit, CorrectionClass, ShardSource, SourceReview } from "../src/data/shardSourceTypes";
 import { SHARD_SOURCES } from "../src/data/shardSources";
 import { HUNTING_FORTUNE_METHODS } from "../src/services/rateModel";
 import { compareShardKeys } from "../src/utilities/shardKeys";
@@ -121,7 +121,7 @@ const seedEntry = (id: string): ShardSource | undefined => {
   const hunting = methods.filter((method) => isHunting(method) && method !== "black_hole");
   const notHunting = methods.filter((method) => !isHunting(method));
   let rateMethod: AcquisitionMethod;
-  let captureLimited: boolean | undefined;
+  let limitedBy: BlackHoleLimit | undefined;
   let sourceReview: SourceReview | undefined;
 
   if (legacy === "noFortune") {
@@ -133,7 +133,8 @@ const seedEntry = (id: string): ShardSource | undefined => {
     }
   } else if (legacy === "blackHole") {
     rateMethod = "black_hole";
-    if (LEGACY_BLACK_HOLE[id]) captureLimited = true;
+    // The old list's Python flag: full Python or none (the "both" class came with the D6 follow-up, 2026-12-06).
+    limitedBy = LEGACY_BLACK_HOLE[id] ? "black_hole" : "mob_supply";
     if (!methods.includes("black_hole")) sourceReview = review(internalId, "C4", methods);
   } else if (wooden) {
     rateMethod = methods.includes("star_bait") ? "star_bait" : "fishing";
@@ -174,7 +175,7 @@ const seedEntry = (id: string): ShardSource | undefined => {
   return {
     rateMethod,
     ...(alsoFrom.length > 0 ? { alsoFrom } : {}),
-    ...(captureLimited ? { captureLimited } : {}),
+    ...(limitedBy ? { limitedBy } : {}),
     ...(bait ? { bait } : {}),
     ...(lore.charmGuaranteed ? { charmGuaranteed: true } : {}),
     ...(sourceReview ? { review: sourceReview } : {}),
@@ -187,10 +188,21 @@ const draftEntry = (id: string): ShardSource => {
   const methods = loreMethods(id, shard.internal_id);
   const lore = parseHowToHunt(descriptions[id]);
   if (methods.length === 0) throw new Error(`${id} ${shard.name}: no method in its lore`);
+  // A black-hole draft gets no Python until someone checks what limits the farm.
+  const blackHole = methods[0] === "black_hole";
   return {
     rateMethod: methods[0],
     ...(methods.length > 1 ? { alsoFrom: methods.slice(1) } : {}),
+    ...(blackHole ? { limitedBy: "mob_supply" as const } : {}),
     ...(lore.charmGuaranteed ? { charmGuaranteed: true } : {}),
+    ...(blackHole
+      ? {
+          review: {
+            fix: "C9" as const,
+            note: "Drafted as mob_supply (no Python): classify limitedBy (research/fortune/python-review.md), then drop this review.",
+          },
+        }
+      : {}),
   };
 };
 
@@ -215,6 +227,9 @@ export type * from "./shardSourceTypes";
  * contradicts the shard's How to Hunt lore is today's treatment, and its \`review\` names the
  * correction class and the method(s) the lore and the fortune audit propose (owner decision
  * D6). The old lists' dead ids (C6: E29, L48, L51) matched no shard and have no entry.
+ *
+ * Every black-hole rate says what limits the farm (\`limitedBy\`: how much Python applies; owner
+ * decision D6 follow-up 2026-12-06, evidence per shard in research/fortune/python-review.md).
  *
  * Shards without a base rate (fusion only) need no entry; a custom rate on one counts as
  * hunted. src/data/shardSources.test.ts fails when a shard with a base rate has no entry, so

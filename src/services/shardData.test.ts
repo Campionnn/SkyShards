@@ -4,6 +4,7 @@ import { getsHuntingFortune, shardSource } from "./rateModel";
 import { compareShardKeys } from "../utilities/shardKeys";
 import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams, roundSig } from "../test/fixtures";
 import type { CalculationParams } from "../types/types";
+import type { BlackHoleLimit } from "../data/shardSourceTypes";
 
 /**
  * Each rate modifier in `buildData`, one at a time against the base (revamp plan P1.4).
@@ -136,24 +137,24 @@ describe("fortune formulas", () => {
     expect(ratesFor({ frogBonus: true, hunterFortune: 100 })).toEqual(ratesFor({ hunterFortune: 100 }));
   });
 
-  it("black-hole shards: Python adds 5% rate per level, King Cobra 1% fortune per level, both scaled by Sea Serpent and Tiamat", () => {
-    const farmableBlackHole = (python: boolean) =>
+  it("black-hole shards: Python adds 5% rate per level where the black hole limits the farm (up to ×1.325 where mob supply limits too), King Cobra 1% fortune per level, both scaled by Sea Serpent and Tiamat", () => {
+    const farmableBlackHole = (limitedBy: BlackHoleLimit) =>
       SHARD_IDS.find(
-        (id) =>
-          isBlackHole(id) &&
-          (sourceOf(id)?.captureLimited === true) === python &&
-          BASE[id] > 0 &&
-          getsFortune(id) &&
-          fusionJson.shards[id].rarity in RARITY_PET,
+        (id) => isBlackHole(id) && sourceOf(id)?.limitedBy === limitedBy && BASE[id] > 0 && getsFortune(id) && fusionJson.shards[id].rarity in RARITY_PET,
       )!;
-    const withPython = farmableBlackHole(true);
-    const withoutPython = farmableBlackHole(false);
+    const withPython = farmableBlackHole("black_hole");
+    const mixed = farmableBlackHole("both");
+    const withoutPython = farmableBlackHole("mob_supply");
 
-    // Python 10: +50% rate on Python black-hole shards only.
+    // Python 10: +50% rate where the black hole is the bottleneck, capped at +32.5% where mob supply limits too, none where only it does.
     expect(ratesFor({ pythonLevel: 10 })[withPython]).toBeCloseTo(BASE[withPython] * 1.5, 9);
+    expect(ratesFor({ pythonLevel: 10 })[mixed]).toBeCloseTo(BASE[mixed] * 1.325, 9);
     expect(ratesFor({ pythonLevel: 10 })[withoutPython]).toBe(BASE[withoutPython]);
-    // Sea Serpent 10 scales it by 1 + 20% × Tiamat (1 + 50% at Tiamat 10): 0.5 × 1.3.
+    // Under the cap the mixed farm gets it in full: Python 5 is +25%.
+    expect(ratesFor({ pythonLevel: 5 })[mixed]).toBeCloseTo(BASE[mixed] * 1.25, 9);
+    // Sea Serpent 10 scales it by 1 + 20% × Tiamat (1 + 50% at Tiamat 10): 0.5 × 1.3 (still capped on the mixed farm).
     expect(ratesFor({ pythonLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 })[withPython]).toBeCloseTo(BASE[withPython] * (1 + 0.5 * 1.3), 9);
+    expect(ratesFor({ pythonLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 })[mixed]).toBeCloseTo(BASE[mixed] * 1.325, 9);
     // King Cobra 10 multiplies the fortune (the rarity pet's included) by 1.1, on every black-hole shard.
     const [petLevel, petFortune] = RARITY_PET[fusionJson.shards[withoutPython].rarity as keyof typeof RARITY_PET];
     expect(ratesFor({ hunterFortune: 100, kingCobraLevel: 10, [petLevel]: 10 })[withoutPython]).toBeCloseTo(

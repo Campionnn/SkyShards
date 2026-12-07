@@ -63,6 +63,20 @@ export interface WoodenBait {
 }
 
 /**
+ * What limits a black-hole farm, and so how much Python (Hunter's Pressure) helps: Python speeds
+ * up the Pocket Black Hole's capture animation, so it only adds shards where the black hole is the
+ * bottleneck (owner decision D6 follow-up, 2026-12-06; per-shard evidence in
+ * research/fortune/python-review.md).
+ *
+ * - `black_hole`: weakened mobs come faster than one black hole captures them (Glacite Walker,
+ *   Ghost): full Python.
+ * - `both`: Python helps until the mobs run out, up to `PYTHON_MIXED_CAP` (services/rateModel.ts).
+ * - `mob_supply`: limited by how many mobs you can bring near it (sea creatures, slayer minibosses,
+ *   events, critters, fixed totems): no Python.
+ */
+export type BlackHoleLimit = "black_hole" | "both" | "mob_supply";
+
+/**
  * Research that disagrees with the seeded treatment: the input for owner decision D6 and
  * the correction commits (revamp PLAN P3.3). The rate model never reads it.
  */
@@ -83,8 +97,8 @@ export interface ShardSource {
   rateMethod: AcquisitionMethod;
   /** Other ways the lore lists (fusion left out); informational today, alternative rates later. */
   alsoFrom?: readonly AcquisitionMethod[];
-  /** Black hole: the rate is limited by the capture animation, so Python speeds it up. */
-  captureLimited?: boolean;
+  /** What limits the farm (how much Python applies): on every black-hole rate and only there (shardSources.test.ts). */
+  limitedBy?: BlackHoleLimit;
   bait?: WoodenBait;
   /** Charming the mob always drops the shard (no Charm Chance scaling; phase 2). */
   charmGuaranteed?: boolean;

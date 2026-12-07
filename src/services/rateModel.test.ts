@@ -5,6 +5,7 @@ import {
   MAX_KARMA_FORTUNE,
   MAX_SAFARI_HUNTING_FORTUNE,
   MODIFIERS,
+  PYTHON_MIXED_CAP,
   SAFARI_HUNTING_FORTUNE,
   effectiveRate,
   getsHuntingFortune,
@@ -54,7 +55,8 @@ const MAXED: Partial<CalculationParams> = {
 /** Hunted, not black hole: a Legendary charm shard (no karma), a Common lasso shard. */
 const NESSIE = "SHARD_NESSIE";
 const PHANPYRE = "SHARD_PHANPYRE";
-/** Common black-hole shards, with and without Python (captureLimited). */
+/** Black-hole shards by what limits the farm (`limitedBy`): the black hole (full Python), both (capped), mob supply (none). */
+const GLACITE_WALKER = "SHARD_GLACITE_WALKER";
 const LAPIS_ZOMBIE = "SHARD_LAPIS_ZOMBIE";
 const BOGGED = "SHARD_SEA_ARCHER";
 
@@ -102,12 +104,11 @@ describe("the wiki's Hunting Fortune maxima (vectors that hold for today's model
     expect(rateOf(BOGGED, { hunterFortune: 100, kingCobraLevel: 10 }).fortune).toBeCloseTo(110, 9);
   });
 
-  it("Python X with both Echoes: ×1.65 on capture-limited black-hole shards only (≈)", () => {
+  it("Python X with both Echoes: ×1.65 on black-hole-limited shards (≈), none off the black hole", () => {
     const python = { pythonLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 };
-    expect(rateOf(LAPIS_ZOMBIE, python).rate).toBeCloseTo(baseOf(LAPIS_ZOMBIE) * 1.65, 9);
-    expect(rateOf(BOGGED, python).rate).toBe(baseOf(BOGGED));
+    expect(rateOf(GLACITE_WALKER, python).rate).toBeCloseTo(baseOf(GLACITE_WALKER) * 1.65, 9);
     expect(rateOf(PHANPYRE, python).rate).toBe(baseOf(PHANPYRE));
-    expect(rateOf(LAPIS_ZOMBIE, python).breakdown.find((step) => step.id === "python")?.label).toContain("≈");
+    expect(rateOf(GLACITE_WALKER, python).breakdown.find((step) => step.id === "python")?.label).toBe("Python 10 (≈)");
   });
 
   it("a shop shard is unaffected by any profile", () => {
@@ -205,7 +206,7 @@ describe("corrections the model doesn't make yet (owner decision D6, one commit 
   it.todo("C10: 244.08 = (181 + 10 bestiary + 5 Large Pocket Black Hole + 20 karma) × 1.13 on a Common Combat black-hole shard");
   it.todo("C10: 232.78 = (181 + 5 Large Pocket Black Hole + 20 karma) × 1.13 without the bestiary");
   it.todo("C10: 223.5 = 181 + 10 Gigantic Fishing Net + 2.5 Sticky + 20 karma + 10 bestiary on a Common Water net shard");
-  it.todo("C9: Python shortens only the capture animation: rate × 1 / (1 − animation share × 65%), not × 1.65");
+  it.todo("C9: Python from each farm's measured mob supply (cap = supply ÷ black-hole capacity, with D16 rates), not the flat ×1.65 / ×1.325 / ×1 classes");
 });
 
 describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
@@ -238,7 +239,7 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
     expect(rateOf("SHARD_BEEHEEMOTH", MAXED).rate).toBeCloseTo(baseOf("SHARD_BEEHEEMOTH") * 2.91, 9);
   });
 
-  it("C3: the Tikis, Inkling (the old C8 entry) and Howling Spirit are black-hole rates: King Cobra, no Python", () => {
+  it("C3: the Tikis, Inkling (the old C8 entry) and Howling Spirit are black-hole rates: King Cobra; Python only on Howling Spirit (capped, D6 follow-up)", () => {
     for (const internalId of ["SHARD_CHEEKY_TIKI", "SHARD_SNEAKY_TIKI", "SHARD_SHRIEKY_TIKI", "SHARD_NIGHT_SQUID", "SHARD_HOWLING_SPIRIT"]) {
       const result = rateOf(internalId, MAXED);
       expect(result.method, internalId).toBe("black_hole");
@@ -246,9 +247,9 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
       expect(
         result.breakdown.some((step) => step.id === "python"),
         internalId,
-      ).toBe(false);
+      ).toBe(internalId === "SHARD_HOWLING_SPIRIT");
     }
-    expect(rateOf("SHARD_HOWLING_SPIRIT", MAXED).rate).toBeCloseTo(850 * (1 + (201 * 1.13) / 100), 6);
+    expect(rateOf("SHARD_HOWLING_SPIRIT", MAXED).rate).toBeCloseTo(850 * 1.325 * (1 + (201 * 1.13) / 100), 6);
     // The other black-hole-catchable shards keep today's method (owner, D6): no King Cobra.
     expect(rateOf("SHARD_HARPY", MAXED).fortune).toBe(201);
     expect(rateOf("SHARD_BARBARIAN_DUKE_X", MAXED).fortune).toBe(191);
@@ -295,5 +296,41 @@ describe("corrections made (audit §C.4, owner decision D6 2026-12-05)", () => {
     // Safari Hunting Fortune touches nothing else.
     expect(rateOf(PHANPYRE, { safariFortune: 69 }).rate).toBe(baseOf(PHANPYRE));
     expect(rateOf(BOGGED, { safariFortune: 69 }).rate).toBe(baseOf(BOGGED));
+  });
+});
+
+describe("D6 follow-up (2026-12-06): Python only where the black hole is the bottleneck (research/fortune/python-review.md)", () => {
+  const PYTHON_X: Partial<CalculationParams> = { pythonLevel: 10, seaSerpentLevel: 10, tiamatLevel: 10 };
+  const pythonStep = (internalId: string, overrides: Partial<CalculationParams>) =>
+    rateOf(internalId, overrides).breakdown.find((step) => step.id === "python");
+
+  it("D6 follow-up: black-hole-limited farms get full Python, ×1.65 at Python X with both Echoes (Glacite Walker, Ghost, Drowned)", () => {
+    for (const internalId of [GLACITE_WALKER, "SHARD_GHOST", "SHARD_DROWNED"]) {
+      expect(shardSource(internalId)?.limitedBy, internalId).toBe("black_hole");
+      expect(rateOf(internalId, PYTHON_X).rate, internalId).toBeCloseTo(baseOf(internalId) * 1.65, 9);
+    }
+    // Drowned gained it: Python on the rate, King Cobra on the fortune (rare: +10 karma).
+    expect(rateOf("SHARD_DROWNED", MAXED).rate).toBeCloseTo(baseOf("SHARD_DROWNED") * 1.65 * (1 + ((181 + 10) * 1.13) / 100), 9);
+  });
+
+  it("D6 follow-up: farms limited by both get Python up to ×1.325, half its +65 % (Lapis Zombie, Howling Spirit, Hellwisp)", () => {
+    expect(PYTHON_MIXED_CAP).toBe(1.325);
+    for (const internalId of [LAPIS_ZOMBIE, "SHARD_HOWLING_SPIRIT", "SHARD_HELLWISP"]) {
+      expect(shardSource(internalId)?.limitedBy, internalId).toBe("both");
+      expect(rateOf(internalId, PYTHON_X).rate, internalId).toBeCloseTo(baseOf(internalId) * 1.325, 9);
+    }
+    expect(pythonStep(LAPIS_ZOMBIE, PYTHON_X)?.label).toBe("Python 10 (≈, capped: mob supply)");
+    // Under the cap it helps fully: Python 5 without Echo is ×1.25, as on a black-hole-limited farm.
+    expect(rateOf(LAPIS_ZOMBIE, { pythonLevel: 5 }).rate).toBeCloseTo(baseOf(LAPIS_ZOMBIE) * 1.25, 9);
+    expect(rateOf(GLACITE_WALKER, { pythonLevel: 5 }).rate).toBeCloseTo(baseOf(GLACITE_WALKER) * 1.25, 9);
+    expect(pythonStep(LAPIS_ZOMBIE, { pythonLevel: 5 })?.label).toBe("Python 5 (≈)");
+  });
+
+  it("D6 follow-up: mob-supply-limited farms get no Python (Yog and Magma Slug lost it; Bogged, a sea creature, never had it)", () => {
+    for (const internalId of ["SHARD_YOG", "SHARD_MAGMA_SLUG", BOGGED]) {
+      expect(shardSource(internalId)?.limitedBy, internalId).toBe("mob_supply");
+      expect(rateOf(internalId, PYTHON_X).rate, internalId).toBe(baseOf(internalId));
+      expect(pythonStep(internalId, MAXED), internalId).toBeUndefined();
+    }
   });
 });
