@@ -93,6 +93,27 @@
   --color-rarity-legendary: oklch(80% 0.16 75);
   --color-rarity-mythic: oklch(78% 0.16 355);
 
+  /* Minecraft text colours (desc.json descriptions and lore), as display variants that reach 4.5:1 on panel,
+     raised and card: the game's colour where it already does, else the same hue made lighter
+     (research/connected-site/sheet/mc-colors.mjs). Each bright colour stays lighter than its dark partner
+     (red over dark_red, blue over dark_blue), so the pairs are still told apart; black shows as dark_gray. */
+  --color-mc-black: #898989;
+  --color-mc-dark-blue: #4d83ff;
+  --color-mc-dark-green: #00aa00;
+  --color-mc-dark-aqua: #00aaaa;
+  --color-mc-dark-red: #ee5646;
+  --color-mc-dark-purple: #db4bd9;
+  --color-mc-gold: #ffaa00;
+  --color-mc-gray: #aaaaaa;
+  --color-mc-dark-gray: #898989;
+  --color-mc-blue: #8697fe;
+  --color-mc-green: #55ff55;
+  --color-mc-aqua: #55ffff;
+  --color-mc-red: #ff746f;
+  --color-mc-light-purple: #ff55ff;
+  --color-mc-yellow: #ffff55;
+  --color-mc-white: #ffffff;
+
   /* Chart series (data only, never UI state or actions): the Bazaar depth chart's two sides.
      Teal and orange, a colour-blind-safe pair with hues kept clear of the roles and rarities above
      (go/select 305, coin 82, time 232, gain 152, warn 102, problem 22, rarity 142/262/326/75/355). */

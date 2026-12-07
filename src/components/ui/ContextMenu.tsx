@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { cn } from "./cn";
 import {
   ContextMenuContext,
@@ -17,7 +18,8 @@ import { surface } from "./surface";
 // `openContextMenu(event, items)` from its onContextMenu. The browser's own menu is suppressed only
 // where we show ours (text inputs keep theirs for copy/paste). Items reuse the Popover menu look:
 // the first item takes focus, arrows / Home / End / a letter move, Enter or Space choose, Tab and
-// Escape close (focus goes back where it was), outside press, scroll or resize close.
+// Escape close (focus goes back where it was), outside press, scroll or resize close. An item with
+// `href` goes to a page and is a router link, so it opens in a new tab on middle-click.
 //
 // Keyboard path, free for every caller: Shift+F10 or the Menu key on a focused element sends it a
 // `contextmenu` event, so the same onContextMenu handler runs; the menu then opens under that
@@ -214,6 +216,24 @@ const MenuBody: React.FC<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLE
                 {it.heading}
               </div>
             );
+          const choose = () => {
+            onClose();
+            it.onSelect?.();
+          };
+          const body = (
+            <>
+              <span className="grid h-4 w-4 shrink-0 place-items-center text-fg-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{it.icon}</span>
+              <span className="min-w-0 flex-1 truncate">{it.label}</span>
+              {it.shortcut && <span className="shrink-0 font-mono text-meta text-fg-meta">{it.shortcut}</span>}
+            </>
+          );
+          // A page to go to is a real link (new tab on middle-click); a disabled one is a disabled button.
+          if (it.href !== undefined && !it.disabled)
+            return (
+              <Link key={i} to={it.href} role="menuitem" title={it.title} onClick={choose} className={menuRowClass(it.tone === "danger")}>
+                {body}
+              </Link>
+            );
           return (
             <button
               key={i}
@@ -221,15 +241,10 @@ const MenuBody: React.FC<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLE
               role="menuitem"
               disabled={it.disabled}
               title={it.title}
-              onClick={() => {
-                onClose();
-                it.onSelect();
-              }}
+              onClick={choose}
               className={menuRowClass(it.tone === "danger")}
             >
-              <span className="grid h-4 w-4 shrink-0 place-items-center text-fg-muted [&>svg]:h-3.5 [&>svg]:w-3.5">{it.icon}</span>
-              <span className="min-w-0 flex-1 truncate">{it.label}</span>
-              {it.shortcut && <span className="shrink-0 font-mono text-meta text-fg-meta">{it.shortcut}</span>}
+              {body}
             </button>
           );
         })}

@@ -34,7 +34,7 @@ export { InfoHint } from "./InfoHint";
 export { KitTooltip, type KitTooltipProps } from "./Hint";
 export { Dropdown, MenuItem, MenuLabel, MenuSeparator, Popover, type PopoverProps } from "./Popover";
 export { ContextMenuProvider } from "./ContextMenu";
-export { useContextMenu, type ContextMenuEntry } from "./contextMenuContext";
+export { useContextMenu, type ContextMenuEntry, type ContextMenuItem } from "./contextMenuContext";
 export { DialogFrame, ModalDialog } from "./ModalDialog";
 
 export { ToastProvider } from "./Toast";

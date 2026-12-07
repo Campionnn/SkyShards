@@ -1,0 +1,89 @@
+import { useContextMenu } from "../../components/ui/contextMenuContext";
+import { cn } from "../../components/ui/cn";
+import type { Shard } from "../../types/types";
+import { shardIconUrl } from "../../utilities/shardIcon";
+import { LABEL_SIZES, quantityText, rarityText, useShardMenu, type LabelShard, type LabelSize } from "./labelParts";
+import { useShardSheet } from "./sheetContext";
+
+interface LabelOptions {
+  /** s: tables, dense rows · m (default): trees, lists, recipes · l: card and grid headers. */
+  size?: LabelSize;
+  /** Shown before the icon: a number as "24x" (tabular), a string as given. */
+  quantity?: number | string | null;
+  /**
+   * true (default): a button. Click, Enter or Space opens the shard's peek (the dialog on phones); right-click or
+   * Shift+F10 opens its menu. false: plain text, for pickers where the whole row selects.
+   */
+  interactive?: boolean;
+  /** Cut a long name with an ellipsis (repeated rows); the full name is the tooltip. Otherwise it never wraps. */
+  truncate?: boolean;
+  /** false: no icon (the caller draws its own). */
+  icon?: boolean;
+  className?: string;
+}
+
+export type ShardLabelProps = LabelOptions &
+  (
+    | { shard: LabelShard; shardId?: undefined; shards?: undefined }
+    /** By id, looked up in `shards` (Data.shards, fusion-data's shards or any id-keyed record). */
+    | { shardId: string; shards: Readonly<Record<string, Pick<Shard, "name" | "rarity">>>; shard?: undefined }
+  );
+
+const lookUp = (props: ShardLabelProps): LabelShard | null => {
+  if (props.shard) return props.shard;
+  const found = Object.hasOwn(props.shards, props.shardId) ? props.shards[props.shardId] : undefined;
+  return found ? { id: props.shardId, name: found.name, rarity: found.rarity } : null;
+};
+
+/**
+ * A shard's name wherever it is shown (connected-site S-LABEL): its icon and its name in the rarity colour, as today's
+ * chips look, and a way into everything about the shard (the ShardSheet). Outside a ShardSheetProvider a click does
+ * nothing; outside a ContextMenuProvider the browser's own menu shows.
+ */
+export const ShardLabel = (props: ShardLabelProps) => {
+  const { size = "m", quantity, interactive = true, truncate = false, icon = true, className } = props;
+  const sheet = useShardSheet();
+  const openMenu = useContextMenu();
+  const menu = useShardMenu();
+  const shard = lookUp(props);
+  if (!shard) return <span className={cn("text-fg-meta", LABEL_SIZES[size].text, className)}>{props.shardId}</span>;
+
+  const s = LABEL_SIZES[size];
+  const qty = quantityText(quantity);
+  const title = truncate ? shard.name : undefined;
+  const body = (
+    <>
+      {qty !== null && <span className={cn("shrink-0 tabular-nums text-fg-muted", s.quantity)}>{qty}</span>}
+      {icon && <img src={shardIconUrl(shard.id)} alt="" loading="lazy" draggable={false} className={cn("shrink-0 object-contain", s.icon)} />}
+      <span className={cn(s.text, rarityText(shard.rarity), truncate ? "min-w-0 truncate" : "whitespace-nowrap")}>{shard.name}</span>
+    </>
+  );
+  const layout = cn("inline-flex max-w-full items-center align-middle", s.gap, truncate && "min-w-0");
+
+  if (!interactive)
+    return (
+      <span data-shard-label={shard.id} title={title} className={cn(layout, className)}>
+        {body}
+      </span>
+    );
+  return (
+    <button
+      type="button"
+      data-shard-label={shard.id}
+      aria-haspopup="dialog"
+      // The visible text first (label in name), then what pressing it does.
+      aria-label={`${qty !== null ? `${qty} ` : ""}${shard.name}, details`}
+      title={title}
+      onClick={(e) => sheet.openShard(shard.id, { anchor: e.currentTarget })}
+      onContextMenu={(e) => openMenu(e, menu(shard, e.currentTarget))}
+      className={cn(
+        layout,
+        // The fill reaches 4px past the text, so the name stays where the old chips put it. Tinted while its peek is open.
+        "hit-area -mx-1 cursor-pointer rounded-inner px-1 text-left transition-colors duration-(--duration-hover) focus-ring hover:bg-surface-hover aria-expanded:bg-select/15",
+        className,
+      )}
+    >
+      {body}
+    </button>
+  );
+};

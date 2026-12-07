@@ -74,6 +74,18 @@ export {
   type UsedInGroup,
   type YouInput,
 } from "./model";
+export { ShardLabel, type ShardLabelProps } from "./ShardLabel";
+export {
+  LABEL_SIZES,
+  calculateQuantity,
+  quantityText,
+  rarityText,
+  shareUrl,
+  useCopyWithToast,
+  useShardMenu,
+  type LabelShard,
+  type LabelSize,
+} from "./labelParts";
 export {
   useShardSheetData,
   type SheetActions,

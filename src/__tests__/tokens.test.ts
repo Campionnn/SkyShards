@@ -253,8 +253,36 @@ export function checkPalette(theme: Vars): Pair[] {
   // WCAG 1.4.11: an input's boundary must stand out from what is around it.
   add("line-control", "surface-card (over page)", card, 3);
   add("line-control", "surface-page", page, 3);
+  // Minecraft text colours (shard descriptions and lore) on everything they are shown on: the sheet dialog (panel),
+  // the peek and tooltips (raised), cards.
+  for (const mc of mcTokens(theme)) {
+    for (const n of ["surface-panel", "surface-raised (over page)", "surface-card (over page)", "surface-card (over panel)"]) add(mc, n, backdrops[n], 4.5);
+  }
   return pairs;
 }
+
+/** The 16 Minecraft text colours (§0–§f), as their `--color-mc-*` token names. */
+export const MC_COLOURS = [
+  "black",
+  "dark-blue",
+  "dark-green",
+  "dark-aqua",
+  "dark-red",
+  "dark-purple",
+  "gold",
+  "gray",
+  "dark-gray",
+  "blue",
+  "green",
+  "aqua",
+  "red",
+  "light-purple",
+  "yellow",
+  "white",
+] as const;
+
+/** The `mc-*` colour tokens a palette defines (without the `--color-` prefix). */
+const mcTokens = (theme: Vars) => [...theme.keys()].filter((k) => k.startsWith("--color-mc-")).map((k) => k.slice("--color-".length));
 
 const failures = (pairs: Pair[]) => pairs.filter((p) => p.ratio < p.min);
 const table = (pairs: Pair[]) =>
@@ -273,6 +301,12 @@ describe.each(PALETTES)("token contrast · %s", (_name, theme) => {
     if (process.env.TOKENS_TABLE) console.log(table(pairs));
     const bad = failures(pairs);
     expect(bad, `\n${table(bad)}\n`).toEqual([]);
+  });
+
+  it("defines all 16 Minecraft text colours, each checked on panel, raised and card", () => {
+    expect(mcTokens(theme).sort()).toEqual(MC_COLOURS.map((c) => `mc-${c}`).sort());
+    const checked = checkPalette(theme).filter((p) => p.fg.startsWith("mc-"));
+    expect(checked).toHaveLength(MC_COLOURS.length * 4);
   });
 });
 

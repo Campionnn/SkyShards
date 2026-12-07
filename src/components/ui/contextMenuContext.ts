@@ -5,19 +5,21 @@ import { cn } from "./cn";
 // The context-menu hook and types (the provider and menu are in ContextMenu.tsx), plus the keyboard
 // and look helpers every kit menu shares (Popover menus, Dropdown, ContextMenu).
 
-export type ContextMenuEntry =
-  | {
-      label: React.ReactNode;
-      onSelect: () => void;
-      icon?: React.ReactNode;
-      /** Shortcut hint shown on the right (e.g. "Del", "Ctrl D"). */
-      shortcut?: string;
-      disabled?: boolean;
-      tone?: "danger";
-      title?: string;
-    }
-  | { separator: true }
-  | { heading: React.ReactNode };
+/**
+ * One choice. An item that goes to a page is a link (`href`, an in-app route): the menu row is a router link, so
+ * middle-click and Ctrl+click open a new tab like any other link. `onSelect` runs as well when it is given.
+ */
+export type ContextMenuItem = {
+  label: React.ReactNode;
+  icon?: React.ReactNode;
+  /** Shortcut hint shown on the right (e.g. "Del", "Ctrl D"). */
+  shortcut?: string;
+  disabled?: boolean;
+  tone?: "danger";
+  title?: string;
+} & ({ onSelect: () => void; href?: undefined } | { href: string; onSelect?: () => void });
+
+export type ContextMenuEntry = ContextMenuItem | { separator: true } | { heading: React.ReactNode };
 
 /**
  * What `openContextMenu` needs from the event. A React mouse event fits as is. Opening from a

@@ -19,8 +19,13 @@ import {
 export interface OpenShardOptions {
   /** Bring this section into view. */
   section?: SheetSection;
-  /** Focus returns here on close (the label that opened it). */
+  /** Focus returns here on close (the label that opened it). Default: `anchor`. */
   returnFocus?: FocusTarget | null;
+  /**
+   * The shard name it was opened from: on a wide screen the peek opens at it (and it is tinted meanwhile). Without
+   * one (search, links), or on a phone, the dialog opens.
+   */
+  anchor?: HTMLElement | null;
 }
 
 export interface ShardSheetApi {
@@ -92,7 +97,7 @@ export const useShardSheetController = (): ShardSheetApi => {
         query,
         shardId: resolveShardParam(query, shards)?.id ?? null,
         section: options?.section ?? null,
-        returnFocus: options?.returnFocus ?? null,
+        returnFocus: options?.returnFocus ?? options?.anchor ?? null,
         swap,
       }),
     [shards],
