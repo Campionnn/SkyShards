@@ -15,11 +15,16 @@ import { MultiSelectShardModal } from "../modals";
 import { DataService } from "../../services";
 import { HunterFortuneTooltip, MAX_HUNTER_FORTUNE, MAX_SAFARI_FORTUNE, SafariFortuneTooltip } from "./HunterFortuneTooltip";
 
+/** The fields that can show the Hypixel import's provenance badge ("imported" / "edited") after their title. */
+export type FormBadgeSlot = "hunterFortune" | "safariFortune" | "shardLevels" | "kuudraTier";
+
 interface CalculatorFormProps {
   onSubmit: (data: CalculationFormData) => void;
   ownedAttributes?: Map<string, number>;
   useInventory?: boolean;
   onUseInventoryChange?: (enabled: boolean) => void;
+  /** Rendered after the field's title (outside the heading): the import's ImportBadge. */
+  badges?: Partial<Record<FormBadgeSlot, ReactNode>>;
 }
 
 /** Ironman craft penalty is seconds per fusion; normal is coins per fusion. */
@@ -118,7 +123,7 @@ const STAT_BUTTON = "px-2 py-1.5 font-medium rounded-md text-xs border transitio
  * and handed to `onSubmit`, which recalculates. Shard and quantity edits are the
  * exception: they submit from an effect, and only once the shard name is a real shard.
  */
-export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseInventoryChange }: CalculatorFormProps) => {
+export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseInventoryChange, badges }: CalculatorFormProps) => {
   const { form, setForm, saveEnabled, setSaveEnabledState } = useCalculatorState();
   const { shards } = useShards();
 
@@ -466,12 +471,15 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
           <div className="space-y-2">
             {form.ironManView && (
               <div>
-                <SectionTitle color="fuchsia" className="mb-2">
-                  <span>Hunting Fortune</span>
-                  <div className="-mb-[5px]">
-                    <HunterFortuneTooltip />
-                  </div>
-                </SectionTitle>
+                <div className="mb-2 flex items-center gap-2">
+                  <SectionTitle color="fuchsia">
+                    <span>Hunting Fortune</span>
+                    <div className="-mb-[5px]">
+                      <HunterFortuneTooltip />
+                    </div>
+                  </SectionTitle>
+                  {badges?.hunterFortune}
+                </div>
                 <input
                   type="number"
                   min="0"
@@ -487,12 +495,15 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
 
             {form.ironManView && (
               <div>
-                <SectionTitle color="fuchsia" className="mb-2">
-                  <span>Safari Hunting Fortune</span>
-                  <div className="-mb-[5px]">
-                    <SafariFortuneTooltip />
-                  </div>
-                </SectionTitle>
+                <div className="mb-2 flex items-center gap-2">
+                  <SectionTitle color="fuchsia">
+                    <span>Safari Hunting Fortune</span>
+                    <div className="-mb-[5px]">
+                      <SafariFortuneTooltip />
+                    </div>
+                  </SectionTitle>
+                  {badges?.safariFortune}
+                </div>
                 <input
                   type="number"
                   min="0"
@@ -535,7 +546,10 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
         </div>
 
         <div className="space-y-2">
-          <SectionTitle color="blue">Shard Levels</SectionTitle>
+          <div className="flex items-center gap-2">
+            <SectionTitle color="blue">Shard Levels</SectionTitle>
+            {badges?.shardLevels}
+          </div>
           <div className="grid grid-cols-3 gap-1.5">
             {levelItems.map(({ key, label, shardId }) => {
               const shard = shards.find((s) => s.id === shardId);
@@ -584,7 +598,12 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
           <div className="space-y-2">
             <SectionTitle color="orange">Kraken Shard</SectionTitle>
             <div className="space-y-2">
-              <KuudraDropdown value={form.kuudraTier ?? "none"} onChange={(value) => update({ kuudraTier: value })} label="Kuudra Tier" />
+              <KuudraDropdown
+                value={form.kuudraTier ?? "none"}
+                onChange={(value) => update({ kuudraTier: value })}
+                label="Kuudra Tier"
+                labelExtra={badges?.kuudraTier}
+              />
               <MoneyInput value={moneyInput} onChange={handleMoneyChange} placeholder="200k, 2.5m, 2b..." />
               <div>
                 <ToggleSwitch

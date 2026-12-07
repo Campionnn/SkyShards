@@ -1,4 +1,5 @@
 import { Popover } from "../../components/ui";
+import { ImportEntry } from "../import/ImportEntry";
 import { chipSummary } from "./chipText";
 import { openManageInventory } from "./manageInventory";
 import { ProfilePanel } from "./ProfilePanel";
@@ -23,6 +24,8 @@ export const ProfileMenuSurface = ({ anchor, phone, now, onClose }: { anchor: HT
         openManageInventory();
       }}
       onNavigate={onClose}
+      // Import from Hypixel / Import again: the popover (or sheet) closes, the import dialog opens.
+      importCard={<ImportEntry variant="chip" onOpen={onClose} />}
     />
   );
   return phone ? (

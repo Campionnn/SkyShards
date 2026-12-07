@@ -19,6 +19,8 @@ import { useCustomRates, useCalculatorState } from "../hooks";
 import { useFirstRunPending, useOwnManageInventory } from "../features/profile";
 import { FirstRunCard } from "../features/profile/FirstRunCard";
 import { recordProfileChoice } from "../features/profile/firstRun";
+import { ImportBadge } from "../features/import/ImportBadge";
+import { ImportEntry } from "../features/import/ImportEntry";
 import { DataService, NON_ATTRIBUTE_SHARDS, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, Shard } from "../types/types";
@@ -41,6 +43,14 @@ const withSelectedShard = (form: CalculationFormData, shard: Shard, quantity: nu
       ? quantities.map((item) => (item.shard.id === shard.id ? { ...item, quantity } : item))
       : [...quantities, { shard, quantity }],
   };
+};
+
+/** The Hypixel import's provenance badges after the four imported fields' titles (IMP-06). */
+const IMPORT_BADGES = {
+  hunterFortune: <ImportBadge field="hunterFortune" />,
+  safariFortune: <ImportBadge field="safariFortune" />,
+  shardLevels: <ImportBadge field="shardLevels" />,
+  kuudraTier: <ImportBadge field="kuudraTier" />,
 };
 
 /**
@@ -256,6 +266,8 @@ export const CalculatorPage = () => {
           <div className="min-w-0">
             {/* First visit: at the top of the settings (above Show Configuration on phones, so it is never hidden). */}
             {firstRun && <FirstRunCard current={form.ironManView ? "ironman" : "normal"} onChoose={handleSelectProfile} className="mb-3" />}
+            {/* Import from Hypixel (IMP-09): first in the settings, above Show Configuration on phones (never hidden). */}
+            <ImportEntry variant="settings" className="mb-3" />
             <div className="@3xl:hidden mb-3">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -278,6 +290,7 @@ export const CalculatorPage = () => {
                 ownedAttributes={ownedAttributes}
                 useInventory={useInventory}
                 onUseInventoryChange={handleUseInventoryChange}
+                badges={IMPORT_BADGES}
               />
             </div>
           </div>

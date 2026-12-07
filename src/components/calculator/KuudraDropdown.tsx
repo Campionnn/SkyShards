@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { useClickOutside } from "../../hooks";
 import { KUUDRA_TIERS } from "../../constants";
@@ -10,9 +10,11 @@ interface KuudraDropdownProps {
   value: KuudraTier;
   onChange: (value: KuudraTier) => void;
   label: string;
+  /** Shown right after the label (the Hypixel import's provenance badge). */
+  labelExtra?: ReactNode;
 }
 
-export const KuudraDropdown = memo(({ value, onChange, label }: KuudraDropdownProps) => {
+export const KuudraDropdown = memo(({ value, onChange, label, labelExtra }: KuudraDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -27,7 +29,14 @@ export const KuudraDropdown = memo(({ value, onChange, label }: KuudraDropdownPr
 
   return (
     <div className="relative" ref={dropdownRef}>
-      <label className="block text-xs font-medium text-slate-300 mb-1">{label}</label>
+      {labelExtra ? (
+        <div className="mb-1 flex items-center gap-1.5">
+          <label className="block text-xs font-medium text-slate-300">{label}</label>
+          {labelExtra}
+        </div>
+      ) : (
+        <label className="block text-xs font-medium text-slate-300 mb-1">{label}</label>
+      )}
       <div className="relative">
         <button
           type="button"
