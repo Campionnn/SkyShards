@@ -18,6 +18,12 @@ export const fmtFactor = (n: number): string => `×${nf2.format(n)}`;
 
 export const fmtInt = (n: number): string => nf0.format(n);
 
+/** "1 other", "112 others", "1,250 orders". */
+export const plural = (n: number, word: string, many = `${word}s`): string => `${nf0.format(n)} ${n === 1 ? word : many}`;
+
+/** The rate model's Kraken step ("Kuudra T5") as a row label; without a tier set: "Kuudra: no tier set" (not "Kuudra NONE"). */
+export const kuudraLabel = (label: string): string => (/\bnone$/i.test(label.trim()) ? "Kuudra: no tier set" : `${label} runs`);
+
 /** Hunting Fortune so far: 181, 215.8. */
 export const fmtFortune = (n: number): string => nf1.format(n);
 

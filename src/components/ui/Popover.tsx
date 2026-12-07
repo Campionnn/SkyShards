@@ -98,7 +98,7 @@ const PopoverBody: React.FC<PopoverProps & { anchor: HTMLElement }> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const toSide = side === "right";
-  const [pos, setPos] = useState<{ top: number; left: number; origin: string; maxHeight?: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; origin: string; maxHeight?: number; bottom?: number } | null>(null);
   const closeRef = useRef(onClose);
   useLayoutEffect(() => {
     closeRef.current = onClose;
@@ -107,57 +107,70 @@ const PopoverBody: React.FC<PopoverProps & { anchor: HTMLElement }> = ({
   // Read once, at open: was it opened from the keyboard?
   const [fromKeyboard] = useState(() => lastInput === "key");
 
-  const place = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    const r = anchor.getBoundingClientRect();
-    const w = el.offsetWidth;
-    // Natural height (not the capped one from a previous placement); menus stop at MENU_MAX.
-    const natural = Math.min(el.scrollHeight + 2, role === "menu" ? MENU_MAX : Infinity);
-    const h = Math.max(natural, reserve ?? 0);
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (toSide) {
-      const right = placeBeside(r, (beside ?? anchor).getBoundingClientRect(), { width: w, height: natural }, vw, vh, MARGIN);
-      if (right) return setPos(right);
-      // No room beside (a phone): under the anchor, clamped so the bottom stays on screen.
-      const maxHeight = Math.max(0, vh - MARGIN * 2);
-      const left = Math.min(Math.max(MARGIN, r.left), vw - w - MARGIN);
-      const top = Math.max(MARGIN, Math.min(r.bottom + 4, vh - MARGIN - Math.min(natural, maxHeight)));
-      return setPos({ top, left, maxHeight, origin: `${Math.round(Math.min(Math.max(r.left + r.width / 2 - left, 0), w))}px 0px` });
-    }
-    let left = align === "end" ? r.right - w : r.left;
-    left = Math.min(Math.max(MARGIN, left), vw - w - MARGIN);
-    const below = vh - MARGIN - (r.bottom + 4);
-    const aboveRoom = r.top - 4 - MARGIN;
-    // `reserve`: the content (a search box) covers the trigger and grows downwards.
-    let top = reserve ? r.top - 5 : r.bottom + 4;
-    let above = false;
-    let maxHeight: number | undefined;
-    if (reserve) top = Math.max(MARGIN, Math.min(top, vh - MARGIN - h));
-    else if (h > below) {
-      if (h <= aboveRoom || aboveRoom > below) {
-        // Flip above the trigger; cap the height when even that side is short.
-        above = true;
-        maxHeight = h > aboveRoom ? aboveRoom : undefined;
-        top = r.top - 4 - Math.min(h, aboveRoom);
-      } else maxHeight = below;
-    }
-    const ox = Math.min(Math.max(r.left + Math.min(r.width / 2, 24) - left, 0), w);
-    setPos({ top, left, maxHeight, origin: `${Math.round(ox)}px ${above ? "100%" : "0px"}` });
-  }, [anchor, beside, toSide, align, reserve, role]);
+  /** Whether the last placement put it above the trigger. */
+  const wasAbove = useRef(false);
+  /** `resized`: its content changed size; it stays above the trigger while it still fits there (a filtered list shrinking). */
+  const place = useCallback(
+    (resized = false) => {
+      const el = ref.current;
+      if (!el) return;
+      const r = anchor.getBoundingClientRect();
+      const w = el.offsetWidth;
+      // Natural height (not the capped one from a previous placement); menus stop at MENU_MAX.
+      const natural = Math.min(el.scrollHeight + 2, role === "menu" ? MENU_MAX : Infinity);
+      const h = Math.max(natural, reserve ?? 0);
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (toSide) {
+        const right = placeBeside(r, (beside ?? anchor).getBoundingClientRect(), { width: w, height: natural }, vw, vh, MARGIN);
+        if (right) return setPos(right);
+        // No room beside (a phone): under the anchor, clamped so the bottom stays on screen.
+        const maxHeight = Math.max(0, vh - MARGIN * 2);
+        const left = Math.min(Math.max(MARGIN, r.left), vw - w - MARGIN);
+        const top = Math.max(MARGIN, Math.min(r.bottom + 4, vh - MARGIN - Math.min(natural, maxHeight)));
+        return setPos({ top, left, maxHeight, origin: `${Math.round(Math.min(Math.max(r.left + r.width / 2 - left, 0), w))}px 0px` });
+      }
+      let left = align === "end" ? r.right - w : r.left;
+      left = Math.min(Math.max(MARGIN, left), vw - w - MARGIN);
+      const below = vh - MARGIN - (r.bottom + 4);
+      const aboveRoom = r.top - 4 - MARGIN;
+      // `reserve`: the content (a search box) covers the trigger and grows downwards.
+      let top = reserve ? r.top - 5 : r.bottom + 4;
+      let above = false;
+      let maxHeight: number | undefined;
+      if (reserve) top = Math.max(MARGIN, Math.min(top, vh - MARGIN - h));
+      else if (h > below || (resized && wasAbove.current && h <= aboveRoom)) {
+        if (h <= aboveRoom || aboveRoom > below) {
+          // Flip above the trigger; cap the height when even that side is short.
+          above = true;
+          maxHeight = h > aboveRoom ? aboveRoom : undefined;
+          top = r.top - 4 - Math.min(h, aboveRoom);
+        } else maxHeight = below;
+      }
+      const ox = Math.min(Math.max(r.left + Math.min(r.width / 2, 24) - left, 0), w);
+      // Above the trigger, the bottom edge is the one held to it: content that grows (data arriving) grows upwards,
+      // away from the trigger, instead of down over it.
+      // (`bottom` counts from the layout viewport, which a horizontal scrollbar doesn't belong to.)
+      const bottom = above ? document.documentElement.clientHeight - (r.top - 4) : undefined;
+      wasAbove.current = above;
+      setPos({ top, left, maxHeight, origin: `${Math.round(ox)}px ${above ? "100%" : "0px"}`, bottom });
+    },
+    [anchor, beside, toSide, align, reserve, role],
+  );
 
   useLayoutEffect(() => place(), [place]);
 
-  // side="right" content changes height (an export preview renders): keep the bottom on screen.
+  // Content that changes height (an export preview renders, a peek's data arrives): place it again, so it stays on
+  // screen and clear of its trigger. Not menus (their lists filter as you type).
+  const follow = toSide || role === "dialog";
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!toSide || !el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => place());
+    if (!follow || !el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => place(true));
     ro.observe(el);
     for (const child of el.children) ro.observe(child);
     return () => ro.disconnect();
-  }, [toSide, place]);
+  }, [follow, place]);
 
   // One stack of floating layers; closing with focus inside returns it to the trigger. Layout
   // effect cleanup runs before React removes the panel, so focus is still readable here.
@@ -273,7 +286,8 @@ const PopoverBody: React.FC<PopoverProps & { anchor: HTMLElement }> = ({
           className,
         )}
         style={{
-          top: pos?.top ?? 0,
+          top: pos?.bottom === undefined ? (pos?.top ?? 0) : undefined,
+          bottom: pos?.bottom,
           left: pos?.left ?? 0,
           width: width === undefined ? undefined : `min(${width}px, calc(100vw - ${MARGIN * 2}px))`,
           maxHeight: pos?.maxHeight ?? (role === "menu" ? MENU_MAX : undefined),

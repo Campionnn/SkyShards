@@ -96,7 +96,7 @@ export const ShardPage = () => {
           {header && data.links && <SheetActions links={data.links} yours={data.yours} />}
         </div>
         <div className="min-w-0 px-4 pt-4 pb-6 sm:px-5">
-          {data.status === "ready" && header ? <SheetBody key={data.shardId} data={data} index={index} prefix={PREFIX} /> : <SheetSkeleton />}
+          {data.status === "ready" && header ? <SheetBody key={data.shardId} data={data} index={index} prefix={PREFIX} headingLevel={2} /> : <SheetSkeleton />}
         </div>
       </article>
     </div>

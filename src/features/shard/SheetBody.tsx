@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "../../components/ui/cn";
 import { SECTION_ORDER, balance, type SheetKey } from "./sheetFormat";
+import { SectionLevelContext } from "./sheetHooks";
 import { LineSection, MarketSection, OverviewSection, PriceSection, RateSection, RecipesSection, YoursSection, type SectionProps } from "./SheetSections";
 
 /** Rough heights (in rows) for the two-column split. */
@@ -63,15 +64,21 @@ const render = (key: SheetKey, props: SectionProps): ReactNode => {
  * Fusion line · Market; Normal: Overview · Price · Market · Recipes · Yours · Fusion line). Two balanced columns when the
  * body is wide (each column in reading order, so on a narrow body they simply stack into one), one on phones.
  */
-export const SheetBody = (props: SectionProps & { className?: string }) => {
+export const SheetBody = ({
+  className,
+  headingLevel = 3,
+  ...props
+}: SectionProps & { className?: string; /** 2 on the shard page (under its h1). */ headingLevel?: 2 | 3 }) => {
   const keys = SECTION_ORDER[props.data.profile].filter((key) => present(key, props));
   const [left, right] = balance(keys, (key) => estimate(key, props));
   return (
-    <div className={cn("@container/sheet min-w-0", props.className)}>
-      <div className="grid min-w-0 items-start gap-x-8 gap-y-6 @2xl/sheet:grid-cols-2">
-        <div className="min-w-0 space-y-6">{left.map((key) => render(key, props))}</div>
-        {right.length > 0 && <div className="min-w-0 space-y-6">{right.map((key) => render(key, props))}</div>}
+    <SectionLevelContext.Provider value={headingLevel}>
+      <div className={cn("@container/sheet min-w-0", className)}>
+        <div className="grid min-w-0 items-start gap-x-8 gap-y-6 @2xl/sheet:grid-cols-2">
+          <div className="min-w-0 space-y-6">{left.map((key) => render(key, props))}</div>
+          {right.length > 0 && <div className="min-w-0 space-y-6">{right.map((key) => render(key, props))}</div>}
+        </div>
       </div>
-    </div>
+    </SectionLevelContext.Provider>
   );
 };

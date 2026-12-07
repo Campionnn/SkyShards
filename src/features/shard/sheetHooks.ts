@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useShards } from "../../hooks/useShards";
 import type { Shard } from "../../types/types";
+
+/**
+ * The level of the sheet's section titles: h3 under the dialog's h2, h2 under the shard page's h1 (no skipped level).
+ * SheetBody provides it; Section reads it.
+ */
+export const SectionLevelContext = createContext<2 | 3>(3);
 
 /** Below this width a label opens the dialog straight away (phones); from it up, the peek at the label. */
 export const PEEK_MEDIA = "(min-width: 640px)";

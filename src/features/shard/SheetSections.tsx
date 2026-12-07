@@ -11,7 +11,7 @@ import { formatLargeNumber } from "../../utilities/format";
 import { shardIconUrl } from "../../utilities/shardIcon";
 import type { PriceSource, RankedRecipe, SheetPrice, SheetRateBreakdown, SheetRecipe } from "./model";
 import { ShardLabel } from "./ShardLabel";
-import { ageText, customRateNote, fmtHours, fmtInt, fmtPct, fmtRate, rateFormula, rateTableRows } from "./sheetFormat";
+import { ageText, customRateNote, fmtHours, fmtInt, fmtPct, fmtRate, kuudraLabel, plural, rateFormula, rateTableRows } from "./sheetFormat";
 import { useNow, type ShardIndex } from "./sheetHooks";
 import { CustomPill, EdgeGlyph, InlineNumber, LoreList, Meter, ProblemRow, RecipeEquation, Section, SectionBones } from "./SheetParts";
 import type { ShardSheetData } from "./useShardSheetData";
@@ -176,7 +176,12 @@ const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomR
                   </span>
                 ) : (
                   <>
-                    Base rate <span className="text-fg-meta">· {row.replaced ? "none in rates.json" : (rate.methodWords ?? "rates.json")}</span>
+                    Base rate
+                    {row.replaced ? (
+                      <span className="text-fg-meta"> · none, Kuudra runs instead</span>
+                    ) : (
+                      rate.methodWords && <span className="text-fg-meta"> · {rate.methodWords}</span>
+                    )}
                   </>
                 )
               }
@@ -197,7 +202,7 @@ const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomR
               key={key}
               label={
                 <span className="inline-flex items-center gap-1">
-                  {row.label} runs
+                  {kuudraLabel(row.label)}
                   <InfoHint title="Kraken from Kuudra" width={280} label="About the Kuudra rate">
                     Shards per run at your Kuudra tier × runs per hour (run time plus downtime). Keys cost coins, not time, so they are left out here; the
                     calculator can convert them at your coins per hour.
@@ -460,7 +465,7 @@ export const RecipesSection = ({ data, index, prefix }: SectionProps) => {
                     +
                   </span>
                   <ShardLabel shardId={group.partners[0]} shards={index.byId} />
-                  {group.partners.length > 1 && <span className="text-secondary text-fg-meta">or {fmtInt(group.partners.length - 1)} others</span>}
+                  {group.partners.length > 1 && <span className="text-secondary text-fg-meta">or {plural(group.partners.length - 1, "other")}</span>}
                   <span aria-hidden className="text-fg-meta">
                     →
                   </span>
@@ -506,7 +511,7 @@ const BookSide = ({ title, levels }: { title: string; levels: readonly OrderLeve
         levels.map((level, i) => (
           <tr key={i} className="border-b border-line last:border-0">
             <td className="truncate py-0.5 text-coin">{bookPrice(level.price)}</td>
-            <td className="truncate py-0.5 text-right text-fg-body" title={`${fmtInt(level.orders)} orders`}>
+            <td className="truncate py-0.5 text-right text-fg-body" title={plural(level.orders, "order")}>
               {fmtInt(level.amount)}
             </td>
           </tr>
@@ -571,9 +576,7 @@ export const MarketSection = ({ data, prefix }: SectionProps) => {
               className="size-3.5 -rotate-90 text-fg-meta transition-transform duration-(--duration-ink) ease-snappy group-open:rotate-0"
             />
             Order book
-            <span className="font-normal text-fg-meta">
-              top {Math.min(BOOK_ROWS, depth)} of {fmtInt(depth)} levels
-            </span>
+            <span className="font-normal text-fg-meta">{depth > BOOK_ROWS ? `top ${BOOK_ROWS} of ${plural(depth, "level")}` : plural(depth, "level")}</span>
           </summary>
           <div className="mt-1.5 grid min-w-0 grid-cols-2 items-start gap-x-4">
             <BookSide title="Sell offers" levels={m.book.sellOffers.slice(0, all ? undefined : BOOK_ROWS)} />

@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { SheetRateBreakdown, SheetRateRow } from "./model";
-import { ageText, balance, customRateNote, didYouMean, fmtHours, fmtPct, fmtRate, parseNumber, rateFormula, rateTableRows, SECTION_ORDER } from "./sheetFormat";
+import {
+  ageText,
+  balance,
+  customRateNote,
+  didYouMean,
+  fmtHours,
+  fmtPct,
+  fmtRate,
+  kuudraLabel,
+  parseNumber,
+  plural,
+  rateFormula,
+  rateTableRows,
+  SECTION_ORDER,
+} from "./sheetFormat";
 
 const row = (r: Partial<SheetRateRow> & Pick<SheetRateRow, "id" | "stage" | "value" | "running">): SheetRateRow => ({ label: r.id, ...r });
 
@@ -43,6 +57,14 @@ describe("formats", () => {
     [1.1, "1 hr 6 min"],
     [Infinity, "–"],
   ])("time per shard %s → %s", (h, text) => expect(fmtHours(h)).toBe(text));
+
+  it("plurals and the Kuudra row (verify F2, F7)", () => {
+    expect(plural(1, "other")).toBe("1 other");
+    expect(plural(112, "other")).toBe("112 others");
+    expect(plural(1250, "order")).toBe("1,250 orders");
+    expect(kuudraLabel("Kuudra T5")).toBe("Kuudra T5 runs");
+    expect(kuudraLabel("Kuudra NONE")).toBe("Kuudra: no tier set");
+  });
 
   it("spread as a percentage, Bazaar age in the site's units", () => {
     expect(fmtPct(0.508)).toBe("50.8 %");

@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useContext, useState, type ReactNode } from "react";
 import { Calculator, ChartCandlestick, CircleAlert, FlaskConical, RotateCw, Search, Waypoints } from "lucide-react";
 import { cn } from "../../components/ui/cn";
 import { InfoHint } from "../../components/ui/InfoHint";
@@ -13,7 +13,7 @@ import { rarityText } from "./labelParts";
 import type { HowToGetLine, SheetHeader, SheetLinks, SheetRecipe, SheetYours } from "./model";
 import { ShardLabel } from "./ShardLabel";
 import { didYouMean, parseNumber } from "./sheetFormat";
-import type { ShardIndex } from "./sheetHooks";
+import { SectionLevelContext, type ShardIndex } from "./sheetHooks";
 
 // The ShardSheet's building blocks, shared by the peek, the dialog and (D9) the /shards/<slug> page: the header, the
 // action row, sections, the lore lines, inline number fields, states. Greenhouse ItemHeader / ItemDetails on SkyShards
@@ -119,7 +119,11 @@ export const SheetTitleSkeleton = ({ headingId, compact, actions }: { headingId:
  */
 export const SheetActions = ({ links, yours, autoFocus }: { links: SheetLinks; yours: SheetYours | null; autoFocus?: boolean }) => {
   const toMax = yours && yours.fused > 0 && yours.toMax > 0 ? yours.toMax : null;
-  const tile = "@max-lg/acts:h-12 @max-lg/acts:flex-col @max-lg/acts:gap-0.5 @max-lg/acts:px-1 @max-lg/acts:text-meta @max-lg/acts:[&>svg]:size-4";
+  // Tiles grow to fit Calculate's "N to max" line (a row's tiles share its height); never under 48px, so 44px on touch.
+  const tile = cn(
+    "@max-lg/acts:h-auto @max-lg/acts:min-h-12 @max-lg/acts:flex-col @max-lg/acts:gap-0.5 @max-lg/acts:px-1 @max-lg/acts:py-1 @max-lg/acts:text-meta @max-lg/acts:[&>svg]:size-4",
+    "@lg/acts:pointer-coarse:h-11",
+  );
   return (
     <div className="@container/acts min-w-0">
       <div className="grid grid-cols-4 gap-1.5 @lg/acts:flex @lg/acts:flex-wrap">
@@ -127,22 +131,28 @@ export const SheetActions = ({ links, yours, autoFocus }: { links: SheetLinks; y
           to={links.calculate}
           variant="primary"
           data-autofocus={autoFocus || undefined}
-          className={cn(tile, "pointer-coarse:h-11")}
+          className={tile}
           title={toMax ? `Calculate the ${toMax} you still need to max it` : undefined}
         >
           <Calculator aria-hidden />
           Calculate
-          {toMax !== null && <span className="font-normal @max-lg/acts:hidden">· {toMax} to max</span>}
+          {toMax !== null && (
+            <>
+              <span className="font-normal @max-lg/acts:hidden">· {toMax} to max</span>
+              {/* Narrow (the peek, phones): its own line; the link carries the quantity, so it is always said. */}
+              <span className="hidden leading-tight font-normal @max-lg/acts:block">{toMax} to max</span>
+            </>
+          )}
         </ButtonLink>
-        <ButtonLink to={links.recipes} className={cn(tile, "pointer-coarse:h-11")}>
+        <ButtonLink to={links.recipes} className={tile}>
           <FlaskConical aria-hidden />
           Recipes
         </ButtonLink>
-        <ButtonLink to={links.fusionLine} className={cn(tile, "pointer-coarse:h-11")}>
+        <ButtonLink to={links.fusionLine} className={tile}>
           <Waypoints aria-hidden />
           Fusion line
         </ButtonLink>
-        <ButtonLink to={links.market} className={cn(tile, "pointer-coarse:h-11")}>
+        <ButtonLink to={links.market} className={tile}>
           <ChartCandlestick aria-hidden />
           Market
         </ButtonLink>
@@ -172,23 +182,26 @@ export const Section = ({
   hint?: ReactNode;
   badge?: ReactNode;
   children: ReactNode;
-}) => (
-  <section id={id} aria-labelledby={headingId} className="min-w-0 scroll-mt-4">
-    <div className="mb-2.5 flex min-h-7 min-w-0 items-center gap-2 border-b border-line pb-1.5">
-      <h3 id={headingId} className="text-body font-semibold text-fg">
-        {title}
-      </h3>
-      {hint && (
-        <InfoHint title={title} width={320} label={`About ${title.toLowerCase()}`}>
-          {hint}
-        </InfoHint>
-      )}
-      {badge}
-      {meta !== undefined && meta !== null && <span className="min-w-0 truncate text-meta tabular-nums text-fg-meta">{meta}</span>}
-    </div>
-    {children}
-  </section>
-);
+}) => {
+  const Heading = useContext(SectionLevelContext) === 2 ? "h2" : "h3";
+  return (
+    <section id={id} aria-labelledby={headingId} className="min-w-0 scroll-mt-4">
+      <div className="mb-2.5 flex min-h-7 min-w-0 items-center gap-2 border-b border-line pb-1.5">
+        <Heading id={headingId} className="text-body font-semibold text-fg">
+          {title}
+        </Heading>
+        {hint && (
+          <InfoHint title={title} width={320} label={`About ${title.toLowerCase()}`}>
+            {hint}
+          </InfoHint>
+        )}
+        {badge}
+        {meta !== undefined && meta !== null && <span className="min-w-0 truncate text-meta tabular-nums text-fg-meta">{meta}</span>}
+      </div>
+      {children}
+    </section>
+  );
+};
 
 /** Loading lines inside a section. */
 export const SectionBones = ({ rows = 3 }: { rows?: number }) => (
