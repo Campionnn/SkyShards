@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useReducer } from "react";
+import { createContext, useCallback, useContext, useMemo, useReducer, useRef } from "react";
 import { useShards } from "../../hooks/useShards";
 import { resolveShardParam } from "../links";
 import {
@@ -77,10 +77,15 @@ export const useShardSheet = (): ShardSheetApi => useContext(ShardSheetContext) 
  */
 export const insideSheet = (api: ShardSheetApi): ShardSheetApi => ({ ...api, openShard: api.swapShard });
 
-/** Focus after the closing render (the dialog or sheet has let go of it by then). */
-const focusLater = (target: FocusTarget) => {
+/**
+ * Focus after the closing render (the dialog or sheet has let go of it by then), unless `stillWanted` says otherwise by
+ * then: an outside press that closed the peek may be the press that opens another one.
+ */
+const focusLater = (target: FocusTarget, stillWanted: () => boolean) => {
   if (target.isConnected === false) return;
-  const focus = () => target.focus({ preventScroll: true });
+  const focus = () => {
+    if (stillWanted() && target.isConnected !== false) target.focus({ preventScroll: true });
+  };
   if (typeof requestAnimationFrame === "function") requestAnimationFrame(focus);
   else focus();
 };
@@ -89,9 +94,12 @@ const focusLater = (target: FocusTarget) => {
 export const useShardSheetController = (): ShardSheetApi => {
   const { shards } = useShards();
   const [state, dispatch] = useReducer(sheetReducer, INITIAL_SHEET_STATE);
+  /** Counts opens, so a focus return scheduled by a close is dropped when the sheet opened again meanwhile. */
+  const opens = useRef(0);
 
   const open = useCallback(
-    (query: string, options: OpenShardOptions | undefined, swap: boolean) =>
+    (query: string, options: OpenShardOptions | undefined, swap: boolean) => {
+      opens.current++;
       dispatch({
         type: "open",
         query,
@@ -99,7 +107,8 @@ export const useShardSheetController = (): ShardSheetApi => {
         section: options?.section ?? null,
         returnFocus: options?.returnFocus ?? options?.anchor ?? null,
         swap,
-      }),
+      });
+    },
     [shards],
   );
   const openShard = useCallback((query: string, options?: OpenShardOptions) => open(query, options, false), [open]);
@@ -109,7 +118,8 @@ export const useShardSheetController = (): ShardSheetApi => {
   const close = useCallback(() => {
     if (!isOpen) return;
     dispatch({ type: "close" });
-    if (returnFocus) focusLater(returnFocus);
+    const at = opens.current;
+    if (returnFocus) focusLater(returnFocus, () => opens.current === at);
   }, [isOpen, returnFocus]);
 
   return useMemo(() => {

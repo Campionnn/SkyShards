@@ -8,7 +8,7 @@ import { SITE_URL } from "../../seo/routes";
 import type { Shard } from "../../types/types";
 import { copyText } from "../../utilities/clipboard";
 import { getYouSnapshot } from "../profile";
-import { sheetLinks } from "./model";
+import { sheetLinks } from "./sheetLinks";
 import { useShardSheet } from "./sheetContext";
 
 // The ShardLabel's look and its right-click menu (connected-site S-LABEL). No JSX here: ShardLabel.tsx stays a

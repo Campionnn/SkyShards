@@ -20,6 +20,12 @@ interface LabelOptions {
   /** false: no icon (the caller draws its own). */
   icon?: boolean;
   className?: string;
+  /**
+   * Legacy callers only; revamped UI uses `size`. Classes merged after the size's (so they win), for pages that keep
+   * their exact type until their own revamp (owner: the sheet is wired into today's pages without restyling them),
+   * e.g. `{ name: "text-xs lg:text-sm xl:text-base", icon: "size-5" }`. `root` = `className`.
+   */
+  classNames?: { root?: string; icon?: string; name?: string; quantity?: string };
 }
 
 export type ShardLabelProps = LabelOptions &
@@ -41,21 +47,22 @@ const lookUp = (props: ShardLabelProps): LabelShard | null => {
  * nothing; outside a ContextMenuProvider the browser's own menu shows.
  */
 export const ShardLabel = (props: ShardLabelProps) => {
-  const { size = "m", quantity, interactive = true, truncate = false, icon = true, className } = props;
+  const { size = "m", quantity, interactive = true, truncate = false, icon = true, classNames } = props;
+  const className = cn(props.className, classNames?.root);
   const sheet = useShardSheet();
   const openMenu = useContextMenu();
   const menu = useShardMenu();
   const shard = lookUp(props);
-  if (!shard) return <span className={cn("text-fg-meta", LABEL_SIZES[size].text, className)}>{props.shardId}</span>;
+  if (!shard) return <span className={cn("text-fg-meta", LABEL_SIZES[size].text, classNames?.name, className)}>{props.shardId}</span>;
 
   const s = LABEL_SIZES[size];
   const qty = quantityText(quantity);
   const title = truncate ? shard.name : undefined;
   const body = (
     <>
-      {qty !== null && <span className={cn("shrink-0 tabular-nums text-fg-muted", s.quantity)}>{qty}</span>}
-      {icon && <img src={shardIconUrl(shard.id)} alt="" loading="lazy" draggable={false} className={cn("shrink-0 object-contain", s.icon)} />}
-      <span className={cn(s.text, rarityText(shard.rarity), truncate ? "min-w-0 truncate" : "whitespace-nowrap")}>{shard.name}</span>
+      {qty !== null && <span className={cn("shrink-0 tabular-nums text-fg-muted", s.quantity, classNames?.quantity)}>{qty}</span>}
+      {icon && <img src={shardIconUrl(shard.id)} alt="" loading="lazy" draggable={false} className={cn("shrink-0 object-contain", s.icon, classNames?.icon)} />}
+      <span className={cn(s.text, rarityText(shard.rarity), truncate ? "min-w-0 truncate" : "whitespace-nowrap", classNames?.name)}>{shard.name}</span>
     </>
   );
   const layout = cn("inline-flex max-w-full items-center align-middle", s.gap, truncate && "min-w-0");
@@ -78,8 +85,10 @@ export const ShardLabel = (props: ShardLabelProps) => {
       onContextMenu={(e) => openMenu(e, menu(shard, e.currentTarget))}
       className={cn(
         layout,
-        // The fill reaches 4px past the text, so the name stays where the old chips put it. Tinted while its peek is open.
-        "hit-area -mx-1 cursor-pointer rounded-inner px-1 text-left transition-colors duration-(--duration-hover) focus-ring hover:bg-surface-hover aria-expanded:bg-select/15",
+        // The box is exactly the content (a parent that sizes to it, or truncation, never loses pixels to it); the hover
+        // fill is a layer behind it reaching 4px past the text. Tinted while its peek is open.
+        "hit-area isolate cursor-pointer rounded-inner text-left focus-ring",
+        "before:absolute before:inset-y-0 before:-inset-x-1 before:-z-10 before:rounded-inner before:transition-colors before:duration-(--duration-hover) hover:before:bg-surface-hover aria-expanded:before:bg-select/15",
         className,
       )}
     >

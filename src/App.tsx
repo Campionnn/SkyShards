@@ -1,7 +1,10 @@
 import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from "react";
 import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router-dom";
 import { Layout, ToastProvider } from "./components";
+import { ContextMenuProvider } from "./components/ui/ContextMenu";
 import { CalculatorStateProvider, RecipeStateProvider } from "./context";
+// The provider file, not the barrel: the sheet itself loads on demand.
+import { ShardSheetProvider } from "./features/shard/ShardSheetProvider";
 import { usePageTitle, useShardIconPreload } from "./hooks";
 
 const CalculatorPage = lazy(() => import("./pages/CalculatorPage").then((m) => ({ default: m.CalculatorPage })));
@@ -29,7 +32,12 @@ const RootLayout = () => {
     <CalculatorStateProvider>
       <RecipeStateProvider>
         <ToastProvider>
-          <Layout />
+          {/* Right-click menus and the shard sheet work on every page (any shard name opens it). */}
+          <ContextMenuProvider>
+            <ShardSheetProvider>
+              <Layout />
+            </ShardSheetProvider>
+          </ContextMenuProvider>
         </ToastProvider>
       </RecipeStateProvider>
     </CalculatorStateProvider>

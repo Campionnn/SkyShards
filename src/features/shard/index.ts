@@ -75,6 +75,7 @@ export {
   type YouInput,
 } from "./model";
 export { ShardLabel, type ShardLabelProps } from "./ShardLabel";
+export { ShardSheetProvider } from "./ShardSheetProvider";
 export {
   LABEL_SIZES,
   calculateQuantity,

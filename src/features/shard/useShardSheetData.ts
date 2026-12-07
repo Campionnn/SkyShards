@@ -246,7 +246,8 @@ export const useShardSheetData = (shardIdOrQuery: string | null): ShardSheetData
     () => (files && shardId ? buildYours(files, shardId, { inventory, ownedAttributes, disabledShards, customRates, customPrices }) : null),
     [files, shardId, inventory, ownedAttributes, disabledShards, customRates, customPrices],
   );
-  const market = useMemo(() => (shardId ? buildMarket(shardId, marketLoad, customPrices) : LOADING_MARKET), [shardId, marketLoad, customPrices]);
+  // Every level of the book: the sheet shows the top 5 and "Show all N levels".
+  const market = useMemo(() => (shardId ? buildMarket(shardId, marketLoad, customPrices, Infinity) : LOADING_MARKET), [shardId, marketLoad, customPrices]);
 
   const params = paramsState.status === "ready" && paramsState.params.rateAsCoinValue === !ironman ? paramsState.params : null;
   const rate = useMemo<SheetRate | null>(() => {

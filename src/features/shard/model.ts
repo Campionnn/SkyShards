@@ -16,7 +16,7 @@ import { remainingToMax } from "../../components/calculator/targetQuantity";
 import { compareShardKeys } from "../../utilities/shardKeys";
 import { isRangeSegment, type Segment, type ShardDescRecord, type ShardDescriptions } from "../../types/shardDescription";
 import type { CalculationParams, FusionJson, Recipe, Shard } from "../../types/types";
-import { calculatorLink, fusionLinesLink, profitsLink, recipesLink, shardPageLink, shardSlug } from "../links";
+import { shardSlug } from "../links";
 
 /** The parsed data files the sheet reads. `descriptions` (src/desc.json, loaded lazily) is null while it loads. */
 export interface SheetData {
@@ -656,7 +656,7 @@ export interface SheetMarketSummary {
   spread: { coins: number; fraction: number } | null;
   /** Units per hour (7-day average) bought instantly / sold instantly. */
   volume: ShardVolume | null;
-  /** The top `MARKET_BOOK_LEVELS` levels per side; `depth` = how many levels each side has in the snapshot. */
+  /** The top levels per side (`MARKET_BOOK_LEVELS` unless asked for more); `depth` = how many levels each side has in the snapshot. */
   book: { sellOffers: OrderLevel[]; buyOrders: OrderLevel[]; depth: { sellOffers: number; buyOrders: number } };
   updatedAt: number | null;
   /** Your prices per source (Shards page; they replace what you pay, never what you sell for). */
@@ -708,10 +708,12 @@ export const buildMarket = (
   id: string,
   market: { status: MarketStatus; snapshot: MarketSnapshot | null },
   customPrices: Readonly<Record<PriceSource, ReadonlyMap<string, number>>>,
+  /** Order-book levels kept per side (the sheet keeps the whole snapshot's for "Show all N levels"). */
+  levels = MARKET_BOOK_LEVELS,
 ): SheetMarket => {
   if (market.status === "loading") return { status: "loading", summary: null, reason: null };
   if (market.status === "failed" || !market.snapshot) return { status: "failed", summary: null, reason: "bazaar-failed" };
-  const summary = buildMarketSummary(id, market.snapshot, customPrices);
+  const summary = buildMarketSummary(id, market.snapshot, customPrices, levels);
   return summary ? { status: "ready", summary, reason: null } : { status: "ready", summary: null, reason: "not-listed" };
 };
 
@@ -772,26 +774,6 @@ export const buildYours = (data: Pick<SheetData, "fusion" | "rates">, id: string
   };
 };
 
-// ─── Links (the sheet's actions; router paths, features/links) ───────────────────────────────────────
+// ─── Links: sheetLinks.ts (labels need them without the rest of the model) ───────────────────────────
 
-export interface SheetLinks {
-  /** The calculator with the shard as target (and the quantity left to max when some are fused). */
-  calculate: string;
-  /** Recipes, "how to make it". */
-  recipes: string;
-  /** Recipes, "what it makes". */
-  usedIn: string;
-  fusionLine: string;
-  market: string;
-  /** /shards/<slug> (D9). */
-  page: string;
-}
-
-export const sheetLinks = (shard: Pick<Shard, "name">, calculateQuantity: number | null = null): SheetLinks => ({
-  calculate: calculatorLink(shard, calculateQuantity ?? undefined),
-  recipes: recipesLink(shard, "out"),
-  usedIn: recipesLink(shard, "in"),
-  fusionLine: fusionLinesLink(shard),
-  market: profitsLink({ shard }),
-  page: shardPageLink(shard),
-});
+export { sheetLinks, type SheetLinks } from "./sheetLinks";

@@ -36,7 +36,7 @@ const KEYBOARD_EVENT = "__kitKeyboardContextMenu";
 const rectOf = (a: Element | DOMRectReadOnly) => (a instanceof Element ? a.getBoundingClientRect() : DOMRect.fromRect(a));
 
 export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [menu, setMenu] = useState<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLElement | null; key: number } | null>(null);
+  const [menu, setMenu] = useState<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLElement | null; host: Element | null; key: number } | null>(null);
   const seq = useRef(0);
   const open = useCallback<OpenContextMenu>((e, items) => {
     const real = items.filter((i) => !("separator" in i) && !("heading" in i));
@@ -50,10 +50,14 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
     // Where focus goes when the menu closes: the element it was opened from with the keyboard, else
     // whatever had focus before (the menu borrows focus; it never strands it on <body>).
     const returnTo = kb?.el ?? active;
+    // Opened from inside a modal <dialog>: the menu renders in it, or the top layer would cover it.
+    const from = kb?.el ?? (e.currentTarget instanceof Element ? e.currentTarget : e.nativeEvent?.target instanceof Element ? e.nativeEvent.target : null);
+    const host = from?.closest("dialog[open]") ?? null;
     setMenu({
       at: anchorRect ? { x: anchorRect.left, y: anchorRect.bottom + 4, rect: anchorRect } : { x: e.clientX, y: e.clientY },
       items,
       returnTo,
+      host,
       key: ++seq.current,
     });
   }, []);
@@ -106,12 +110,18 @@ export const ContextMenuProvider: React.FC<{ children: React.ReactNode }> = ({ c
   return (
     <ContextMenuContext.Provider value={open}>
       {children}
-      {menu && <MenuBody key={menu.key} at={menu.at} items={menu.items} returnTo={menu.returnTo} onClose={() => setMenu(null)} />}
+      {menu && <MenuBody key={menu.key} at={menu.at} items={menu.items} returnTo={menu.returnTo} host={menu.host} onClose={() => setMenu(null)} />}
     </ContextMenuContext.Provider>
   );
 };
 
-const MenuBody: React.FC<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLElement | null; onClose: () => void }> = ({ at, items, returnTo, onClose }) => {
+const MenuBody: React.FC<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLElement | null; host: Element | null; onClose: () => void }> = ({
+  at,
+  items,
+  returnTo,
+  host,
+  onClose,
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number; origin: string } | null>(null);
   const close = useRef(onClose);
@@ -197,7 +207,7 @@ const MenuBody: React.FC<{ at: Where; items: ContextMenuEntry[]; returnTo: HTMLE
   };
 
   return (
-    <Portal>
+    <Portal container={host}>
       <div
         ref={ref}
         role="menu"
