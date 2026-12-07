@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import type { ShardDescRecord, ShardDescriptions } from "../types/shardDescription";
+import type { ShardDescriptions } from "../types/shardDescription";
 import { loadShardDescriptions, shardDescriptionsSnapshot, subscribeShardDescriptions } from "./shardDescriptions";
 
 /**
@@ -14,6 +14,3 @@ export const useShardDescriptions = (): ShardDescriptions | null => {
   }, [current]);
   return current;
 };
-
-/** One shard's description (undefined while loading or when it has none). */
-export const useShardDescription = (shardId: string): ShardDescRecord | undefined => useShardDescriptions()?.[shardId];
