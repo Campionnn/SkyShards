@@ -131,7 +131,7 @@ describe("manual math", () => {
     });
   });
 
-  it("keeps the breakdown summing to the adjusted stat", () => {
+  it("moves a manual line the answer already lists by the same delta as the stat (older / mocked answers)", () => {
     const breakdown = { huntingFortune: { "Hunting Level 42": 42, "Starborn Century Cake": 1, "Desert Temple": 15 }, safariFortune: { "Safari Belt": 24 } };
     expect(applyManualToBreakdown(breakdown, sources)).toEqual(breakdown);
     expect(applyManualToBreakdown(breakdown, sources, { centuryCake: 0, desertTemple: 4, huntingHotspot: 1, eaglePets: 2 })).toEqual({
@@ -141,7 +141,88 @@ describe("manual math", () => {
     // The input is not changed.
     expect(breakdown.huntingFortune["Starborn Century Cake"]).toBe(1);
   });
+});
 
+/** The list SkyShards-API builds (hunting/manual.py): manual sources are counted in stats, never listed in breakdown. */
+const SERVER_MANUAL = cleanManual([
+  {
+    id: "centuryCake",
+    label: "Starborn Century Cake",
+    group: "temporary",
+    hint: "+1 Hunting Fortune for 48 hours after eating one. Active buffs are not in the API.",
+    input: "select",
+    options: [
+      { value: 0, label: "Off", add: {} },
+      { value: 1, label: "On · +1 Hunting Fortune", add: { huntingFortune: 1 } },
+    ],
+    default: 1,
+    condition: "Cake buff active (48 h)",
+  },
+  {
+    id: "huntingHotspot",
+    label: "Hunting Hotspot",
+    group: "safari",
+    hint: "Safari Essence shop perk.",
+    input: "select",
+    options: [
+      { value: 0, label: "Off", add: {} },
+      ...[1, 2, 3, 4, 5].map((level) => ({ value: level, label: `Level ${level}`, add: { safariFortune: 5 * level } })),
+    ],
+    default: 0,
+  },
+  {
+    id: "eaglePets",
+    label: "Eagle pets in your Safari party",
+    group: "safari",
+    input: "select",
+    options: [0, 1, 2, 3, 4].map((n) => ({ value: n, label: n ? `${n}` : "None", add: n ? { safariFortune: 2.5 * n } : {} })),
+    default: 0,
+  },
+]);
+
+describe("the server's manual list (SkyShards-API hunting/manual.py)", () => {
+  const sum = (lines: Record<string, number> = {}) => Object.values(lines).reduce((a, b) => a + b, 0);
+  // Read sources only; the stats add the Cake at its default (On).
+  const breakdown = {
+    huntingFortune: { "Hunting Level 42": 42, "David's Cloak": 23 },
+    safariFortune: { "Safari Belt (Haunted VIII)": 20, "Majestic Safari Belt (Mythic)": 4 },
+  };
+  const stats = { huntingFortune: 66, safariFortune: 24 };
+
+  it("keeps every source, groups included", () => {
+    expect(SERVER_MANUAL.map((s) => [s.id, s.group])).toEqual([
+      ["centuryCake", "temporary"],
+      ["huntingHotspot", "safari"],
+      ["eaglePets", "safari"],
+    ]);
+  });
+
+  it("adds a line for a source on by default, so Sources sum to the stat", () => {
+    const lines = applyManualToBreakdown(breakdown, SERVER_MANUAL);
+    expect(lines.huntingFortune).toEqual({ "Hunting Level 42": 42, "David's Cloak": 23, "Starborn Century Cake": 1 });
+    expect(lines.safariFortune).toEqual(breakdown.safariFortune);
+    expect(sum(lines.huntingFortune)).toBe(stats.huntingFortune);
+    expect(sum(lines.safariFortune)).toBe(stats.safariFortune);
+  });
+
+  it("follows the player's settings in both the stats and the lines", () => {
+    const choices = { centuryCake: 0, huntingHotspot: 3, eaglePets: 4 };
+    const adjusted = applyManual(stats, SERVER_MANUAL, choices);
+    const lines = applyManualToBreakdown(breakdown, SERVER_MANUAL, choices);
+    expect(adjusted).toEqual({ huntingFortune: 65, safariFortune: 49 });
+    expect(lines.huntingFortune).not.toHaveProperty("Starborn Century Cake");
+    expect(lines.safariFortune).toMatchObject({ "Hunting Hotspot": 15, "Eagle pets in your Safari party": 10 });
+    expect(sum(lines.huntingFortune)).toBe(adjusted.huntingFortune);
+    expect(sum(lines.safariFortune)).toBe(adjusted.safariFortune);
+  });
+
+  it("drops an empty stat table", () => {
+    expect(applyManualToBreakdown({ huntingFortune: {} }, [], {})).toEqual({});
+    expect(applyManualToBreakdown({}, SERVER_MANUAL, { centuryCake: 0 })).toEqual({});
+  });
+});
+
+describe("describeAdd", () => {
   it("describes an add", () => {
     expect(describeAdd({ huntingFortune: 1 })).toBe("+1 Hunting Fortune");
     expect(describeAdd({ safariFortune: 7.5, huntingFortune: 2 })).toBe("+2 Hunting Fortune, +7.5 Safari Hunting Fortune");

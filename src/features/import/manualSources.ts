@@ -181,9 +181,11 @@ export const applyManual = (
 };
 
 /**
- * The server's Sources breakdown with the player's manual settings: a source the server counted (listed under its
- * label) changes by the same delta as the stat, one at 0 by default gets a line when it's switched on, and a line
- * that drops to 0 goes. Keeps the breakdown summing to the adjusted stat.
+ * The Sources breakdown with the manual sources in it, so it sums to the adjusted stat. The server lists only what it
+ * read from Hypixel, while its stats also count every manual source at its default (the Century Cake's +1): each
+ * manual source gets a line at its setting under `choices` (its default without), none when it adds 0. A line the
+ * server already listed under the source's label (an older or mocked answer) is taken as the default contribution and
+ * moves by the same delta.
  */
 export const applyManualToBreakdown = (
   breakdown: Readonly<Record<string, Readonly<Record<string, number>>>>,
@@ -191,16 +193,14 @@ export const applyManualToBreakdown = (
   choices?: Readonly<ManualChoices>,
 ): Record<string, Record<string, number>> => {
   const out: Record<string, Record<string, number>> = Object.fromEntries(Object.entries(breakdown).map(([stat, lines]) => [stat, { ...lines }]));
-  if (!choices) return out;
   for (const source of sources) {
     const now = manualAddAt(source, manualValue(source, choices));
     const before = manualAddAt(source, source.default);
     for (const stat of MANUAL_STATS) {
-      const delta = (now[stat] ?? 0) - (before[stat] ?? 0);
-      if (delta === 0) continue;
+      const listed = breakdown[stat]?.[source.label];
+      const value = listed !== undefined ? round(listed - (before[stat] ?? 0) + (now[stat] ?? 0)) : (now[stat] ?? 0);
       const lines = (out[stat] ??= {});
-      const next = round((lines[source.label] ?? 0) + delta);
-      if (next > 0) lines[source.label] = next;
+      if (value > 0) lines[source.label] = value;
       else delete lines[source.label];
     }
   }

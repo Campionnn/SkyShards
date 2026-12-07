@@ -1,4 +1,4 @@
-import { createContext } from "react";
+import { createContext, type Dispatch, type SetStateAction } from "react";
 import type { CalculationFormData } from "../schemas";
 import type { Shard } from "../types/types";
 
@@ -7,7 +7,8 @@ import type { Shard } from "../types/types";
 
 export interface CalculatorStateContextType {
   form: CalculationFormData;
-  setForm: (data: CalculationFormData) => void;
+  /** The provider's state setter: a value, or a function of the latest form (the import's Undo applies over it). */
+  setForm: Dispatch<SetStateAction<CalculationFormData>>;
   saveEnabled: boolean;
   setSaveEnabledState: (enabled: boolean) => void;
 }
