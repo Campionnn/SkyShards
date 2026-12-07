@@ -28,7 +28,7 @@ export const InventoryPanel = ({ inventorySize, attributeCount, onManage, onOpti
           <span className="font-medium">Inventory</span>
           {inventorySize > 0 && (
             <span className="text-xs text-purple-300 bg-purple-500/20 px-1.5 py-0.5 rounded">
-              {inventorySize} {plural(inventorySize, "shard")}
+              {inventorySize} {plural(inventorySize, "type")}
             </span>
           )}
         </div>

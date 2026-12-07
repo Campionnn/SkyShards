@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { Navigation } from "./Navigation";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { GreenhouseModal } from "../modals";
+import { ManageInventoryHost } from "../../features/profile/ManageInventoryHost";
 import { hasSeenGreenhouseModal, markGreenhouseModalSeen } from "../../utilities";
 import { useBottomAdInset } from "../../hooks";
 import { DISCORD_PATH } from "../../seo/routes";
@@ -66,6 +67,8 @@ export const Layout = () => {
       </main>
 
       <GreenhouseModal open={showGreenhouseModal} onClose={handleCloseGreenhouseModal} />
+      {/* The header chip's Manage Inventory on pages without their own (the calculator opens its own). */}
+      <ManageInventoryHost />
 
       {/* One wrapping line: credit on the left, links on the right, on the same frame as the header. */}
       <footer className="mt-10 border-t border-line px-1 sm:px-2 lg:px-4">

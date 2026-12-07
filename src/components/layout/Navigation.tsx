@@ -1,15 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ExternalLink, Menu, X } from "lucide-react";
 import { ButtonLink, cn, Dropdown, IconButton, useSlidingIndicator } from "../ui";
 import { DiscordIcon, GitHubIcon, KofiIcon } from "../ui/BrandIcons";
 import { menuRowClass } from "../ui/contextMenuContext";
+import { ProfileMenu } from "../../features/profile/ProfileMenu";
 import { DISCORD_PATH } from "../../seo/routes";
+import { HEADER_TIERS, headerTierFor } from "./headerFit";
+import { HeaderSearch } from "./HeaderSearch";
+import { useMediaQuery } from "./useMediaQuery";
 
-// Site header (docs/design-system/patterns.md §0): on the .pn-header frame, so the wordmark and the
-// links line up with the content column with and without the ad rails. Neutral links; the current
-// page has the select-colour underline, like the kit's Tabs. Below 1024px the links move into a
-// full-screen menu sheet that keeps clear of the phone's bottom ad (--ad-bottom).
+// Site header (docs/design-system/patterns.md §0; connected-site S-YOU-02, S-LINK-08; approved mockup /mockup/profile).
+// The wide frame (owner's pick 2026-12-06): with the ad rails (≥1280px, ads not blocked) the bar spans the content
+// column and the 300px sidebar column, so the wordmark lines up with the content and the right group sits over the
+// rail; below 1280px or with ads blocked the frame is one column, as before. Left: the gradient wordmark and the five
+// page links (neutral, the current one with the select underline). Right, in a fixed order: the global shard search,
+// the profile chip, Greenhouse ↗, More. The fit tier (headerFit.ts) comes from the room the bar leaves, so the header
+// stays one row at every width. Below 1024px: wordmark, search icon, chip, and a menu button whose full-screen sheet
+// keeps clear of the phone's bottom ad (--ad-bottom).
 
 const NAV_ITEMS = [
   { path: "/", label: "Calculator" },
@@ -35,31 +43,55 @@ const WORDMARK_LOOK = "bg-gradient-to-r from-blue-400 via-purple-400 to-emerald-
 // Orbitron 900, as today (self-hosted: @font-face in src/index.css). Inline: the design guard reads `font-black` as the colour black.
 const WORDMARK_FONT = { fontFamily: "Orbitron, monospace", fontWeight: 900 } as const;
 
+/** The wide frame: columns 2–3 of the .pn-header grid (only a grid with the ad rails; a block otherwise, where this does nothing). */
+const WIDE_FRAME: CSSProperties = { gridColumn: "2 / 4" };
+
 const SHEET_ROW =
   "focus-ring-inset flex h-11 items-center gap-2 rounded-control px-3 text-body text-fg-muted transition-colors duration-(--duration-hover) hover:bg-surface-hover hover:text-fg";
 
 export const Navigation = () => {
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  /** The desktop bar (page links, field, popover); below it the phone bar. */
+  const wide = useMediaQuery("(min-width: 1024px)");
 
   const currentPath = NAV_ITEMS.find((item) => item.path === location.pathname)?.path ?? null;
   // The underline slides from the old page to the new one (transform only, no motion under reduced
   // motion). Pages outside the nav (Guide, About, Contact, Privacy Policy) have none.
-  const { box, bar, style } = useSlidingIndicator<HTMLElement>('[aria-current="page"]', 10, [currentPath]);
+  const { box, bar, style } = useSlidingIndicator<HTMLElement>('[aria-current="page"]', 10, [currentPath, wide]);
+
+  // The fit tier, from the bar's width and the left side's (wordmark + nav, which grow when the web fonts land). With
+  // the rails the bar spans two grid columns and is not capped; otherwise it keeps the page's max width.
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  const [tier, setTier] = useState(0);
+  const [railed, setRailed] = useState(false);
+  useLayoutEffect(() => {
+    if (!row) return;
+    const fit = () => {
+      const left = [row.children[0], row.children[1]].reduce((sum, el) => sum + ((el as HTMLElement | undefined)?.offsetWidth ?? 0), 0);
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      setTier(headerTierFor(row.clientWidth - left - gap * 2));
+      const frame = row.closest(".pn-header");
+      setRailed(!!frame && getComputedStyle(frame).display === "grid");
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    for (const el of [row.children[0], row.children[1]]) if (el) ro.observe(el);
+    fit();
+    return () => ro.disconnect();
+  }, [row]);
+  const fit = HEADER_TIERS[tier];
 
   // Close the sheet on navigation, on Escape and when the window grows past the phone layout.
   useEffect(() => setOpen(false), [location.pathname]);
   useEffect(() => {
+    if (wide) setOpen(false);
+  }, [wide]);
+  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    const wide = window.matchMedia("(min-width: 1024px)");
-    const onWide = () => wide.matches && setOpen(false);
     window.addEventListener("keydown", onKey);
-    wide.addEventListener("change", onWide);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      wide.removeEventListener("change", onWide);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
   // The header is not sticky: if it is partly scrolled away, opening the sheet brings it (and its
@@ -82,15 +114,19 @@ export const Navigation = () => {
       {/* Same frame as the page (Layout's <main> padding + the .pn-page grid + max-w-screen-2xl). */}
       <div className="px-1 sm:px-2 lg:px-4">
         <div className="pn-header">
-          <div className="pn-content">
-            <div className="mx-auto flex h-[52px] w-full max-w-screen-2xl items-center gap-5 max-sm:px-2">
-              <Link to="/" aria-label="SkyShards, home" className="focus-ring shrink-0 rounded-control">
+          <div className="pn-content" style={WIDE_FRAME}>
+            <div
+              ref={setRow}
+              data-header-tier={wide ? tier : "phone"}
+              className={cn("mx-auto flex h-13 w-full items-center gap-4 max-sm:px-2", railed ? "max-w-none" : "max-w-screen-2xl")}
+            >
+              <Link to="/" aria-label="SkyShards, home" className="hit-area focus-ring shrink-0 rounded-control">
                 <span className={cn("text-hero tracking-wide", WORDMARK_LOOK)} style={WORDMARK_FONT}>
                   SkyShards
                 </span>
               </Link>
 
-              <nav ref={box} aria-label="Main" className="relative hidden h-full items-stretch gap-0.5 lg:flex">
+              <nav ref={box} aria-label="Main" className="relative hidden h-full shrink-0 items-stretch gap-0.5 lg:flex">
                 {NAV_ITEMS.map(({ path, label }) => {
                   const current = path === currentPath;
                   return (
@@ -112,55 +148,75 @@ export const Navigation = () => {
                 )}
               </nav>
 
-              <span className="flex-1" />
+              {/* Fixed order: search, chip, Greenhouse, More (phones: search, chip, menu). */}
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                <HeaderSearch fit={fit.search} wide={wide} />
+                <ProfileMenu fit={wide ? fit.chip : "profile"} phone={!wide} />
 
-              <ButtonLink href={GREENHOUSE_URL} newTab variant="ghost" className="hidden border-line text-body lg:inline-flex">
-                Greenhouse
-                <ExternalLink aria-hidden />
-                <span className="sr-only">(opens in a new tab)</span>
-              </ButtonLink>
+                {wide && fit.greenhouse && (
+                  <ButtonLink href={GREENHOUSE_URL} newTab variant="ghost" size="md" className="border-line">
+                    Greenhouse
+                    <ExternalLink aria-hidden />
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </ButtonLink>
+                )}
 
-              <Dropdown
-                label="More links"
-                look="plain"
-                align="end"
-                width={220}
-                button="More"
-                className="hidden h-7 shrink-0 items-center gap-1 rounded-control px-2.5 text-body font-medium text-fg-muted transition-colors duration-(--duration-hover) hover:bg-surface-hover hover:text-fg lg:inline-flex"
-              >
-                {(close) =>
-                  MORE_LINKS.map(({ href, label, Icon, ...rest }) => (
-                    <a
-                      key={href}
-                      href={href}
-                      role="menuitem"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={"title" in rest ? rest.title : undefined}
-                      onClick={close}
-                      className={menuRowClass()}
-                    >
-                      <span className="grid size-5 shrink-0 place-items-center text-fg-muted">
-                        <Icon className="size-3.5" />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{label}</span>
-                      <ExternalLink aria-hidden className="size-3 shrink-0 text-fg-meta" />
-                    </a>
-                  ))
-                }
-              </Dropdown>
+                {wide && (
+                  <Dropdown
+                    label="More links"
+                    look="plain"
+                    align="end"
+                    width={220}
+                    button="More"
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-control px-2.5 text-body font-medium text-fg-muted transition-colors duration-(--duration-hover) hover:bg-surface-hover hover:text-fg"
+                  >
+                    {(close) => (
+                      <>
+                        {/* Greenhouse moves in here before the search shrinks below 224px (headerFit.ts). */}
+                        {!fit.greenhouse && (
+                          <a href={GREENHOUSE_URL} role="menuitem" target="_blank" rel="noopener noreferrer" onClick={close} className={menuRowClass()}>
+                            <span className="size-5 shrink-0" />
+                            <span className="min-w-0 flex-1 truncate">Greenhouse</span>
+                            <ExternalLink aria-hidden className="size-3 shrink-0 text-fg-meta" />
+                          </a>
+                        )}
+                        {MORE_LINKS.map(({ href, label, Icon, ...rest }) => (
+                          <a
+                            key={href}
+                            href={href}
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={"title" in rest ? rest.title : undefined}
+                            onClick={close}
+                            className={menuRowClass()}
+                          >
+                            <span className="grid size-5 shrink-0 place-items-center text-fg-muted">
+                              <Icon className="size-3.5" />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            <ExternalLink aria-hidden className="size-3 shrink-0 text-fg-meta" />
+                          </a>
+                        ))}
+                      </>
+                    )}
+                  </Dropdown>
+                )}
 
-              <IconButton
-                variant="ghost"
-                size="touch"
-                aria-label={open ? "Close menu" : "Open menu"}
-                aria-expanded={open}
-                aria-controls="site-menu"
-                onClick={() => setOpen((o) => !o)}
-                className="-mr-1 lg:hidden"
-              >
-                {open ? <X /> : <Menu />}
-              </IconButton>
+                {!wide && (
+                  <IconButton
+                    variant="ghost"
+                    size="touch"
+                    aria-label={open ? "Close menu" : "Open menu"}
+                    aria-expanded={open}
+                    aria-controls="site-menu"
+                    onClick={() => setOpen((o) => !o)}
+                    className="-mr-1"
+                  >
+                    {open ? <X /> : <Menu />}
+                  </IconButton>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import {
   CalculatorForm,
@@ -17,6 +17,7 @@ import {
   useTreeExpansion,
 } from "../components";
 import { useCustomRates, useCalculatorState } from "../hooks";
+import { useOwnManageInventory } from "../features/profile";
 import { DataService, NON_ATTRIBUTE_SHARDS, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, Shard } from "../types/types";
@@ -68,7 +69,17 @@ export const CalculatorPage = () => {
   const [stepInventory, setStepInventory] = useState<{ shardName: string; inventory: Map<string, number> } | null>(null);
   const calculationInventory = stepInventory && stepInventory.shardName === form.shard ? stepInventory.inventory : inventory;
 
-  const { outcome, outcomeForm, error, isCalculating, isSlow, isPending, progress, schedule, retry } = useCalculation({
+  const {
+    outcome,
+    outcomeForm,
+    error,
+    isCalculating,
+    isSlow,
+    isPending,
+    progress,
+    schedule: scheduleRun,
+    retry,
+  } = useCalculation({
     customRates,
     recipeOverrides,
     useInventory,
@@ -76,6 +87,18 @@ export const CalculatorPage = () => {
     disabledShards,
     ownedAttributes,
   });
+
+  // Every run the page asks for goes through here, so the effect below can tell the page's own form edits from outside ones.
+  const scheduledFormRef = useRef<CalculationFormData | null>(null);
+  const runsAskedRef = useRef(0);
+  const schedule = useCallback(
+    (formData: CalculationFormData, delay: number) => {
+      scheduledFormRef.current = formData;
+      runsAskedRef.current += 1;
+      scheduleRun(formData, delay);
+    },
+    [scheduleRun],
+  );
 
   // Assigned during render, not in an effect: CalculatorForm's effects run before this
   // component's, and when one of them resubmits the form, handleCalculate must already
@@ -104,6 +127,27 @@ export const CalculatorPage = () => {
 
   // Editing the inventory ends an opened optimizer step's own inventory.
   useEffect(() => setStepInventory(null), [inventory]);
+
+  // The form changed outside the page and its form (the header chip's Ironman ↔ Normal switch; an import that sets the
+  // shard levels): recalculate, once. Skipped: a form the page handed to `schedule` itself, and a commit in which
+  // something already asked for a run, e.g. a child asking for a newer form (CalculatorForm swapping the craft penalty to
+  // the new profile's default: that form renders next, and it is the one scheduled) or the effect above. All layout
+  // effects run before any passive one, so `runsAtCommitRef` holds the count from before this commit's effects. After the
+  // other effects on purpose: they run in order.
+  const seenFormRef = useRef(form);
+  const runsAtCommitRef = useRef(0);
+  useLayoutEffect(() => {
+    runsAtCommitRef.current = runsAskedRef.current;
+  });
+  useEffect(() => {
+    const previous = seenFormRef.current;
+    seenFormRef.current = form;
+    if (form === previous || form === scheduledFormRef.current || runsAskedRef.current !== runsAtCommitRef.current) return;
+    if (hasTarget(form)) schedule(form, isTargetChange(previous, form) ? 100 : 300);
+  }, [form, schedule]);
+
+  // The header chip's "Manage Inventory" opens this page's dialog (attribute click = target, import = levels).
+  useOwnManageInventory(() => setShowInventoryModal(true));
 
   const handleSelectProfile = (profile: ProfileType) => {
     saveProfileType(profile);
