@@ -28,8 +28,6 @@ import {
 } from "../services";
 import { calculateMultipliers } from "../services/fusionMath";
 import type { ElectionData } from "../types/hypixelApiTypes";
-import type { CalculationFormData } from "../schemas";
-import type { ShardLevelKey } from "../constants";
 
 const NO_PRICE_OVERRIDES: PriceOverrides = { instantBuy: new Map(), buyOrder: new Map() };
 /** A tab nobody has searched, filtered or sorted yet: its defaults. */
@@ -54,7 +52,7 @@ const InventoryButton = ({ onClick, hasInventory }: { onClick: () => void; hasIn
 );
 
 export const ProfitPage = () => {
-  const { form, setForm } = useCalculatorState();
+  const { form } = useCalculatorState();
   // The player's own data (the You store): the same inventory and price overrides the Calculator and Shards pages edit.
   const inventory = useYou((you) => you.inventory);
   const ownedAttributes = useYou((you) => you.ownedAttributes);
@@ -221,7 +219,6 @@ export const ProfitPage = () => {
   };
   const openInventory = () => setShowInventoryModal(true);
   // The import also reads the leveled shards' levels, which the rates depend on, like on the Calculator page.
-  const handleShardLevelsImport = (levels: Partial<Pick<CalculationFormData, ShardLevelKey>>) => setForm({ ...form, ...levels });
   const inventoryNotice = inventory.size === 0 && (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-md bg-purple-500/10 border border-purple-500/20">
       <p className="text-sm text-slate-300">
@@ -445,7 +442,6 @@ export const ProfitPage = () => {
           onOwnedAttributesChange={setOwnedAttributes}
           disabledShards={disabledShards}
           onDisabledShardsChange={setDisabledShards}
-          onShardLevelsImport={handleShardLevelsImport}
         />
       </div>
     </div>

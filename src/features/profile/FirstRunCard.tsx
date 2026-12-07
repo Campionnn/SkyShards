@@ -1,6 +1,7 @@
 import { BookOpen, ExternalLink } from "lucide-react";
 import { ButtonLink, Callout, cn, Pill } from "../../components/ui";
 import type { ProfileType } from "../../utilities";
+import { ImportEntry } from "../import/ImportEntry";
 import { profileLabel } from "./chipText";
 
 // D8, first run A (connected-site S-YOU-03; owner's pick 2026-12-06): the Welcome "Choose Profile" modal becomes this card
@@ -8,6 +9,9 @@ import { profileLabel } from "./chipText";
 // welcome sentences moved into the "?" (approved wording); Read the Guide is a link. The current profile (Ironman for a
 // new visitor) is marked, and ✕ keeps it. Choosing writes what the modal's choice wrote (CalculatorPage.handleSelectProfile,
 // via `recordProfileChoice`), so the card doesn't come back.
+// Import v2 (owner decision 3, 2026-12-07): "Import from Hypixel" sits inside the card, not in a second card under it: an
+// import answers the card's question (Hypixel's game mode sets the profile type). An applied import counts as the choice
+// (CalculatorPage records it).
 
 const PROFILES = [
   { value: "ironman", name: "Ironman", detail: "Self-sufficient progression", badge: "No Bazaar" },
@@ -23,8 +27,8 @@ export const FirstRunCard = ({ current, onChoose, className }: { current: Profil
     hintTitle="Welcome to SkyShards"
     hint={
       <>
-        Pick the profile type you play. You can change this later: in the profile chip at the top of every page, or with Ironman Profile / Normal Profile in the
-        calculator.
+        Pick the profile type you play, or import your SkyBlock profile from Hypixel: it sets the profile type and fills in your stats and inventory. You can
+        change this later: in the profile chip at the top of every page, or with Ironman Profile / Normal Profile in the calculator.
       </>
     }
     actions={
@@ -59,5 +63,6 @@ export const FirstRunCard = ({ current, onChoose, className }: { current: Profil
         );
       })}
     </div>
+    <ImportEntry variant="firstRun" className="mt-2" />
   </Callout>
 );

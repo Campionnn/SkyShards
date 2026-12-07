@@ -3,6 +3,7 @@ import { cn, InfoHint, KitButton, LinkButton, surface, useToast } from "../../co
 import { Avatar } from "../profile/ProfileChip";
 import { timeAgo } from "../profile/panelText";
 import { useYou } from "../profile/useYou";
+import type { HypixelProfileMeta } from "../../utilities";
 import { IMPORT_TOAST_ID, openHypixelImport, useLastImportUndo } from "./importHost";
 
 // The "Import from Hypixel" entry (IMP-09; approved mockup /mockup/import), one component in four places:
@@ -20,8 +21,18 @@ export type ImportEntryVariant = "settings" | "chip" | "inventory" | "firstRun";
 const HINT =
   "Fills in Hunting Fortune, Safari Hunting Fortune, your shard levels, attributes and inventory from your SkyBlock profile. You see every change before anything is saved, and everything stays editable.";
 
-export const ImportEntry = ({ variant, onOpen, className }: { variant: ImportEntryVariant; onOpen?: () => void; className?: string }) => {
-  const meta = useYou((you) => you.profileMeta);
+export interface ImportEntryProps {
+  variant: ImportEntryVariant;
+  /** After the entry opened the dialog (the chip panel closes itself). */
+  onOpen?: () => void;
+  /** The import shown; default: the You store's (the /design gallery passes its own). */
+  meta?: HypixelProfileMeta | null;
+  className?: string;
+}
+
+export const ImportEntry = ({ variant, onOpen, meta: metaProp, className }: ImportEntryProps) => {
+  const stored = useYou((you) => you.profileMeta);
+  const meta = metaProp === undefined ? stored : metaProp;
   // After an Apply: "Undo import" until the next import or a reload (owner decision 5). The same Undo as the toast's:
   // running it here also dismisses the toast; the toast's Undo clears this.
   const lastUndo = useLastImportUndo();

@@ -101,10 +101,14 @@ const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 /** Off / On sources are a Switch; the rest a field-look Dropdown of the server's options. */
 const onOffOptions = (source: ManualSource): { on: ManualValue; off: ManualValue } | null => {
   if (source.input !== "select" || source.options.length !== 2) return null;
-  const on = source.options.find((o) => /^on$/i.test(o.label));
-  const off = source.options.find((o) => /^off$/i.test(o.label));
+  // The server labels them "Off" / "On · +1 Hunting Fortune": match the first word.
+  const on = source.options.find((o) => /^on\b/i.test(o.label));
+  const off = source.options.find((o) => /^off\b/i.test(o.label));
   return on && off ? { on: on.value, off: off.value } : null;
 };
+
+/** An option's name without what it adds ("Level 2 · +10 Safari Hunting Fortune" → "Level 2"): the row's meta line says that. */
+const shortLabel = (label: string): string => label.split(" · ")[0];
 
 const optionLabel = (source: ManualSource, value: ManualValue): string =>
   source.input === "select"
@@ -123,11 +127,11 @@ const SourceControl = ({ source, value, onChange, id }: { source: ManualSource; 
         });
   return (
     <Dropdown
-      label={`${source.label}: ${optionLabel(source, value)}`}
+      label={`${source.label}: ${shortLabel(optionLabel(source, value))}`}
       width={176}
       align="end"
       className="h-8 w-32 justify-between pl-2.5 font-normal tabular-nums pointer-coarse:h-11"
-      button={<span className="truncate">{optionLabel(source, value)}</span>}
+      button={<span className="truncate">{shortLabel(optionLabel(source, value))}</span>}
     >
       {(close) =>
         options.map((option) => (
@@ -166,7 +170,7 @@ export const ManualSources = ({
   // What is set (adds something): "Starborn Century Cake on · Hunting Hotspot Level 2"; nothing set: "Nothing set".
   const active = sources.filter((s) => describeAdd(manualAddAt(s, manualValue(s, choices))) !== "0");
   const summary = active.length
-    ? active.map((s) => (onOffOptions(s) ? `${s.label} on` : `${s.label} ${optionLabel(s, manualValue(s, choices))}`)).join(" · ")
+    ? active.map((s) => (onOffOptions(s) ? `${s.label} on` : `${s.label} ${shortLabel(optionLabel(s, manualValue(s, choices)))}`)).join(" · ")
     : "Nothing set";
   return (
     <div className={cn(surface.well, "rounded-container")} data-manual-sources>

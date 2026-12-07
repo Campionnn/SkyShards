@@ -42,8 +42,8 @@ export interface HuntingImportSession {
   /** Forgets the error (e.g. once a rate limit's countdown is over). */
   dismissError: () => void;
   /**
-   * While rate limited: when importing works again (ms since epoch; the Import button's countdown, see `secondsUntil`).
-   * Read at render: the UI keeps its own timer and treats a past time as over.
+   * The rate limit's deadline while its error is shown (ms since epoch; the Import button's countdown, see
+   * `secondsUntil`): a past time means it is over (the UI's timer notices, then `dismissError`). Null otherwise.
    */
   retryAt: number | null;
   response: HuntingStatsResponse | null;
@@ -212,7 +212,8 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
     loading,
     error,
     dismissError,
-    retryAt: rateLimitedUntil(error),
+    // The deadline itself (not "until now"): it stays while the error does, so the UI can tell when the wait is over.
+    retryAt: error?.status === 429 ? error.retryAt : null,
     response,
     profiles,
     preview,

@@ -5,6 +5,7 @@ import { useCalculatorState } from "../../hooks/useCalculatorState";
 import { timeAgo } from "../profile/panelText";
 import { useYou } from "../profile/useYou";
 import type { CalculationFormData } from "../../schemas";
+import type { HypixelProfileMeta } from "../../utilities";
 import { BADGE_FIELDS, fieldProvenance, formatCount, restoreLabel, valueText, type BadgeField } from "./importText";
 
 // Provenance badges (IMP-06; owner decision 4): a small neutral pill after a calculator field's title, "imported" while
@@ -31,9 +32,16 @@ const Sources = ({ lines, total }: { lines: [string, number][]; total: number })
   </ul>
 );
 
-export const ImportBadge = ({ field }: { field: BadgeField }) => {
+export const ImportBadge = ({
+  field,
+  meta: metaProp,
+}: {
+  field: BadgeField;
+  /** Default: the You store's import (the /design gallery passes its own). */ meta?: HypixelProfileMeta | null;
+}) => {
   const { form, setForm } = useCalculatorState();
-  const meta = useYou((you) => you.profileMeta);
+  const stored = useYou((you) => you.profileMeta);
+  const meta = metaProp === undefined ? stored : metaProp;
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());

@@ -4,8 +4,6 @@ export { engineClient, isAbortError, type WorkerProgress } from "./engineClient"
 export { optimizeAttributes, RARITY_ORDER, MIN_SAVINGS_SHARE, NON_ATTRIBUTE_SHARDS } from "./attributeOptimizer";
 export type { AttributeOptimization, AbsorbStep, CompletionStep, Rarity } from "./attributeOptimizer";
 export * from "./dataService";
-export { hypixelService } from "./hypixelService";
-export type { ShardOwned, AttributeOwned, ProfileSummary, ProfileData, HypixelProfileResponse } from "./hypixelService";
 export {
   getFarmingRows,
   getFusionRows,

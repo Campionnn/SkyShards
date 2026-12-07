@@ -1,15 +1,15 @@
 import { type KeyboardEvent, useEffect, useMemo, useState, type WheelEvent } from "react";
-import { RefreshCw, User, AlertTriangle, Check, Eye, EyeOff, Package, Trash2 } from "lucide-react";
+import { Check, Eye, EyeOff, Package, Trash2 } from "lucide-react";
 import { cn, DialogFrame, Dropdown, IconButton, KitButton, KitInput, MenuItem, ModalDialog, TabPanel, Tabs } from "../ui";
-import { hypixelService } from "../../services";
-import type { HypixelProfileResponse, ProfileData } from "../../services";
 import { useShards } from "../../hooks";
-import { setProfileMeta, useYou } from "../../features/profile";
+import { setProfileMeta } from "../../features/profile";
+// By file: the import barrel pulls in the session and the mapping (DataService); the entry only opens the dialog.
+import { ImportEntry } from "../../features/import/ImportEntry";
+import { setLastUndo } from "../../features/import/importHost";
 import { ShardLabel } from "../../features/shard";
-import { compareShardKeys, getRarityColor, getShardSearchText, shardIconUrl, sortByShardKey, type HypixelProfileMeta } from "../../utilities";
-import { LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
+import { compareShardKeys, getRarityColor, getShardSearchText, shardIconUrl, sortByShardKey } from "../../utilities";
+import { maxQuantityForRarity } from "../../constants";
 import { useShardDescriptions } from "../../data/useShardDescriptions";
-import type { CalculationFormData } from "../../schemas";
 import { RarityFilter, ResetFiltersButton, SearchInput } from "./shardPicker";
 import { searchShards } from "./shardSearch";
 import { EMPTY_STATE, STATIC_ROW } from "./styles";
@@ -24,8 +24,6 @@ interface InventoryManagementModalProps {
   disabledShards: Set<string>;
   onDisabledShardsChange: (disabled: Set<string>) => void;
   onShardClick?: (shardKey: string) => void;
-  /** The leveled shards' levels, derived from the imported profile's attributes. */
-  onShardLevelsImport?: (levels: Partial<Pick<CalculationFormData, ShardLevelKey>>) => void;
 }
 
 type TabType = "shards" | "attributes";
@@ -42,22 +40,6 @@ const blurOnWheel = (e: WheelEvent<HTMLInputElement>) => e.currentTarget.blur();
 const blockArrowKeys = (e: KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "ArrowUp" || e.key === "ArrowDown") e.preventDefault();
 };
-
-/**
- * The profile to import first: the one Hypixel marks selected (the player's active profile), else the server's pick,
- * else the newest shard capture (`last_save`, only an activity hint: it is not a save time).
- */
-const defaultProfile = (data: HypixelProfileResponse): ProfileData | undefined =>
-  data.profiles.find(({ profile }) => profile.selected === true) ??
-  data.profiles.find(({ profile }) => profile.profile_id === data.selected_profile_id) ??
-  data.profiles.reduce<ProfileData | undefined>(
-    (prev, curr) => (prev === undefined || curr.profile.last_save > prev.profile.last_save ? curr : prev),
-    undefined,
-  );
-
-/** "Banana (ironman) · active": the mode as Hypixel names it, and which profile is the active one. */
-const profileLabel = (profile: ProfileData["profile"]) =>
-  `${profile.cute_name}${profile.game_mode ? ` (${profile.game_mode})` : ""}${profile.selected ? " · active" : ""}`;
 
 const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: (value: LockFilter) => void }) => (
   <Dropdown
@@ -84,8 +66,9 @@ const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: 
 );
 
 /**
- * Imports a player's shards and attribute levels from Hypixel, and lets them edit
- * quantities, exclude owned shards, and jump to an attribute to finish maxing it.
+ * The player's shards and attribute levels: edit quantities, exclude owned shards, jump to an attribute to finish maxing
+ * it. "Import from Hypixel" in the toolbar is the shared entry (features/import, IMP-09): it opens the import dialog on top
+ * of this one, which writes the You store, so this dialog shows the import at once.
  */
 export const InventoryManagementModal = ({
   open,
@@ -97,7 +80,6 @@ export const InventoryManagementModal = ({
   disabledShards,
   onDisabledShardsChange,
   onShardClick,
-  onShardLevelsImport,
 }: InventoryManagementModalProps) => {
   const { shards } = useShards();
   const [activeTab, setActiveTab] = useState<TabType>("shards");
@@ -111,21 +93,9 @@ export const InventoryManagementModal = ({
   const [attrsRarity, setAttrsRarity] = useState("all");
   const [attrsLockFilter, setAttrsLockFilter] = useState<LockFilter>("both");
 
-  // Profile import
-  const profileMeta = useYou((you) => you.profileMeta);
-  const [username, setUsername] = useState(() => profileMeta?.username ?? "");
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [profileData, setProfileData] = useState<HypixelProfileResponse | null>(null);
-  const [selectedProfileId, setSelectedProfileId] = useState<string | null>(null);
-  const [importSuccess, setImportSuccess] = useState(false);
-
   // Reset transient state when the modal opens or closes.
   useEffect(() => {
-    if (open) {
-      setError(null);
-      setImportSuccess(false);
-    } else {
+    if (!open) {
       setShardsQuery("");
       setAttrsQuery("");
     }
@@ -175,72 +145,6 @@ export const InventoryManagementModal = ({
       );
     });
   }, [attributesList, attrsQuery, attrsRarity, attrsLockFilter, shardsById]);
-  // The active profile first, then the most recent shard capture first.
-  const sortedProfiles = useMemo(() => {
-    if (!profileData) return [];
-    return [...profileData.profiles].sort(
-      (a, b) => Number(b.profile.selected === true) - Number(a.profile.selected === true) || b.profile.last_save - a.profile.last_save,
-    );
-  }, [profileData]);
-
-  // Replace the inventory and attributes with the profile's, and derive the leveled shards' levels.
-  const importProfileData = (profile: ProfileData, playerName: string) => {
-    const levelOf = (shardId: string) => profile.attributes.find((attr) => attr.id.toUpperCase() === shardId.toUpperCase())?.level ?? 0;
-    const levels: Partial<Pick<CalculationFormData, ShardLevelKey>> = Object.fromEntries(
-      LEVELED_SHARDS.map(({ shardId, rarity, key }) => [key, fusedCountToTierLevel(levelOf(shardId), rarity)]),
-    );
-    onShardLevelsImport?.(levels);
-
-    onInventoryChange(new Map(profile.shards.filter((shard) => shard.amount > 0).map((shard) => [shard.id, shard.amount])));
-    onOwnedAttributesChange(new Map(profile.attributes.filter((attr) => attr.level > 0).map((attr) => [attr.id, attr.level])));
-
-    const { profile_id: profileId, cute_name: profileName, game_mode: gameMode } = profile.profile;
-    // The levels persist with the import (not with Auto Save, A10). Values an earlier import of this same profile set
-    // stay recorded; another player or profile starts afresh.
-    const previous = profileMeta?.username.toLowerCase() === playerName.toLowerCase() && profileMeta.profileId === profileId ? profileMeta.fields : undefined;
-    const fields = onShardLevelsImport ? { ...previous, ...levels } : previous;
-    const meta: HypixelProfileMeta = { username: playerName, profileName, lastImportTime: Date.now(), profileId, gameMode, ...(fields && { fields }) };
-    setProfileMeta(meta);
-    setImportSuccess(true);
-  };
-  // Handle import button click
-  const handleImport = async () => {
-    if (!username.trim()) return;
-
-    setIsLoading(true);
-    setError(null);
-    setImportSuccess(false);
-
-    try {
-      const data = await hypixelService.fetchPlayerProfile(username.trim());
-      setProfileData(data);
-
-      const profile = defaultProfile(data);
-      if (!profile) {
-        setError("No SkyBlock profiles found for this player");
-        return;
-      }
-
-      setSelectedProfileId(profile.profile.profile_id);
-      importProfileData(profile, data.username);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch profile");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Handle profile change from dropdown
-  const handleProfileChange = (profileId: string) => {
-    setSelectedProfileId(profileId);
-    if (profileData) {
-      const profile = profileData.profiles.find((p) => p.profile.profile_id === profileId);
-      if (profile) {
-        importProfileData(profile, profileData.username);
-      }
-    }
-  };
-
   const handleInventoryChange = (shardId: string, value: string) => {
     const qty = parseInt(value, 10);
     const next = new Map(inventory);
@@ -263,16 +167,12 @@ export const InventoryManagementModal = ({
       onOwnedAttributesChange(new Map());
       onDisabledShardsChange(new Set());
       setProfileMeta(null);
-      setUsername("");
-      setProfileData(null);
-      setSelectedProfileId(null);
-      setImportSuccess(false);
+      // An "Undo import" would put the cleared import back: forget it.
+      setLastUndo(null);
     }
   };
 
   if (!open) return null;
-
-  const selectedProfile = sortedProfiles.find(({ profile }) => profile.profile_id === selectedProfileId)?.profile;
 
   return (
     <ModalDialog labelledBy="inventory-management-title" onClose={onClose} maxWidth="max-w-3xl">
@@ -295,70 +195,8 @@ export const InventoryManagementModal = ({
         }
         toolbar={
           <>
-            {/* Import */}
-            <div className="flex gap-2">
-              <label className="relative min-w-0 flex-1">
-                <User aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-meta" />
-                <KitInput
-                  type="text"
-                  placeholder="Minecraft username..."
-                  aria-label="Minecraft username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleImport()}
-                  className="w-full pl-8"
-                />
-              </label>
-              <KitButton variant="accent" size="md" onClick={handleImport} disabled={!username.trim() || isLoading}>
-                <RefreshCw className={cn(isLoading && "animate-spin motion-reduce:animate-none")} />
-                <span>{isLoading ? "Importing..." : "Import"}</span>
-              </KitButton>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="flex items-center gap-2 rounded-control border border-problem/25 bg-problem/5 px-2.5 py-2 text-secondary text-problem"
-              >
-                <AlertTriangle aria-hidden className="size-4 shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {importSuccess && profileData && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-gain/25 bg-gain/5 px-2.5 py-1.5">
-                <span role="status" className="flex items-center gap-2 text-secondary text-fg-body">
-                  <Check aria-hidden className="size-4 shrink-0 text-gain" />
-                  <span>
-                    Imported from <span className="font-medium text-fg">{profileMeta?.profileName}</span>
-                  </span>
-                </span>
-                {sortedProfiles.length > 1 && (
-                  <Dropdown
-                    label={`Profile: ${selectedProfile ? profileLabel(selectedProfile) : "none"}`}
-                    width={280}
-                    align="end"
-                    className="max-w-full text-secondary"
-                    button={<span className="truncate">{selectedProfile ? profileLabel(selectedProfile) : ""}</span>}
-                  >
-                    {(close) =>
-                      sortedProfiles.map(({ profile }) => (
-                        <MenuItem
-                          key={profile.profile_id}
-                          checked={profile.profile_id === selectedProfileId}
-                          onSelect={() => {
-                            handleProfileChange(profile.profile_id);
-                            close();
-                          }}
-                        >
-                          {profileLabel(profile)}
-                        </MenuItem>
-                      ))
-                    }
-                  </Dropdown>
-                )}
-              </div>
-            )}
+            {/* Import from Hypixel (IMP-09): the summary + Import again, or the button that opens the import dialog. */}
+            <ImportEntry variant="inventory" />
 
             <Tabs<TabType>
               value={activeTab}
@@ -404,15 +242,7 @@ export const InventoryManagementModal = ({
                   Clear All
                 </KitButton>
               </div>
-            ) : (
-              <div className="mr-auto text-secondary text-fg-muted">
-                {profileMeta && (
-                  <span>
-                    Last imported: {profileMeta.username} ({profileMeta.profileName}) - {new Date(profileMeta.lastImportTime).toLocaleDateString()}
-                  </span>
-                )}
-              </div>
-            )}
+            ) : null}
             <KitButton size="md" onClick={onClose}>
               Close
             </KitButton>
@@ -446,7 +276,7 @@ export const InventoryManagementModal = ({
                   <>
                     <Package aria-hidden className="mx-auto mb-2 size-8 text-fg-meta" />
                     <p>No shards in inventory</p>
-                    <p className="mt-1 text-secondary text-fg-meta">Enter your username above to import</p>
+                    <p className="mt-1 text-secondary text-fg-meta">Import from Hypixel above, or search to add them by hand</p>
                   </>
                 )}
               </div>

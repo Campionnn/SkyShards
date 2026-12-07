@@ -16,7 +16,7 @@ import {
   useTreeExpansion,
 } from "../components";
 import { useCustomRates, useCalculatorState } from "../hooks";
-import { useFirstRunPending, useOwnManageInventory } from "../features/profile";
+import { useFirstRunPending, useOwnManageInventory, useYou } from "../features/profile";
 import { FirstRunCard } from "../features/profile/FirstRunCard";
 import { recordProfileChoice } from "../features/profile/firstRun";
 import { ImportBadge } from "../features/import/ImportBadge";
@@ -24,7 +24,6 @@ import { ImportEntry } from "../features/import/ImportEntry";
 import { DataService, NON_ATTRIBUTE_SHARDS, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, Shard } from "../types/types";
-import type { ShardLevelKey } from "../constants";
 import { loadRecipeOverrides, saveRecipeOverrides, type ProfileType } from "../utilities";
 import { hasTarget, isTargetChange } from "./calculator/calculations";
 import { useCalculation } from "./calculator/useCalculation";
@@ -163,6 +162,14 @@ export const CalculatorPage = () => {
 
   // The first-run choice (or its ✕, which keeps the current profile): skyshards_profile_type, Auto Save on for a first
   // visit (calculator_save_enabled), and the form's profile, as the Welcome modal's choice did.
+  // An import applied while Choose Profile shows answers it (owner decision 3): record the profile the import left in the
+  // form. Nothing else: the import already wrote the form, and its one recalculation is the outside-form effect's.
+  const importTime = useYou((you) => you.profileMeta?.lastImportTime ?? null);
+  const importTimeAtStart = useRef(importTime);
+  useEffect(() => {
+    if (firstRun && importTime !== null && importTime !== importTimeAtStart.current) recordProfileChoice(form.ironManView ? "ironman" : "normal");
+  }, [firstRun, importTime, form.ironManView]);
+
   const handleSelectProfile = (profile: ProfileType) => {
     recordProfileChoice(profile);
     const newForm = { ...form, ironManView: profile === "ironman" };
@@ -240,9 +247,6 @@ export const CalculatorPage = () => {
     schedule(updatedForm, 100);
   };
 
-  // No explicit recalculation: the import also replaces the inventory, which triggers one.
-  const handleShardLevelsImport = (levels: Partial<Pick<CalculationFormData, ShardLevelKey>>) => setForm({ ...form, ...levels });
-
   const resetRecipeOverrides = () => setRecipeOverrides([]);
   const removeRecipeOverride = (shardId: string) => setRecipeOverrides((overrides) => overrides.filter((override) => override.shardId !== shardId));
 
@@ -264,10 +268,13 @@ export const CalculatorPage = () => {
         <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(22.5rem,2fr)_minmax(0,5fr)] gap-1 @3xl:gap-4">
           {/* Configuration Panel */}
           <div className="min-w-0">
-            {/* First visit: at the top of the settings (above Show Configuration on phones, so it is never hidden). */}
-            {firstRun && <FirstRunCard current={form.ironManView ? "ironman" : "normal"} onChoose={handleSelectProfile} className="mb-3" />}
-            {/* Import from Hypixel (IMP-09): first in the settings, above Show Configuration on phones (never hidden). */}
-            <ImportEntry variant="settings" className="mb-3" />
+            {/* First visit: Choose Profile, with Import from Hypixel inside it (owner decision 3); else the import entry (IMP-09).
+                At the top of the settings, above Show Configuration on phones, so it is never hidden. */}
+            {firstRun ? (
+              <FirstRunCard current={form.ironManView ? "ironman" : "normal"} onChoose={handleSelectProfile} className="mb-3" />
+            ) : (
+              <ImportEntry variant="settings" className="mb-3" />
+            )}
             <div className="@3xl:hidden mb-3">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -358,7 +365,6 @@ export const CalculatorPage = () => {
         disabledShards={disabledShards}
         onDisabledShardsChange={setDisabledShards}
         onShardClick={handleShardClickFromInventory}
-        onShardLevelsImport={handleShardLevelsImport}
       />
 
       <InventoryOptimizerModal
