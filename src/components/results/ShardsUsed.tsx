@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Package, Eye, EyeOff } from "lucide-react";
-import { getRarityColor, shardIconUrl } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import type { Data } from "../../types/types";
 
 interface ShardsUsedProps {
@@ -85,15 +85,7 @@ export const ShardsUsed = ({ inventory, remainingInventory, data, disabledShards
             >
               <div className="flex flex-col items-start min-w-0 justify-center h-full">
                 <span className="text-slate-300 font-medium text-base flex-shrink-0">{amountUsed}x</span>
-                <span className={`mt-0 font-medium text-sm ${getRarityColor(shard.rarity)} flex items-center min-w-0`}>
-                  <img
-                    src={shardIconUrl(shardId)}
-                    alt={shard.name}
-                    className="w-5 h-5 object-contain flex-shrink-0 inline-block align-middle mr-2"
-                    loading="lazy"
-                  />
-                  <span className="truncate">{shard.name}</span>
-                </span>
+                <ShardLabel shard={shard} truncate classNames={{ root: "gap-2 max-w-[calc(100%+0.5rem)]", icon: "size-5", name: "text-sm font-medium" }} />
               </div>
               <div className="flex flex-col items-end justify-center h-full ml-2">
                 <div className="flex items-center gap-1.5">

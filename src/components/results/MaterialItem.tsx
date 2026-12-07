@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Info } from "lucide-react";
-import { formatLargeNumber, formatNumber, formatTime, getRarityColor, shardIconUrl } from "../../utilities";
-import { Tooltip } from "./Tooltip";
-import { ShardDescription } from "./ShardDescription";
+import { formatLargeNumber, formatNumber, formatTime } from "../../utilities";
 import { MaterialBreakdownModal } from "../modals";
-import { useShardDescription } from "../../data/useShardDescriptions";
+import { ShardLabel } from "../../features/shard";
 import type { Shard } from "../../types/types";
 
 interface MaterialItemProps {
@@ -15,38 +13,21 @@ interface MaterialItemProps {
   allShards?: { [shardId: string]: Shard }; // Required if breakdown is provided
 }
 
+/**
+ * A Materials Needed tile. Moved here from ui/ (it was ui/MaterialItem) when its name became a ShardLabel: the name
+ * opens the shard's peek; it keeps today's chip look (20px icon 8px from a 14px name) until the Calculator revamp (P5).
+ */
 export const MaterialItem = ({ shard, quantity, ironManView, breakdown, allShards }: MaterialItemProps) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const hasBreakdown = breakdown && breakdown.size > 0 && allShards;
   const timeNeeded = quantity / shard.rate;
-  const shardDesc = useShardDescription(shard.id);
 
   return (
     <>
       <div className="bg-slate-700/50 border border-slate-600/60 rounded-md px-3 pt-1 pb-2 flex flex-row items-center justify-between">
         <div className="flex flex-col items-start min-w-0 justify-center h-full">
           <span className="text-slate-300 font-medium text-base flex-shrink-0">{quantity}x</span>
-          <Tooltip
-            content={<ShardDescription record={shardDesc} />}
-            title={shardDesc?.title}
-            shardName={shard.name}
-            shardIcon={shard.id}
-            rarity={shard.rarity}
-            family={shard.family}
-            type={shard.type}
-            shardId={shard.id}
-            className="cursor-pointer"
-          >
-            <span className={`mt-0 font-medium text-sm ${getRarityColor(shard.rarity)} flex items-center min-w-0`}>
-              <img
-                src={shardIconUrl(shard.id)}
-                alt={shard.name}
-                className="w-5 h-5 object-contain flex-shrink-0 inline-block align-middle mr-2"
-                loading="lazy"
-              />
-              <span className="truncate">{shard.name}</span>
-            </span>
-          </Tooltip>
+          <ShardLabel shard={shard} truncate classNames={{ root: "gap-2 max-w-[calc(100%+0.5rem)]", icon: "size-5", name: "text-sm font-medium" }} />
         </div>
         <div className="flex flex-col items-end justify-center h-full ml-2">
           {!ironManView && (

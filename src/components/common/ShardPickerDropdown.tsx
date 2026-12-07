@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DropdownButton } from "./DropdownButton";
-import { ShardDisplay } from "../ui/ShardDisplay";
+import { RecipeShard } from "./RecipeShard";
 import type { FusionJson } from "../../types/types";
 
 interface ShardPickerDropdownProps {
@@ -31,7 +31,7 @@ export const ShardPickerDropdown = ({ shardIds, selectedId, onSelect, fusionData
   return (
     <div className="relative" ref={containerRef}>
       <DropdownButton isOpen={isOpen} onClick={() => setIsOpen((open) => !open)} className="min-w-[120px] bg-slate-600 border-slate-500 text-white">
-        <ShardDisplay shardId={selectedId} fusionData={fusionData} tooltipVisible={false} />
+        <RecipeShard shardId={selectedId} fusionData={fusionData} interactive={false} />
       </DropdownButton>
       {isOpen && (
         <div className="absolute z-50 top-full mt-1 left-0 bg-slate-900 border border-slate-600 rounded shadow-xl max-h-64 min-w-max flex flex-col">
@@ -55,7 +55,7 @@ export const ShardPickerDropdown = ({ shardIds, selectedId, onSelect, fusionData
                   setSearch("");
                 }}
               >
-                <ShardDisplay shardId={shardId} fusionData={fusionData} tooltipVisible={false} />
+                <RecipeShard shardId={shardId} fusionData={fusionData} interactive={false} />
               </button>
             ))}
           </div>

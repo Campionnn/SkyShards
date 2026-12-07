@@ -1,9 +1,8 @@
 import { type MouseEvent, type ReactNode } from "react";
 import { MoveRight, Settings } from "lucide-react";
-import { formatLargeNumber, formatNumber, formatQuantity, getRarityColor, shardIconUrl } from "../../utilities";
-import { ShardChip, Tooltip } from "../ui";
-import { ShardDescription } from "../ui/ShardDescription";
-import { useShardDescription } from "../../data/useShardDescriptions";
+import { formatLargeNumber, formatNumber, formatQuantity } from "../../utilities";
+import { Tooltip } from "../ui";
+import { ShardLabel } from "../../features/shard";
 import { renderChevron } from "./treeHelpers";
 import type { AlternativeSelectionContext, Data, Recipe, Shard } from "../../types/types";
 
@@ -18,11 +17,37 @@ const stopping = (handler: () => void) => (event: MouseEvent) => {
   event.stopPropagation();
   handler();
 };
+const stopClick = (event: MouseEvent) => event.stopPropagation();
+
+/** Today's chip type per row kind: leaf and cycle rows are plain, recipe lines medium. */
+const PLAIN_TEXT = "text-sm font-normal";
+const RECIPE_TEXT = "text-sm font-medium";
+
+/**
+ * The label's hover fill reaches 4px past the name on each side (-mx-1 px-1), so in a slot sized to its content its
+ * cap must too, or it cuts the name 8px early (reported to the sheet lane; harmless once ShardLabel does it).
+ */
+const LABEL_ROOT = "gap-2 max-w-[calc(100%+0.5rem)]";
+
+/**
+ * A shard name in a tree row: a ShardLabel (click opens the shard's peek, right-click its menu) in today's chip look,
+ * a 20px icon 8px from the name, in the row's own type (`text`) until the Calculator revamp (P5). It sits in a slot
+ * like the old chip's wrapper, so the row's spacing holds, and its click doesn't also toggle the row.
+ */
+const TreeLabel = ({ shard, text, slot, maxWidth = false }: { shard: Shard; text: string; slot?: string; maxWidth?: boolean }) => (
+  // shrink-0: a truncating label cuts its name at 8rem, never below (as the old chip).
+  <span className={slot ? `flex shrink-0 ${slot}` : "flex"} onClick={stopClick}>
+    <ShardLabel shard={shard} truncate={maxWidth} classNames={{ root: LABEL_ROOT, icon: "size-5", name: maxWidth ? `${text} max-w-32` : text }} />
+  </span>
+);
+
 interface ShardInfoProps {
   quantity: number;
   shard: Shard;
   ironManView: boolean;
   showRate?: boolean;
+  /** The row's type, which the old chip inherited. */
+  text?: string;
 }
 
 /** Per-hour rate (ironman) or total coin value (bazaar) of `quantity` shards. */
@@ -38,10 +63,10 @@ const ShardRate = ({ quantity, shard, ironManView }: Omit<ShardInfoProps, "showR
   );
 
 /** `<n>x <icon> <name>` plus the per-hour rate (ironman) or coin value (bazaar). */
-export const ShardInfo = ({ quantity, shard, ironManView, showRate = true }: ShardInfoProps) => (
+export const ShardInfo = ({ quantity, shard, ironManView, showRate = true, text = PLAIN_TEXT }: ShardInfoProps) => (
   <>
     <span className="text-white">{formatQuantity(quantity)}x</span>
-    <ShardChip shard={shard} />
+    <TreeLabel shard={shard} text={text} />
     {showRate && (
       <div className="text-right min-w-[80px] ml-2">
         <ShardRate quantity={quantity} shard={shard} ironManView={ironManView} />
@@ -87,7 +112,7 @@ export const DirectShardRow = ({ quantity, shard, ironManView }: Omit<DirectShar
   <div className="rounded border border-slate-400/50 flex items-center justify-between px-3 py-1.5 text-sm font-medium gap-2">
     <div className="flex items-center gap-2 min-w-0">
       <div className="w-2 h-2 bg-green-400 rounded-full" />
-      <ShardInfo quantity={Math.ceil(quantity)} shard={shard} ironManView={ironManView} showRate={false} />
+      <ShardInfo quantity={Math.ceil(quantity)} shard={shard} ironManView={ironManView} showRate={false} text={RECIPE_TEXT} />
       <DirectBadge ironManView={ironManView} />
     </div>
     <div className="flex items-center gap-2">
@@ -376,62 +401,19 @@ export const RecipeDisplay = ({
     {showStep && <span className="font-normal text-xs text-amber-300">Step {stepNumber} :</span>}
 
     <span className="text-white">{formatQuantity(outputQuantity)}x</span>
-    <ShardChip shard={outputShard} />
+    <TreeLabel shard={outputShard} text={RECIPE_TEXT} />
 
     <span> = </span>
 
     <span className="text-slate-400">{formatQuantity(input1Quantity)}x</span>
-    <ShardChip shard={input1Shard} />
+    <TreeLabel shard={input1Shard} text={RECIPE_TEXT} />
 
     <span> + </span>
 
     <span className="text-slate-400">{formatQuantity(input2Quantity)}x</span>
-    {/* Only this one falls back to the shard name when there is no description. */}
-    <ShardChip shard={input2Shard} fallbackTitleToName />
+    <TreeLabel shard={input2Shard} text={RECIPE_TEXT} />
   </div>
 );
-
-interface TreeShardChipProps {
-  shard: Shard;
-  /** The node's own output shard is bolder and carries a native title tooltip. */
-  emphasis?: boolean;
-}
-
-/**
- * Headline variant of the shard chip: names truncate at 8rem so a long recipe still
- * fits on one row. Distinct enough from ui/ShardChip (different spacing, truncation,
- * inline alignment) that sharing one component would mean styling both by prop.
- */
-const TreeShardChip = ({ shard, emphasis = false }: TreeShardChipProps) => {
-  const shardDesc = useShardDescription(shard.id);
-
-  return (
-    <Tooltip
-      content={<ShardDescription record={shardDesc} />}
-      title={shardDesc?.title}
-      shardName={shard.name}
-      shardIcon={shard.id}
-      rarity={shard.rarity}
-      family={shard.family}
-      type={shard.type}
-      shardId={shard.id}
-      className="cursor-pointer mx-2"
-    >
-      <div className="flex items-center gap-2">
-        <img src={shardIconUrl(shard.id)} alt={shard.name} className="w-5 h-5 object-contain inline-block align-middle flex-shrink-0" loading="lazy" />
-        {emphasis ? (
-          <span className={`font-medium ${getRarityColor(shard.rarity)} text-sm whitespace-nowrap truncate`} style={{ maxWidth: "8rem" }} title={shard.name}>
-            {shard.name}
-          </span>
-        ) : (
-          <span className={getRarityColor(shard.rarity) + " whitespace-nowrap truncate"} style={{ maxWidth: "8rem" }}>
-            {shard.name}
-          </span>
-        )}
-      </div>
-    </Tooltip>
-  );
-};
 
 interface RecipeSummaryProps {
   outputQuantity: number;
@@ -454,18 +436,19 @@ export const RecipeSummary = ({ outputQuantity, outputShard, input1Quantity, inp
   <div className="text-white flex items-center">
     <span className="font-medium text-sm">{formatQuantity(outputQuantity)}x</span>
 
-    <TreeShardChip shard={outputShard} emphasis />
+    {/* Names truncate at 8rem so a long recipe still fits on one row. */}
+    <TreeLabel shard={outputShard} text={RECIPE_TEXT} slot="mx-2" maxWidth />
 
     <span className="text-slate-400 text-sm font-medium flex items-center">
       <span className="mr-2 text-white">=</span>
       <span>{formatQuantity(input1Quantity)}x</span>
 
-      <TreeShardChip shard={input1Shard} />
+      <TreeLabel shard={input1Shard} text={RECIPE_TEXT} slot="mx-2" maxWidth />
 
       <span className="mr-2 text-white">+</span>
       <span>{formatQuantity(input2Quantity)}x</span>
 
-      <TreeShardChip shard={input2Shard} />
+      <TreeLabel shard={input2Shard} text={RECIPE_TEXT} slot="mx-2" maxWidth />
     </span>
   </div>
 );

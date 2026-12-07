@@ -27,7 +27,6 @@ export const GUARDED: string[] = ["src/components/ui", "src/components/layout", 
  */
 export const PENDING: Record<string, string> = {
   "src/components/ui/BrandIcons.tsx": "brand marks (Ko-fi fills); design-guard-ignore each with a reason in the chrome phase",
-  "src/components/ui/MaterialItem.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip (Calculator revamp)",
   "src/components/ui/RecipeCountBadge.tsx": "legacy (gradients), @deprecated; replaced by Pill",
   "src/components/ui/ShardChip.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip",
   "src/components/ui/ShardDisplay.tsx": "legacy shard chip, @deprecated; becomes ShardLabel / ItemChip",

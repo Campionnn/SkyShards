@@ -306,9 +306,8 @@ export const ProfitPage = () => {
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-300">How to use</h2>
               <ul className="mt-1 grid gap-x-6 gap-y-0.5 md:grid-cols-2 list-disc pl-5 text-xs">
                 <li>Pick a tab: Farming, Fusions, Fusion chains, Flips, Fuse your farm or Inventory (your own shards; import them right there).</li>
-                <li>Hover a shard to see its description and how to hunt it.</li>
-                <li>Click a shard&apos;s name to open its order book as a depth chart.</li>
-                <li>In the order book, click the name again to open the shard on the Shards page, e.g. to set your own price.</li>
+                <li>Click a shard&apos;s name for its description, how to hunt it and your own price.</li>
+                <li>The book next to a name opens its order book as a depth chart.</li>
                 <li>Click a column header to sort, click it again to flip the order. Hover it to see what it means.</li>
                 <li>Use Columns (next to the tabs) to choose which statistics the current tab shows and in what order.</li>
                 <li>Drag a column header onto another to move it there. The order is remembered per tab.</li>

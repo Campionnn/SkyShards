@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { DialogFrame, ModalDialog } from "../ui";
 import type { OrderBook, OrderLevel } from "../../services";
 import { formatLargeNumber } from "../../utilities";
@@ -64,10 +63,7 @@ export const OrderBookModal = ({
   pricesAge: string | null;
   onClose: () => void;
 }) => {
-  const navigate = useNavigate();
   const [showList, setShowList] = useState(false);
-  // Clicking the shard in the heading (the second click) goes to the Shards page, showing only that shard.
-  const openOnShardsPage = (id: string) => navigate(`/shards?shard=${encodeURIComponent(id)}`);
   if (shardId === null) return null;
   // P2.9 modal theme pass: only the shell is the kit's dialog; the insides are restyled with the Profits page (P6.4).
   return (
@@ -76,7 +72,8 @@ export const OrderBookModal = ({
         id="order-book-title"
         title={
           <>
-            Order book: <ShardName data={data} shardId={shardId} onOpen={openOnShardsPage} openLabel="Open on the Shards page" />
+            {/* The name opens the shard's peek above this dialog: its details, your prices and the links to every page. */}
+            Order book: <ShardName data={data} shardId={shardId} />
           </>
         }
         onClose={onClose}
@@ -99,7 +96,7 @@ export const OrderBookModal = ({
         )}
         <p className="text-xs text-slate-500">
           The Bazaar API shows the top 30 price levels per side, from the snapshot loaded{pricesAge === null ? ": unknown" : ` ${pricesAge}`}. Click the shard's
-          name above to open it on the Shards page.
+          name above for its details.
         </p>
       </DialogFrame>
     </ModalDialog>

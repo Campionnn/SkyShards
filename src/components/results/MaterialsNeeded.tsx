@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { Hammer } from "lucide-react";
 import { formatLargeNumber } from "../../utilities";
 import type { CalculationParams, Data } from "../../types/types";
-import { MaterialItem } from "../ui";
 import { huntingFortune, shardSource } from "../../services/rateModel";
+import { ShardLabel } from "../../features/shard";
+import { MaterialItem } from "./MaterialItem";
 
 /** Rough Forest Essence cost of the bait for `totalQuantities`, or null when none is needed. */
 const estimateForestEssence = (totalQuantities: Map<string, number>, data: Data, params: CalculationParams): number | null => {
@@ -50,6 +51,8 @@ export const MaterialsNeeded = ({
 }: MaterialsNeededProps) => {
   const forestEssence = estimateForestEssence(totalQuantities, data, params);
   const crafts = Math.floor(craftsNeeded);
+  // The target badge names a shard on a single target ("24x Tiamat"), not in multi-shard mode ("2 Shards").
+  const targetShard = Object.values(data.shards).find((shard) => shard.name === targetShardName);
 
   return (
     <div className="bg-slate-800 border border-slate-600 rounded-md p-3">
@@ -71,7 +74,17 @@ export const MaterialsNeeded = ({
           )}
           <div className="px-3 py-1.5 flex gap-1 bg-sky-500/20 border border-sky-500/30 text-sky-400 text-sm font-medium rounded-md min-w-0">
             <span className="text-slate-300">{Math.floor(totalShardsProduced)}x</span>
-            <span className="truncate">{targetShardName}</span>
+            {targetShard ? (
+              // Today's badge colour, not the rarity: the badge reads as one unit.
+              <ShardLabel
+                shard={targetShard}
+                icon={false}
+                truncate
+                classNames={{ root: "max-w-[calc(100%+0.5rem)]", name: "text-sm font-medium text-sky-400" }}
+              />
+            ) : (
+              <span className="truncate">{targetShardName}</span>
+            )}
             {craftsNeeded > 0 && (
               <span className="text-slate-400 whitespace-nowrap">
                 {crafts} craft{crafts > 1 ? "s" : ""}

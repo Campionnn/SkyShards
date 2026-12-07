@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ShardAutocomplete, RecipeCountBadge, SearchFilterInput, ShardDisplay, ShardPickerDropdown, useToast } from "../components";
+import { ShardAutocomplete, RecipeCountBadge, RecipeShard, SearchFilterInput, ShardPickerDropdown, useToast } from "../components";
 import { describeUnknownShards, parseRecipesParams, shardSlug, withSearchParams, type RecipeSide } from "../features/links";
-import { getRarityColor, shardIconUrl } from "../utilities";
+import { ShardLabel } from "../features/shard";
 import { useFusionData, useRecipeState, useShards } from "../hooks";
 import { processOutputRecipes, categorizeAndGroupRecipes, filterCategorizedRecipes, type PairRecipe, type GroupedRecipe } from "../utilities";
 import type { FusionJson, Shard } from "../types/types";
@@ -37,10 +37,6 @@ const getInputRecipes = (shard: Shard, fusionData: FusionJson): PairRecipe[] => 
 const Plus = () => <span className="text-purple-400">+</span>;
 const Equals = () => <span className="text-purple-400">=</span>;
 
-const StaticShard = ({ shardId, fusionData }: { shardId: string; fusionData: FusionJson }) => (
-  <ShardDisplay shardId={shardId} fusionData={fusionData} tooltipVisible={false} />
-);
-
 /** Both inputs are variable: every left variant fuses with every right variant into the same output. */
 const MatrixGroupRow = ({ group, fusionData }: { group: GroupedRecipe; fusionData: FusionJson }) => {
   const variantLeft = group.variantLeft!;
@@ -60,11 +56,11 @@ const MatrixGroupRow = ({ group, fusionData }: { group: GroupedRecipe; fusionDat
         <Equals />
         {quantities.length > 1 ? (
           <div className="flex items-center gap-1">
-            <StaticShard shardId={outputId} fusionData={fusionData} />
+            <RecipeShard shardId={outputId} fusionData={fusionData} />
             <span className="text-xs text-slate-400">({quantities.sort((a, b) => b - a).join("/")})x</span>
           </div>
         ) : (
-          <ShardDisplay shardId={outputId} quantity={quantities[0]} fusionData={fusionData} />
+          <RecipeShard shardId={outputId} quantity={quantities[0]} fusionData={fusionData} />
         )}
         <span className="text-xs text-slate-400 ml-1">({group.recipes.length} recipes)</span>
       </div>
@@ -78,7 +74,7 @@ const CommonShardGroupRow = ({ group, fusionData }: { group: GroupedRecipe; fusi
   const activeRecipe = group.recipes[recipeIndex] ?? group.recipes[0];
 
   const renderSide = (side: "input1" | "input2") => {
-    if (group.commonPosition === side) return <StaticShard shardId={group.commonShard} fusionData={fusionData} />;
+    if (group.commonPosition === side) return <RecipeShard shardId={group.commonShard} fusionData={fusionData} />;
     const shardIds = [...new Set(group.recipes.map((r) => r[side]))];
     return (
       <ShardPickerDropdown
@@ -97,7 +93,7 @@ const CommonShardGroupRow = ({ group, fusionData }: { group: GroupedRecipe; fusi
         <Plus />
         {renderSide("input2")}
         <Equals />
-        <ShardDisplay shardId={activeRecipe.output} quantity={activeRecipe.quantity} fusionData={fusionData} />
+        <RecipeShard shardId={activeRecipe.output} quantity={activeRecipe.quantity} fusionData={fusionData} />
       </div>
     </div>
   );
@@ -106,11 +102,11 @@ const CommonShardGroupRow = ({ group, fusionData }: { group: GroupedRecipe; fusi
 const SingleRecipeRow = ({ recipe, fusionData, padded }: { recipe: PairRecipe; fusionData: FusionJson; padded: boolean }) => (
   <div className={padded ? "px-2" : ""}>
     <div className="flex items-center gap-2 lg:gap-3 min-w-0 min-h-[40px]">
-      <StaticShard shardId={recipe.input1} fusionData={fusionData} />
+      <RecipeShard shardId={recipe.input1} fusionData={fusionData} />
       <Plus />
-      <StaticShard shardId={recipe.input2} fusionData={fusionData} />
+      <RecipeShard shardId={recipe.input2} fusionData={fusionData} />
       <Equals />
-      <ShardDisplay shardId={recipe.output} quantity={recipe.quantity} fusionData={fusionData} />
+      <RecipeShard shardId={recipe.output} quantity={recipe.quantity} fusionData={fusionData} />
     </div>
   </div>
 );
@@ -195,8 +191,7 @@ const ShardPanel = ({ variant, label, question, search, onSearchChange, onSelect
       <div className="flex items-center justify-center gap-2 lg:gap-3">
         <div className="flex items-center gap-1 text-sm">
           <span className="text-slate-300">{question}</span>
-          <img src={shardIconUrl(selected.id)} alt={selected.name} className="w-5 h-5 object-contain" loading="lazy" />
-          <span className={`font-semibold ${getRarityColor(selected.rarity)}`}>{selected.name}</span>
+          <ShardLabel shard={selected} classNames={{ root: "gap-1", icon: "size-5", name: "text-sm font-semibold" }} />
           <span className="text-slate-400">?</span>
         </div>
       </div>

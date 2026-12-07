@@ -71,7 +71,7 @@ const shardColumn = <R extends { shardId: string }>(data: Data, openBook: OpenBo
   label: "Shard",
   align: "left",
   alwaysVisible: true,
-  render: (row) => <ShardName data={data} shardId={row.shardId} onOpen={openBook} />,
+  render: (row) => <ShardName data={data} shardId={row.shardId} onOpenBook={openBook} />,
 });
 
 /** The result of a fusion (Fusions, Fuse your farm). */
@@ -80,7 +80,7 @@ const resultColumn = <R extends { outputId: string; outputQuantity: number }>(da
   label: "Result",
   align: "left",
   alwaysVisible: true,
-  render: (row) => <ShardName data={data} shardId={row.outputId} amount={row.outputQuantity} onOpen={openBook} />,
+  render: (row) => <ShardName data={data} shardId={row.outputId} amount={row.outputQuantity} onOpenBook={openBook} />,
 });
 
 const TEN_PERCENT_OFFER = 'The in-game "10% of spread" sell offer: the cheapest sell offer minus a tenth of the spread';
@@ -243,8 +243,8 @@ const fusionColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colu
       "inputs",
       "Inputs",
       undefined,
-      (row) => <ShardName data={data} shardId={row.inputs[0]} amount={row.inputAmounts[0]} onOpen={openBook} />,
-      (row) => <ShardName data={data} shardId={row.inputs[1]} amount={row.inputAmounts[1]} onOpen={openBook} />,
+      (row) => <ShardName data={data} shardId={row.inputs[0]} amount={row.inputAmounts[0]} onOpenBook={openBook} />,
+      (row) => <ShardName data={data} shardId={row.inputs[1]} amount={row.inputAmounts[1]} onOpenBook={openBook} />,
     ),
     resultColumn(data, openBook),
     priceColumn("cost", "Cost", "Coins to buy the inputs of one fusion", (row) => row.cost, inputsOverridden),
@@ -322,8 +322,8 @@ const chainColumns = ({ data, buyOverrides }: Loaded, openBook: OpenBook): Colum
     "recipe",
     "Last fusion",
     "The final fusion of the cheapest path; open the row to see the whole tree",
-    (row) => <ShardName data={data} shardId={row.recipe.inputs[0]} amount={data.shards[row.recipe.inputs[0]]?.fuse_amount} onOpen={openBook} />,
-    (row) => <ShardName data={data} shardId={row.recipe.inputs[1]} amount={data.shards[row.recipe.inputs[1]]?.fuse_amount} onOpen={openBook} />,
+    (row) => <ShardName data={data} shardId={row.recipe.inputs[0]} amount={data.shards[row.recipe.inputs[0]]?.fuse_amount} onOpenBook={openBook} />,
+    (row) => <ShardName data={data} shardId={row.recipe.inputs[1]} amount={data.shards[row.recipe.inputs[1]]?.fuse_amount} onOpenBook={openBook} />,
     false,
   ),
   numberColumn(

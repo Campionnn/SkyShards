@@ -1,6 +1,7 @@
 import { memo, useCallback, useState, type ChangeEvent, type ReactNode } from "react";
 import type { ShardWithDirectInfo } from "../../types/types";
-import { getRarityColor, isBlurCausedByWindow, shardIconUrl } from "../../utilities";
+import { isBlurCausedByWindow } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import { MoveRight, RotateCcw } from "lucide-react";
 
 interface ShardItemProps {
@@ -58,8 +59,8 @@ export const ShardItem = memo(({ shard, title, description, detailed, rate, defa
       <div className="flex items-start justify-between gap-2 w-full">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1 mb-1">
-            <img src={shardIconUrl(shard.id)} alt={shard.name} className="w-6 h-6 object-contain flex-shrink-0" loading="lazy" />
-            <div className={`font-medium text-sm ${getRarityColor(shard.rarity)} truncate`}>{shard.name}</div>
+            {/* Today's header look (24px icon, 14px name); the hover fill reaches 4px past the name, so its cap does too. */}
+            <ShardLabel shard={shard} truncate classNames={{ root: "gap-1 max-w-[calc(100%+0.5rem)]", icon: "size-6", name: "text-sm font-medium" }} />
             {shard.isDirect ? (
               <span className="px-1.5 py-0.5 text-xs bg-green-500/20 text-green-400 border border-green-500/30 rounded-md flex-shrink-0">Direct</span>
             ) : (

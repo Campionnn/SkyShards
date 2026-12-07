@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Pickaxe } from "lucide-react";
-import { Tooltip } from "../ui";
-import { ShardDescription } from "../ui/ShardDescription";
-import { useShardDescription } from "../../data/useShardDescriptions";
+import { BookOpen, Pickaxe } from "lucide-react";
+import { IconButton } from "../ui";
+import { ShardLabel } from "../../features/shard";
 import type { FarmFusionRow, Spread } from "../../services";
-import { formatLargeNumber, formatQuantity, getRarityColor, shardIconUrl } from "../../utilities";
+import { formatLargeNumber, formatQuantity } from "../../utilities";
 import type { Data } from "../../types/types";
 import { segmentClass } from "./styles";
 import { formatHours } from "./tableState";
@@ -72,50 +71,22 @@ export const SearchBox = ({ value, onChange, placeholder }: { value: string; onC
 );
 
 /**
- * Icon and name of a shard. Hovering shows the same description overlay as the calculator;
- * with `onOpen`, clicking the name runs it (open the order book, or go to the Shards page).
+ * Icon and name of a shard: a ShardLabel (click opens the shard's peek, right-click its menu) in today's look (16px
+ * icon, 14px name) until the Profits revamp (P6.4). With `onOpenBook`, a small book button after the name opens the
+ * order book (the name did that before the ShardSheet; the sheet's Market section shows the top of the book too).
  */
-export const ShardName = ({
-  data,
-  shardId,
-  amount,
-  onOpen,
-  openLabel = "Show order book",
-}: {
-  data: Data;
-  shardId: string;
-  amount?: number;
-  onOpen?: (shardId: string) => void;
-  openLabel?: string;
-}) => {
-  const description = useShardDescription(shardId);
+export const ShardName = ({ data, shardId, amount, onOpenBook }: { data: Data; shardId: string; amount?: number; onOpenBook?: (shardId: string) => void }) => {
   const shard = data.shards[shardId];
   if (!shard) return null;
-  const name = <span className={`text-sm font-medium ${getRarityColor(shard.rarity)}`}>{shard.name}</span>;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       {amount !== undefined && <span className="text-xs text-slate-400">{formatQuantity(amount)}×</span>}
-      <Tooltip
-        openOn="hover"
-        content={<ShardDescription record={description} />}
-        title={description?.title}
-        shardName={shard.name}
-        shardIcon={shardId}
-        rarity={shard.rarity}
-        family={shard.family}
-        type={shard.type}
-        shardId={shardId}
-        className="inline-flex items-center gap-1.5"
-      >
-        <img src={shardIconUrl(shardId)} alt="" className="w-4 h-4 object-contain" loading="lazy" />
-        {onOpen ? (
-          <button type="button" onClick={() => onOpen(shardId)} className="cursor-pointer hover:underline" aria-label={`${openLabel}: ${shard.name}`}>
-            {name}
-          </button>
-        ) : (
-          name
-        )}
-      </Tooltip>
+      <ShardLabel shard={shard} size="s" classNames={{ root: "gap-1.5", name: "text-sm font-medium" }} />
+      {onOpenBook && (
+        <IconButton aria-label={`Show order book: ${shard.name}`} title="Show order book" onClick={() => onOpenBook(shardId)} className="size-5 text-fg-meta">
+          <BookOpen />
+        </IconButton>
+      )}
     </span>
   );
 };
@@ -126,7 +97,7 @@ type FarmInputProps = { data: Data; row: FarmRow; openBook: (shardId: string) =>
 /** A farmed shard with its pickaxe marker. */
 const FarmedShard = ({ data, shardId, amount, openBook }: { data: Data; shardId: string; amount: number; openBook: (shardId: string) => void }) => (
   <span className="inline-flex items-center gap-1">
-    <ShardName data={data} shardId={shardId} amount={amount} onOpen={openBook} />
+    <ShardName data={data} shardId={shardId} amount={amount} onOpenBook={openBook} />
     <span title="You farm this one">
       <Pickaxe className="w-3.5 h-3.5 text-emerald-400" />
     </span>
@@ -141,7 +112,7 @@ export const BoughtInput = ({ data, row, openBook }: FarmInputProps) =>
   row.boughtId === null ? (
     <FarmedShard data={data} shardId={row.farmedId} amount={row.inputAmounts[0]} openBook={openBook} />
   ) : (
-    <ShardName data={data} shardId={row.boughtId} amount={row.boughtAmount} onOpen={openBook} />
+    <ShardName data={data} shardId={row.boughtId} amount={row.boughtAmount} onOpenBook={openBook} />
   );
 
 /**
