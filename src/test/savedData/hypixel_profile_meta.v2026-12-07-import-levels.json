@@ -1,0 +1,23 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "import v1 fixes (S2, 2026-12-07) Manage Inventory import",
+  "notes": "The old import also records Hypixel's profile id and game mode, and the 9 shard levels it set (fields), so they survive a reload with Auto Save off (A10).",
+  "value": {
+    "username": "Ke5o",
+    "profileName": "Banana",
+    "lastImportTime": 1796600000000,
+    "profileId": "7da0c475-1e9c-4a8f-9a3c-3b5e2f1d0a11",
+    "gameMode": "ironman",
+    "fields": {
+      "newtLevel": 6,
+      "salamanderLevel": 10,
+      "lizardKingLevel": 0,
+      "leviathanLevel": 0,
+      "pythonLevel": 2,
+      "kingCobraLevel": 0,
+      "seaSerpentLevel": 0,
+      "tiamatLevel": 0,
+      "crocodileLevel": 5
+    }
+  }
+}

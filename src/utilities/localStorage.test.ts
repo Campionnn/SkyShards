@@ -13,6 +13,10 @@ import {
   loadTreeExportOptions,
   saveTreeExportOptions,
   pruneUnknownStorageKeys,
+  saveHypixelProfileMeta,
+  sanitizeImportedFields,
+  IMPORTED_FORM_KEYS,
+  type HypixelProfileMeta,
 } from "./localStorage";
 import { DEFAULT_TREE_EXPORT_OPTIONS } from "../constants";
 
@@ -217,6 +221,93 @@ describe("profile meta validation", () => {
     const meta = { username: "someone", profileName: "Mango", lastImportTime: 1_700_000_000_000 };
     storage.seed("hypixel_profile_meta", JSON.stringify(meta));
     expect(loadHypixelProfileMeta()).toEqual(meta);
+  });
+
+  it("loads a 3-field record exactly as before: no optional field appears", () => {
+    const meta = { username: "someone", profileName: "Mango", lastImportTime: 1_700_000_000_000 };
+    storage.seed("hypixel_profile_meta", JSON.stringify(meta));
+    expect(Object.keys(loadHypixelProfileMeta()!)).toEqual(["username", "profileName", "lastImportTime"]);
+  });
+
+  it("round trips the import fields (A10) and the sources", () => {
+    const meta: HypixelProfileMeta = {
+      username: "Ke5o",
+      profileName: "Banana",
+      lastImportTime: 1_781_000_000_000,
+      profileId: "7da0c475-0000-4000-8000-000000000000",
+      gameMode: null,
+      fields: { ironManView: false, hunterFortune: 147.5, safariFortune: 24, newtLevel: 10, crocodileLevel: 4, kuudraTier: "t5" },
+      breakdown: { huntingFortune: { "Hunting Level 42": 42, "David's Cloak": 23 } },
+    };
+    saveHypixelProfileMeta(meta);
+    expect(loadHypixelProfileMeta()).toEqual(meta);
+  });
+
+  it("drops invalid import fields one by one and keeps the record", () => {
+    storage.seed(
+      "hypixel_profile_meta",
+      JSON.stringify({
+        username: "Ke5o",
+        profileName: "Banana",
+        lastImportTime: 1_781_000_000_000,
+        profileId: 42,
+        gameMode: 7,
+        fields: {
+          newtLevel: 11,
+          salamanderLevel: 3,
+          hunterFortune: "147",
+          safariFortune: -1,
+          kuudraTier: "t9",
+          ironManView: "yes",
+          moneyPerHour: 5,
+          crocodileLevel: 10,
+        },
+        breakdown: { huntingFortune: { "Hunting Level 42": 42, Broken: "x" }, safariFortune: "nope", empty: {} },
+      }),
+    );
+    expect(loadHypixelProfileMeta()).toEqual({
+      username: "Ke5o",
+      profileName: "Banana",
+      lastImportTime: 1_781_000_000_000,
+      fields: { salamanderLevel: 3, crocodileLevel: 10 },
+      breakdown: { huntingFortune: { "Hunting Level 42": 42 } },
+    });
+  });
+
+  it("leaves out fields and breakdown when nothing in them is valid", () => {
+    storage.seed("hypixel_profile_meta", JSON.stringify({ username: "a", profileName: "b", lastImportTime: 1, fields: [1, 2], breakdown: null }));
+    expect(loadHypixelProfileMeta()).toEqual({ username: "a", profileName: "b", lastImportTime: 1 });
+  });
+});
+
+describe("sanitizeImportedFields", () => {
+  it("keeps only the imported form keys, checked against the form schema", () => {
+    expect(sanitizeImportedFields({ tiamatLevel: 7, pythonLevel: 2.5, kingCobraLevel: -1, craftPenalty: 0.5, shard: "Tiamat" })).toEqual({
+      tiamatLevel: 7,
+      pythonLevel: 2.5,
+    });
+    expect(sanitizeImportedFields(null)).toEqual({});
+    expect(sanitizeImportedFields("x")).toEqual({});
+  });
+
+  it("covers the 9 levels, the two fortunes, the profile type and the Kuudra tier", () => {
+    expect([...IMPORTED_FORM_KEYS].sort()).toEqual(
+      [
+        "ironManView",
+        "hunterFortune",
+        "safariFortune",
+        "newtLevel",
+        "salamanderLevel",
+        "lizardKingLevel",
+        "leviathanLevel",
+        "pythonLevel",
+        "kingCobraLevel",
+        "seaSerpentLevel",
+        "tiamatLevel",
+        "crocodileLevel",
+        "kuudraTier",
+      ].sort(),
+    );
   });
 });
 

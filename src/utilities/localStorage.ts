@@ -1,5 +1,5 @@
 import { calculationSchema, type CalculationFormData } from "../schemas";
-import { DEFAULT_TREE_EXPORT_OPTIONS } from "../constants";
+import { DEFAULT_TREE_EXPORT_OPTIONS, LEVELED_SHARDS } from "../constants";
 import type { Recipe, RecipeOverride, Shard, TreeExportOptions } from "../types/types";
 import { SHARD_DATA_VERSION, currentShardIdMap, idTranslator, type ShardIdMap } from "./idMap";
 
@@ -197,26 +197,93 @@ export const loadCustomPrices = (instantBuy: boolean): Map<string, number> => cu
 
 // ─── Hypixel profile metadata ───
 
+/** The calculator form fields a Hypixel import can set (import v2 registry; the old import sets the 9 levels). */
+export const IMPORTED_FORM_KEYS = [
+  "ironManView",
+  "hunterFortune",
+  "safariFortune",
+  ...LEVELED_SHARDS.map((shard) => shard.key),
+  "kuudraTier",
+] as const satisfies readonly (keyof CalculationFormData)[];
+
+export type ImportedFormKey = (typeof IMPORTED_FORM_KEYS)[number];
+
+/** Form values as last applied from Hypixel. */
+export type ImportedFormFields = Partial<Pick<CalculationFormData, ImportedFormKey>>;
+
 export interface HypixelProfileMeta {
   username: string;
   profileName: string;
   lastImportTime: number;
+  /** Hypixel's profile id (import fixes 2026-12; older records have none). */
+  profileId?: string;
+  /** Hypixel's `game_mode`: null = normal, "ironman", "island" (Stranded), … */
+  gameMode?: string | null;
+  /**
+   * The calculator form values last applied from this import. They persist with the import, not with Auto Save: with
+   * Auto Save off the form starts from the defaults plus these (A10), and a form value that differs from its entry here
+   * was edited after the import (the "Hypixel" / "edited" badges).
+   */
+  fields?: ImportedFormFields;
+  /** Where the imported stats come from: stat → source label → points ("Hunting Level 42": 42). */
+  breakdown?: Record<string, Record<string, number>>;
 }
+
+const MAX_META_TEXT = 120;
+const MAX_BREAKDOWN_STATS = 16;
+const MAX_BREAKDOWN_SOURCES = 50;
+
+const isShortText = (value: unknown): value is string => typeof value === "string" && value !== "" && value.length <= MAX_META_TEXT;
+
+/** Each known key checked against the form schema; invalid or unknown entries are dropped. */
+export const sanitizeImportedFields = (value: unknown): ImportedFormFields => {
+  const clean: Record<string, unknown> = {};
+  if (!isPlainObject(value)) return clean;
+  for (const key of IMPORTED_FORM_KEYS) {
+    if (!Object.hasOwn(value, key)) continue;
+    const result = formFields[key].safeParse(value[key]);
+    if (result.success && result.data !== undefined) clean[key] = result.data;
+  }
+  return clean as ImportedFormFields;
+};
+
+/** stat → label → finite number, kept small; anything else is dropped. */
+const sanitizeBreakdown = (value: unknown): Record<string, Record<string, number>> => {
+  const clean: Record<string, Record<string, number>> = {};
+  if (!isPlainObject(value)) return clean;
+  for (const [stat, sources] of Object.entries(value).slice(0, MAX_BREAKDOWN_STATS)) {
+    if (!isShortText(stat) || !isPlainObject(sources)) continue;
+    const entries = Object.entries(sources)
+      .filter((entry): entry is [string, number] => isShortText(entry[0]) && typeof entry[1] === "number" && Number.isFinite(entry[1]))
+      .slice(0, MAX_BREAKDOWN_SOURCES);
+    if (entries.length > 0) clean[stat] = Object.fromEntries(entries);
+  }
+  return clean;
+};
+
+const sanitizeProfileMeta = (value: unknown): HypixelProfileMeta | null => {
+  if (!isPlainObject(value)) return null;
+  const { username, profileName, lastImportTime, profileId, gameMode } = value;
+  // All three are rendered directly in the inventory modal's header; a partial
+  // record would show "undefined" and an Invalid Date.
+  if (typeof username !== "string" || typeof profileName !== "string" || typeof lastImportTime !== "number" || !Number.isFinite(lastImportTime)) {
+    return null;
+  }
+  const meta: HypixelProfileMeta = { username, profileName, lastImportTime };
+  // The later fields are optional: a record without them (or with an unreadable one) loads like the 3-field records.
+  if (isShortText(profileId)) meta.profileId = profileId;
+  if (gameMode === null || isShortText(gameMode)) meta.gameMode = gameMode;
+  const fields = sanitizeImportedFields(value.fields);
+  if (Object.keys(fields).length > 0) meta.fields = fields;
+  const breakdown = sanitizeBreakdown(value.breakdown);
+  if (Object.keys(breakdown).length > 0) meta.breakdown = breakdown;
+  return meta;
+};
 
 const profileMetaSlot = createStorageSlot<HypixelProfileMeta | null>("hypixel_profile_meta", {
   label: "Hypixel profile meta",
   fallback: () => null,
-  deserialize: (raw) => {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isPlainObject(parsed)) return null;
-    const { username, profileName, lastImportTime } = parsed;
-    // All three are rendered directly in the inventory modal's header; a partial
-    // record would show "undefined" and an Invalid Date.
-    if (typeof username !== "string" || typeof profileName !== "string" || typeof lastImportTime !== "number" || !Number.isFinite(lastImportTime)) {
-      return null;
-    }
-    return { username, profileName, lastImportTime };
-  },
+  deserialize: (raw) => sanitizeProfileMeta(JSON.parse(raw)),
 });
 
 export const saveHypixelProfileMeta = (meta: HypixelProfileMeta): void => profileMetaSlot.write(meta);

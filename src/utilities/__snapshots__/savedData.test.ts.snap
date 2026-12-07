@@ -312,8 +312,27 @@ exports[`saved data fixtures > greenhouse_modal_seen.v2026-12-06-promo-version.j
 }
 `;
 
+exports[`saved data fixtures > hypixel_profile_meta.extended-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "breakdown": {
+    "huntingFortune": {
+      "Hunting Level 42": 42,
+    },
+  },
+  "fields": {
+    "ironManView": true,
+    "safariFortune": 34,
+    "salamanderLevel": 3,
+  },
+  "lastImportTime": 1796600000000,
+  "profileName": "Banana",
+  "username": "Ke5o",
+}
+`;
+
 exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > survives the startup prune and loads without writing 1`] = `
 {
+  "gameMode": "ironman",
   "lastImportTime": 1781000000000,
   "profileName": "Banana",
   "username": "Ke5o",
@@ -326,6 +345,67 @@ exports[`saved data fixtures > hypixel_profile_meta.v2026-02-22-import.json > su
 {
   "lastImportTime": 1771804800000,
   "profileName": "Mango",
+  "username": "Ke5o",
+}
+`;
+
+exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-hunting-import.json > survives the startup prune and loads without writing 1`] = `
+{
+  "breakdown": {
+    "huntingFortune": {
+      "David's Cloak": 23,
+      "Hunter's Luck 50 (HotF)": 50,
+      "Hunting Level 42": 42,
+      "Majestic Safari Belt (Mythic)": 4,
+      "Megalith X (+30% Echo)": 7.5,
+      "Safari Belt (Haunted VIII)": 20,
+      "Starborn Century Cake": 1,
+    },
+    "safariFortune": {
+      "Majestic Safari Belt (Mythic)": 4,
+      "Safari Belt (Haunted VIII)": 20,
+    },
+  },
+  "fields": {
+    "crocodileLevel": 10,
+    "hunterFortune": 147.5,
+    "ironManView": false,
+    "kingCobraLevel": 1,
+    "kuudraTier": "t4",
+    "leviathanLevel": 3,
+    "lizardKingLevel": 7,
+    "newtLevel": 10,
+    "pythonLevel": 4,
+    "safariFortune": 24,
+    "salamanderLevel": 10,
+    "seaSerpentLevel": 0,
+    "tiamatLevel": 0,
+  },
+  "gameMode": null,
+  "lastImportTime": 1796610000000,
+  "profileId": "0b1c2d3e-4f50-4617-8899-aabbccddeeff",
+  "profileName": "Raspberry",
+  "username": "Ke5o",
+}
+`;
+
+exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-import-levels.json > survives the startup prune and loads without writing 1`] = `
+{
+  "fields": {
+    "crocodileLevel": 5,
+    "kingCobraLevel": 0,
+    "leviathanLevel": 0,
+    "lizardKingLevel": 0,
+    "newtLevel": 6,
+    "pythonLevel": 2,
+    "salamanderLevel": 10,
+    "seaSerpentLevel": 0,
+    "tiamatLevel": 0,
+  },
+  "gameMode": "ironman",
+  "lastImportTime": 1796600000000,
+  "profileId": "7da0c475-1e9c-4a8f-9a3c-3b5e2f1d0a11",
+  "profileName": "Banana",
   "username": "Ke5o",
 }
 `;

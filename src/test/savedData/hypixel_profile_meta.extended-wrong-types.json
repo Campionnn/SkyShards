@@ -1,0 +1,22 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "hand-edited",
+  "notes": "The optional fields are checked one by one: a bad profile id or game mode is left out, and each import field is checked against the form schema (level 11, a string fortune, an unknown Kuudra tier and keys the import never sets are dropped); the record itself still loads.",
+  "value": {
+    "username": "Ke5o",
+    "profileName": "Banana",
+    "lastImportTime": 1796600000000,
+    "profileId": 42,
+    "gameMode": false,
+    "fields": {
+      "newtLevel": 11,
+      "salamanderLevel": 3,
+      "hunterFortune": "147",
+      "safariFortune": 34,
+      "kuudraTier": "t9",
+      "ironManView": true,
+      "moneyPerHour": 5000000
+    },
+    "breakdown": { "huntingFortune": { "Hunting Level 42": 42, "David's Cloak": "23" }, "safariFortune": [20, 4] }
+  }
+}

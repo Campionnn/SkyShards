@@ -1,42 +1,11 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
 import type { CalculationFormData } from "../schemas";
-import { saveFormData, loadFormData, clearFormData, getSaveEnabled, setSaveEnabled } from "../utilities";
+import { saveFormData, loadFormData, clearFormData, getSaveEnabled, setSaveEnabled, loadHypixelProfileMeta } from "../utilities";
 import { CalculatorStateContext, type CalculatorStateContextType } from "./contexts";
+import { initialFormFrom } from "./initialForm";
 
-const DEFAULT_FORM: CalculationFormData = {
-  shard: "",
-  quantity: 1,
-  hunterFortune: 0,
-  safariFortune: 0,
-  excludeChameleon: false,
-  frogBonus: false,
-  newtLevel: 0,
-  salamanderLevel: 0,
-  lizardKingLevel: 0,
-  leviathanLevel: 0,
-  pythonLevel: 0,
-  kingCobraLevel: 0,
-  seaSerpentLevel: 0,
-  tiamatLevel: 0,
-  crocodileLevel: 0,
-  kuudraTier: "none",
-  moneyPerHour: Infinity,
-  customKuudraTime: false,
-  kuudraTimeSeconds: null,
-  noWoodenBait: false,
-  ironManView: true,
-  instantBuyPrices: false,
-  craftPenalty: 0.8,
-  materialsOnly: false,
-  selectedShardKeys: [],
-  shardQuantities: [],
-};
-
-/** Saved settings layered over the defaults; a field that failed validation on load keeps its default. */
-const loadInitialForm = (): CalculationFormData => {
-  const saved = getSaveEnabled() ? loadFormData() : null;
-  return saved ? { ...DEFAULT_FORM, ...saved } : DEFAULT_FORM;
-};
+/** Saved settings over the defaults (Auto Save on), else the defaults plus the last import's values (initialForm.ts). */
+const loadInitialForm = (): CalculationFormData => initialFormFrom(getSaveEnabled() ? loadFormData() : null, loadHypixelProfileMeta());
 
 /**
  * Calculator form, lifted above the router so it survives page navigation (the

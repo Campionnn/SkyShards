@@ -1,0 +1,39 @@
+{
+  "key": "hypixel_profile_meta",
+  "build": "import v2 (S2, 2026-12-07) Import from Hypixel with stats",
+  "notes": "Every form value an import can apply (profile type, both fortunes, levels, Kuudra tier) and the Hunting Fortune sources; a normal profile has gameMode null.",
+  "value": {
+    "username": "Ke5o",
+    "profileName": "Raspberry",
+    "lastImportTime": 1796610000000,
+    "profileId": "0b1c2d3e-4f50-4617-8899-aabbccddeeff",
+    "gameMode": null,
+    "fields": {
+      "ironManView": false,
+      "hunterFortune": 147.5,
+      "safariFortune": 24,
+      "newtLevel": 10,
+      "salamanderLevel": 10,
+      "lizardKingLevel": 7,
+      "leviathanLevel": 3,
+      "pythonLevel": 4,
+      "kingCobraLevel": 1,
+      "seaSerpentLevel": 0,
+      "tiamatLevel": 0,
+      "crocodileLevel": 10,
+      "kuudraTier": "t4"
+    },
+    "breakdown": {
+      "huntingFortune": {
+        "Hunting Level 42": 42,
+        "Hunter's Luck 50 (HotF)": 50,
+        "David's Cloak": 23,
+        "Safari Belt (Haunted VIII)": 20,
+        "Majestic Safari Belt (Mythic)": 4,
+        "Megalith X (+30% Echo)": 7.5,
+        "Starborn Century Cake": 1
+      },
+      "safariFortune": { "Safari Belt (Haunted VIII)": 20, "Majestic Safari Belt (Mythic)": 4 }
+    }
+  }
+}

@@ -97,8 +97,28 @@ const sameRecord = (a: Readonly<Record<string, number>>, b: Readonly<Record<stri
   return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]));
 };
 
+const sameFlat = (a: Readonly<Record<string, unknown>> = {}, b: Readonly<Record<string, unknown>> = {}): boolean => {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]));
+};
+
+/** Breakdown tables compared per stat (each a small label → points record). */
+const sameBreakdown = (a: HypixelProfileMeta["breakdown"] = {}, b: HypixelProfileMeta["breakdown"] = {}): boolean => {
+  const stats = Object.keys(a);
+  return stats.length === Object.keys(b).length && stats.every((stat) => Object.hasOwn(b, stat) && sameFlat(a[stat], b[stat]));
+};
+
 const sameMeta = (a: HypixelProfileMeta | null, b: HypixelProfileMeta | null): boolean =>
-  a === b || (a !== null && b !== null && a.username === b.username && a.profileName === b.profileName && a.lastImportTime === b.lastImportTime);
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.username === b.username &&
+    a.profileName === b.profileName &&
+    a.lastImportTime === b.lastImportTime &&
+    a.profileId === b.profileId &&
+    a.gameMode === b.gameMode &&
+    sameFlat(a.fields, b.fields) &&
+    sameBreakdown(a.breakdown, b.breakdown));
 
 // ─── Subscription (useSyncExternalStore) ───
 

@@ -43,10 +43,21 @@ const blockArrowKeys = (e: KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "ArrowUp" || e.key === "ArrowDown") e.preventDefault();
 };
 
-const formatDate = (timestamp: number): string => {
-  const date = new Date(timestamp);
-  return !timestamp || isNaN(date.getTime()) ? "Unknown" : date.toLocaleDateString();
-};
+/**
+ * The profile to import first: the one Hypixel marks selected (the player's active profile), else the server's pick,
+ * else the newest shard capture (`last_save`, only an activity hint: it is not a save time).
+ */
+const defaultProfile = (data: HypixelProfileResponse): ProfileData | undefined =>
+  data.profiles.find(({ profile }) => profile.selected === true) ??
+  data.profiles.find(({ profile }) => profile.profile_id === data.selected_profile_id) ??
+  data.profiles.reduce<ProfileData | undefined>(
+    (prev, curr) => (prev === undefined || curr.profile.last_save > prev.profile.last_save ? curr : prev),
+    undefined,
+  );
+
+/** "Banana (ironman) · active": the mode as Hypixel names it, and which profile is the active one. */
+const profileLabel = (profile: ProfileData["profile"]) =>
+  `${profile.cute_name}${profile.game_mode ? ` (${profile.game_mode})` : ""}${profile.selected ? " · active" : ""}`;
 
 const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: (value: LockFilter) => void }) => (
   <Dropdown
@@ -164,21 +175,31 @@ export const InventoryManagementModal = ({
       );
     });
   }, [attributesList, attrsQuery, attrsRarity, attrsLockFilter, shardsById]);
-  // Sort profiles by last_save (most recent first)
+  // The active profile first, then the most recent shard capture first.
   const sortedProfiles = useMemo(() => {
     if (!profileData) return [];
-    return [...profileData.profiles].sort((a, b) => b.profile.last_save - a.profile.last_save);
+    return [...profileData.profiles].sort(
+      (a, b) => Number(b.profile.selected === true) - Number(a.profile.selected === true) || b.profile.last_save - a.profile.last_save,
+    );
   }, [profileData]);
 
   // Replace the inventory and attributes with the profile's, and derive the leveled shards' levels.
   const importProfileData = (profile: ProfileData, playerName: string) => {
     const levelOf = (shardId: string) => profile.attributes.find((attr) => attr.id.toUpperCase() === shardId.toUpperCase())?.level ?? 0;
-    onShardLevelsImport?.(Object.fromEntries(LEVELED_SHARDS.map(({ shardId, rarity, key }) => [key, fusedCountToTierLevel(levelOf(shardId), rarity)])));
+    const levels: Partial<Pick<CalculationFormData, ShardLevelKey>> = Object.fromEntries(
+      LEVELED_SHARDS.map(({ shardId, rarity, key }) => [key, fusedCountToTierLevel(levelOf(shardId), rarity)]),
+    );
+    onShardLevelsImport?.(levels);
 
     onInventoryChange(new Map(profile.shards.filter((shard) => shard.amount > 0).map((shard) => [shard.id, shard.amount])));
     onOwnedAttributesChange(new Map(profile.attributes.filter((attr) => attr.level > 0).map((attr) => [attr.id, attr.level])));
 
-    const meta: HypixelProfileMeta = { username: playerName, profileName: profile.profile.cute_name, lastImportTime: Date.now() };
+    const { profile_id: profileId, cute_name: profileName, game_mode: gameMode } = profile.profile;
+    // The levels persist with the import (not with Auto Save, A10). Values an earlier import of this same profile set
+    // stay recorded; another player or profile starts afresh.
+    const previous = profileMeta?.username.toLowerCase() === playerName.toLowerCase() && profileMeta.profileId === profileId ? profileMeta.fields : undefined;
+    const fields = onShardLevelsImport ? { ...previous, ...levels } : previous;
+    const meta: HypixelProfileMeta = { username: playerName, profileName, lastImportTime: Date.now(), profileId, gameMode, ...(fields && { fields }) };
     setProfileMeta(meta);
     setImportSuccess(true);
   };
@@ -194,14 +215,14 @@ export const InventoryManagementModal = ({
       const data = await hypixelService.fetchPlayerProfile(username.trim());
       setProfileData(data);
 
-      if (data.profiles.length === 0) {
+      const profile = defaultProfile(data);
+      if (!profile) {
         setError("No SkyBlock profiles found for this player");
         return;
       }
 
-      const mostRecent = data.profiles.reduce((prev, curr) => (curr.profile.last_save > prev.profile.last_save ? curr : prev));
-      setSelectedProfileId(mostRecent.profile.profile_id);
-      importProfileData(mostRecent, data.username);
+      setSelectedProfileId(profile.profile.profile_id);
+      importProfileData(profile, data.username);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch profile");
     } finally {
@@ -251,8 +272,6 @@ export const InventoryManagementModal = ({
 
   if (!open) return null;
 
-  const profileLabel = (profile: ProfileData["profile"]) =>
-    `${profile.cute_name}${profile.game_mode ? ` (${profile.game_mode})` : ""} - ${formatDate(profile.last_save)}`;
   const selectedProfile = sortedProfiles.find(({ profile }) => profile.profile_id === selectedProfileId)?.profile;
 
   return (

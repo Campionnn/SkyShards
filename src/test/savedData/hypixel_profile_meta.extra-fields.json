@@ -1,6 +1,6 @@
 {
   "key": "hypixel_profile_meta",
   "build": "future / hand-edited",
-  "notes": "Unknown extra fields are dropped; the three known ones load.",
+  "notes": "Unknown extra fields (uuid) are dropped; the known ones load: the three original ones, and gameMode since the import fixes (S2, 2026-12-07) record it.",
   "value": { "username": "Ke5o", "profileName": "Banana", "lastImportTime": 1781000000000, "uuid": "0f0e0d0c0b0a09080706050403020100", "gameMode": "ironman" }
 }
