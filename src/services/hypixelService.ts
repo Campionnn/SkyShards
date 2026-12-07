@@ -32,13 +32,13 @@ export interface HypixelProfileResponse {
   selected_profile_id: string | null;
 }
 
-/** SkyShards backend (proxied as /api by the Vite dev server). */
-const API_BASE_URL = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_TARGET || "https://api.skyshards.com";
+/** SkyShards backend (proxied as /api by the Vite dev server). Shared by both imports (this one and features/import). */
+export const SKYSHARDS_API_BASE: string = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_TARGET || "https://api.skyshards.com";
 
 export const hypixelService = {
   /** A player's Skyblock profiles, with owned shards and attribute levels. Throws with the backend's `detail` on failure. */
   async fetchPlayerProfile(username: string): Promise<HypixelProfileResponse> {
-    const response = await fetch(`${API_BASE_URL}/skyshards/profile/${encodeURIComponent(username)}`);
+    const response = await fetch(`${SKYSHARDS_API_BASE}/skyshards/profile/${encodeURIComponent(username)}`);
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));

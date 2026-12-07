@@ -290,6 +290,42 @@ export const saveHypixelProfileMeta = (meta: HypixelProfileMeta): void => profil
 export const loadHypixelProfileMeta = (): HypixelProfileMeta | null => profileMetaSlot.read();
 export const clearHypixelProfileMeta = (): void => profileMetaSlot.clear();
 
+// ─── Import: manual hunting sources ───
+
+/**
+ * What the player set for the sources Hypixel doesn't share (import v2's "manual" list: Century Cake, Hunting Hotspot,
+ * Eagle pets, …): source id → the chosen option value or number. Remembered across imports and profiles; ids the next
+ * import no longer lists are ignored there (`validChoices` in features/import), not deleted.
+ */
+export type ManualSourceChoices = Record<string, number | string>;
+
+const MAX_CHOICES = 64;
+
+/** Short ids with a short string or finite number; anything else is dropped. */
+export const sanitizeManualSourceChoices = (value: unknown): ManualSourceChoices => {
+  const clean: ManualSourceChoices = {};
+  if (!isPlainObject(value)) return clean;
+  for (const [id, choice] of Object.entries(value).slice(0, MAX_CHOICES)) {
+    if (id === "" || id.length > 80) continue;
+    if ((typeof choice === "string" && choice.length <= 80) || (typeof choice === "number" && Number.isFinite(choice))) clean[id] = choice;
+  }
+  return clean;
+};
+
+const manualSourcesSlot = createStorageSlot<ManualSourceChoices>("hunting_manual_sources", {
+  label: "manual hunting sources",
+  fallback: () => ({}),
+  deserialize: (raw) => sanitizeManualSourceChoices(JSON.parse(raw)),
+});
+
+export const loadManualSourceChoices = (): ManualSourceChoices => manualSourcesSlot.read();
+/** An empty record clears the entry. */
+export const saveManualSourceChoices = (choices: ManualSourceChoices): void => {
+  const clean = sanitizeManualSourceChoices(choices);
+  if (Object.keys(clean).length === 0) manualSourcesSlot.clear();
+  else manualSourcesSlot.write(clean);
+};
+
 // ─── Disabled shards ───
 
 const disabledShardsSlot = createStorageSlot<Set<string>>("inventory_disabled_shards", {
@@ -663,6 +699,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   "inventory",
   "owned_attributes",
   "hypixel_profile_meta",
+  "hunting_manual_sources",
   "inventory_disabled_shards",
   "inventory_spare_value_percent",
   "recipe_overrides",

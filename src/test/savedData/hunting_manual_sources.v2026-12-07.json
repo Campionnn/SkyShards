@@ -1,0 +1,6 @@
+{
+  "key": "hunting_manual_sources",
+  "build": "import v2 (S2, 2026-12-07) Things Hypixel doesn't share",
+  "notes": "Source id -> the chosen option value (select) or number: Century Cake off, Hunting Hotspot on, 2 Eagle pets.",
+  "value": { "centuryCake": 0, "huntingHotspot": 1, "eaglePets": 2 }
+}

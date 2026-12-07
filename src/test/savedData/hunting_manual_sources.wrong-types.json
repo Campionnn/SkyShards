@@ -1,0 +1,6 @@
+{
+  "key": "hunting_manual_sources",
+  "build": "hand-edited",
+  "notes": "Only short strings and finite numbers are kept (an object, null, a list and an empty id are dropped); whether a value fits its source is checked against the import's list when one is shown.",
+  "value": { "centuryCake": "on", "eaglePets": 2.5, "bestiary": { "level": 3 }, "salts": null, "huntingHotspot": [1], "": 1 }
+}

@@ -312,6 +312,21 @@ exports[`saved data fixtures > greenhouse_modal_seen.v2026-12-06-promo-version.j
 }
 `;
 
+exports[`saved data fixtures > hunting_manual_sources.v2026-12-07.json > survives the startup prune and loads without writing 1`] = `
+{
+  "centuryCake": 0,
+  "eaglePets": 2,
+  "huntingHotspot": 1,
+}
+`;
+
+exports[`saved data fixtures > hunting_manual_sources.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+{
+  "centuryCake": "on",
+  "eaglePets": 2.5,
+}
+`;
+
 exports[`saved data fixtures > hypixel_profile_meta.extended-wrong-types.json > survives the startup prune and loads without writing 1`] = `
 {
   "breakdown": {

@@ -17,6 +17,7 @@ import {
   loadGreenhousePromoSeen,
   loadHypixelProfileMeta,
   loadInventory,
+  loadManualSourceChoices,
   loadOptimizerSettings,
   loadOwnedAttributes,
   loadRecipeOverrides,
@@ -31,6 +32,7 @@ import {
   saveFormData,
   saveHypixelProfileMeta,
   saveInventory,
+  saveManualSourceChoices,
   saveOptimizerSettings,
   saveOwnedAttributes,
   saveProfileType,
@@ -41,6 +43,7 @@ import {
   saveUseInventory,
   setSaveEnabled,
   type HypixelProfileMeta,
+  type ManualSourceChoices,
   type OptimizerSettings,
 } from "./localStorage";
 
@@ -168,6 +171,8 @@ const ADAPTERS: Record<string, Adapter> = {
       if (meta !== null) saveHypixelProfileMeta(meta as HypixelProfileMeta);
     },
   },
+  // Import v2's manual sources (features/import/manualSources.ts); an empty record clears the entry.
+  hunting_manual_sources: { load: loadManualSourceChoices, save: (choices) => saveManualSourceChoices(choices as ManualSourceChoices) },
   inventory_disabled_shards: { load: loadDisabledShards, save: (disabled) => saveDisabledShards(disabled as Set<string>) },
   inventory_spare_value_percent: { load: loadSpareValuePercent, save: (percent) => saveSpareValuePercent(percent as number) },
   recipe_overrides: { load: loadRecipeOverrides, save: (overrides) => saveRecipeOverrides(overrides as RecipeOverride[]) },
