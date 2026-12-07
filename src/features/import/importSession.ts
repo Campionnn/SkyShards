@@ -9,25 +9,69 @@ import type { ImportRowKey } from "./fields";
 import { HuntingImportError, type HuntingStatsResponse } from "./huntingImport";
 import type { HypixelImportOptions } from "./importHost";
 import type { ManualChoices } from "./manualSources";
-import type { AppliedImport, ImportPreview } from "./preview";
+import type { AppliedImport, ImportPreview, ImportTicks, PreviewDetail } from "./preview";
 
 // ─── Ticks ───
 
 /**
- * The player's own ticks (row → ticked). A row they didn't touch follows its `defaultTicked`, so it updates when a
- * manual setting changes what the row would do; a row they touched keeps their choice. Cleared for a new answer.
+ * The player's own ticks: row key or shard-level form key → ticked. A row or level they didn't touch follows its
+ * `defaultTicked`, so it updates when a manual setting changes what it would do; one they touched keeps their choice.
+ * Cleared for a new answer. Shard Levels has no tick of its own: it is on, off or mixed by its changed levels' ticks.
  */
-export type TickOverrides = ReadonlyMap<ImportRowKey, boolean>;
+export type TickOverrides = ReadonlyMap<string, boolean>;
 
-/** The ticked rows of a preview. */
-export const tickedKeys = (preview: ImportPreview | null, overrides: TickOverrides): Set<ImportRowKey> =>
-  new Set((preview?.rows ?? []).filter((row) => overrides.get(row.key) ?? row.defaultTicked).map((row) => row.key));
+export type RowTickState = "on" | "off" | "mixed";
 
-/** Ticks (true), unticks (false) or flips (undefined) one row. */
-export const withTick = (overrides: TickOverrides, ticked: ReadonlySet<ImportRowKey>, key: ImportRowKey, value?: boolean): Map<ImportRowKey, boolean> =>
-  new Map(overrides).set(key, value ?? !ticked.has(key));
+/** The changed levels of the Shard Levels row (the ones with a tick). */
+const changedLevels = (preview: ImportPreview | null): PreviewDetail[] =>
+  preview?.rows.find((row) => row.key === "shardLevels")?.detail.filter((level) => level.changed) ?? [];
 
-/** How many ticked rows would change something (the Apply button's count). */
+/** The ticked shard levels (form keys); only changed levels have a tick. */
+export const tickedLevels = (preview: ImportPreview | null, overrides: TickOverrides): Set<string> =>
+  new Set(
+    changedLevels(preview)
+      .filter((level) => overrides.get(level.id) ?? level.defaultTicked ?? false)
+      .map((level) => level.id),
+  );
+
+/** The ticked rows of a preview; Shard Levels counts as ticked while any of its levels is. */
+export const tickedKeys = (preview: ImportPreview | null, overrides: TickOverrides): Set<ImportRowKey> => {
+  const levels = tickedLevels(preview, overrides);
+  return new Set(
+    (preview?.rows ?? []).filter((row) => (row.key === "shardLevels" ? levels.size > 0 : (overrides.get(row.key) ?? row.defaultTicked))).map((row) => row.key),
+  );
+};
+
+/** A row's checkbox: on, off, or mixed (Shard Levels with some levels ticked). */
+export const rowTickState = (preview: ImportPreview | null, overrides: TickOverrides, key: ImportRowKey): RowTickState => {
+  if (key === "shardLevels") {
+    const total = changedLevels(preview).length;
+    const ticked = tickedLevels(preview, overrides).size;
+    return ticked === 0 ? "off" : ticked === total ? "on" : "mixed";
+  }
+  return tickedKeys(preview, overrides).has(key) ? "on" : "off";
+};
+
+/** Ticks (true), unticks (false) or flips (undefined) one row; Shard Levels: all its changed levels (mixed → all on). */
+export const withTick = (overrides: TickOverrides, preview: ImportPreview | null, key: ImportRowKey, value?: boolean): Map<string, boolean> => {
+  const next = new Map(overrides);
+  const on = value ?? rowTickState(preview, overrides, key) !== "on";
+  if (key === "shardLevels") for (const level of changedLevels(preview)) next.set(level.id, on);
+  else next.set(key, on);
+  return next;
+};
+
+/** Ticks, unticks or flips one shard level (form key). */
+export const withLevelTick = (overrides: TickOverrides, preview: ImportPreview | null, levelKey: string, value?: boolean): Map<string, boolean> =>
+  new Map(overrides).set(levelKey, value ?? !tickedLevels(preview, overrides).has(levelKey));
+
+/** What `applyPreview` writes for these ticks. */
+export const ticksOf = (preview: ImportPreview | null, overrides: TickOverrides): ImportTicks => ({
+  rows: tickedKeys(preview, overrides),
+  levels: tickedLevels(preview, overrides),
+});
+
+/** How many ticked rows would change something (the Apply button's count; a mixed Shard Levels row is one). */
 export const tickedChangeCount = (preview: ImportPreview | null, ticked: ReadonlySet<ImportRowKey>): number =>
   (preview?.rows ?? []).filter((row) => row.changed && ticked.has(row.key)).length;
 
@@ -53,6 +97,13 @@ export interface ImportErrorState {
 }
 
 const isAbort = (error: unknown): boolean => typeof error === "object" && error !== null && (error as { name?: unknown }).name === "AbortError";
+
+/** While rate limited: when importing works again (ms since epoch), else null. */
+export const rateLimitedUntil = (error: ImportErrorState | null, now: number = Date.now()): number | null =>
+  error?.retryAt != null && error.retryAt > now ? error.retryAt : null;
+
+/** Whole seconds left until `at` (the countdown on the Import button), 0 once it has passed. */
+export const secondsUntil = (at: number | null, now: number = Date.now()): number => (at === null ? 0 : Math.max(0, Math.ceil((at - now) / 1000)));
 
 /** What the dialog says for a failed load; null for an abort (a newer load or closing the dialog: nothing to say). */
 export const importErrorOf = (error: unknown, now: number = Date.now()): ImportErrorState | null => {

@@ -14,17 +14,24 @@ const counts = (key: ImportRowKey) => importField(key) as CountsImportField;
 const apply = (key: ImportRowKey, raw: unknown) => importField(key).apply(raw, ctx);
 
 describe("IMPORT_FIELDS", () => {
-  it("has one row per key, in preview order, and only Kuudra starts unticked", () => {
-    expect(IMPORT_FIELDS.map((f) => f.key)).toEqual([
-      "ironman",
-      "huntingFortune",
-      "safariFortune",
-      "shardLevels",
-      "kuudraTier",
-      "ownedAttributes",
-      "inventory",
+  it("has one row per key, in preview order, with the approved labels", () => {
+    expect(IMPORT_FIELDS.map((f) => [f.key, f.label])).toEqual([
+      ["ironman", "Profile type"],
+      ["huntingFortune", "Hunting Fortune"],
+      ["safariFortune", "Safari Hunting Fortune"],
+      ["shardLevels", "Shard Levels"],
+      ["kuudraTier", "Kuudra Tier"],
+      ["ownedAttributes", "Attributes"],
+      ["inventory", "Inventory"],
     ]);
-    expect(IMPORT_FIELDS.filter((f) => !f.defaultTicked).map((f) => f.key)).toEqual(["kuudraTier"]);
+  });
+
+  it("starts Kuudra unticked, and the profile type only towards a mode without Bazaar", () => {
+    expect(IMPORT_FIELDS.filter((f) => f.defaultTicked === false).map((f) => f.key)).toEqual(["kuudraTier"]);
+    const mode = form("ironman").defaultTicked;
+    expect(typeof mode).toBe("function");
+    expect(typeof mode === "function" && mode({ ironManView: true })).toBe(true);
+    expect(typeof mode === "function" && mode({ ironManView: false })).toBe(false);
   });
 
   it("profile type: booleans only", () => {

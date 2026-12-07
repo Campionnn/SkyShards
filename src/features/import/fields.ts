@@ -19,13 +19,16 @@ interface ImportFieldBase {
   key: ImportRowKey;
   label: string;
   source: ImportSource;
-  /** Ticked in the preview when it changes something (Kuudra: completed ≠ farmed, so it's only a suggestion). */
-  defaultTicked: boolean;
 }
 
 /** A row that writes calculator form fields. */
 export interface FormImportField extends ImportFieldBase {
   kind: "form";
+  /**
+   * Ticked in the preview when it changes something, or only offered (a suggestion): Kuudra always (completed ≠
+   * farmed); the profile type depending on the way it would switch (a function of the imported values).
+   */
+  defaultTicked: boolean | ((patch: ImportedFormFields) => boolean);
   /** The form fields it writes. */
   formKeys: readonly ImportedFormKey[];
   /** The form values for a raw value, or null when it is missing/invalid. */
@@ -52,6 +55,7 @@ export interface CountsImport {
 /** A row that replaces one of the player's count maps. */
 export interface CountsImportField extends ImportFieldBase {
   kind: "inventory" | "ownedAttributes";
+  defaultTicked: boolean;
   apply: (raw: unknown, ctx: ImportContext) => CountsImport | null;
 }
 
@@ -108,10 +112,12 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
   {
     kind: "form",
     key: "ironman",
-    label: "Profile Type",
+    label: "Profile type",
     source: { from: "stats", stat: "ironman" },
     formKeys: ["ironManView"],
-    defaultTicked: true,
+    // Owner decision 2: a fact towards a mode without Bazaar (Ironman, Stranded, Bingo: the server's `ironman`); only a
+    // suggestion Ironman → Normal, since a Normal player may keep the Ironman view (times) on purpose.
+    defaultTicked: (patch) => patch.ironManView === true,
     apply: (raw) => (typeof raw === "boolean" ? { ironManView: raw } : null),
     format: formatValue,
   },
@@ -165,7 +171,7 @@ export const IMPORT_FIELDS: readonly ImportField[] = [
     format: formatValue,
   },
   { kind: "ownedAttributes", key: "ownedAttributes", label: "Attributes", source: { from: "attributes" }, defaultTicked: true, apply: ownedAttributesFrom },
-  { kind: "inventory", key: "inventory", label: "Shards Owned", source: { from: "shards" }, defaultTicked: true, apply: inventoryFrom },
+  { kind: "inventory", key: "inventory", label: "Inventory", source: { from: "shards" }, defaultTicked: true, apply: inventoryFrom },
 ];
 
 export const importField = (key: ImportRowKey): ImportField => IMPORT_FIELDS.find((field) => field.key === key)!;

@@ -159,7 +159,7 @@ describe("fetchHuntingStats", () => {
     expect(isValidUsername("x".repeat(26))).toBe(false);
     const fetchMock = respond({});
     vi.stubGlobal("fetch", fetchMock);
-    await expect(fetchHuntingStats("../etc")).rejects.toMatchObject({ status: 400, message: expect.stringContaining("Minecraft username") });
+    await expect(fetchHuntingStats("../etc")).rejects.toMatchObject({ status: 400, message: "Enter a Minecraft username: letters, digits and _." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -65,7 +65,8 @@ export const USERNAME_RE = /^[A-Za-z0-9_]{1,25}$/;
 
 export const isValidUsername = (name: string): boolean => USERNAME_RE.test(name.trim());
 
-const INVALID_USERNAME = "Enter a Minecraft username (letters, digits and _, up to 25).";
+/** Approved wording (no length claim: a few legacy names are longer than 16). */
+export const INVALID_USERNAME = "Enter a Minecraft username: letters, digits and _.";
 const UNREACHABLE = "Could not reach the SkyShards server. Check your connection.";
 
 /**

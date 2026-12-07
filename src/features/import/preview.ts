@@ -20,15 +20,26 @@ export interface ImportCurrent {
   ownedAttributes: ReadonlyMap<string, number>;
 }
 
-/** One line under a row: a shard level (id = form key) or one shard's count (id = site shard id). */
+/**
+ * One line under a row: a shard level (id = its form key; each changed level has its own tick) or one shard's count
+ * (id = site shard id; 0 = not owned).
+ */
 export interface PreviewDetail {
   id: string;
   label: string;
   from: number;
   to: number;
   changed: boolean;
+  /** Levels: whether its tick starts on (changed and not edited since). */
+  defaultTicked?: boolean;
   /** Levels: changed by hand after the last import of this profile, and the import would overwrite it. */
   edited?: boolean;
+  /** Levels: the import lowers it (flagged like a removal). */
+  lowered?: true;
+  /** Counts: a new type, one that goes, or a different count. */
+  change?: "added" | "removed" | "changed";
+  /** Attributes: Hypixel's count was above the rarity's cap; `to` is the cap. */
+  capped?: { count: number; cap: number };
 }
 
 export interface CountsDiff {
@@ -41,6 +52,9 @@ export interface CountsDiff {
   totalAfter: number;
 }
 
+/** Removing this many types (or attributes) adds a warning (owner decision 5: warn only, the row stays ticked). */
+export const MANY_REMOVED = 10;
+
 /** Why a changed row starts unticked: edited by hand since the last import, or only a suggestion (Kuudra tier). */
 export type PreviewReason = "edited" | "suggestion";
 
@@ -51,16 +65,18 @@ interface PreviewRowBase {
   from: string;
   /** Imported value, as text. */
   to: string;
-  /** Levels: all 9; counts: the biggest changes (`TOP_CHANGES`). */
+  /** Levels: all 9; counts: the biggest changes (capped attributes first), `more` not listed. */
   detail: PreviewDetail[];
   changed: boolean;
+  /** Shard Levels: on when any of its levels starts ticked (its state is its levels'; see importSession.ts). */
   defaultTicked: boolean;
+  /** Why a changed row (or, for Shard Levels, some level) starts unticked. */
   reason: PreviewReason | null;
 }
 
 export interface FormPreviewRow extends PreviewRowBase {
   kind: "form";
-  /** The form values it writes. */
+  /** The form values it writes (Shard Levels: all 9; only the ticked levels are written). */
   patch: ImportedFormFields;
 }
 
@@ -69,8 +85,12 @@ export interface CountsPreviewRow extends PreviewRowBase {
   /** The new map (replaces the current one). */
   counts: ReadonlyMap<string, number>;
   diff: CountsDiff;
-  /** Attributes above their rarity's cap, stored as the cap (A7). */
-  capped: (CappedCount & { label: string })[];
+  /** `diff.removedTypes` ≥ `MANY_REMOVED`: warn ("Removes 72 shard types you have now"). */
+  removesMany: boolean;
+  /** Attributes above their rarity's cap, stored as the cap (A7); the ones that change are marked in `detail`. */
+  cappedCount: number;
+  /** Changes not listed in `detail`. */
+  more: number;
 }
 
 export type PreviewRow = FormPreviewRow | CountsPreviewRow;
@@ -130,30 +150,32 @@ const formRow = (field: FormImportField, patch: ImportedFormFields, current: Imp
     differs(key) && previousFields !== null && previousFields[key] !== undefined && formValue(current.form, key) !== previousFields[key];
   const changed = keys.some(differs);
   const edited = keys.some(overwritesEdit);
-  let from: string;
-  let to: string;
-  let detail: PreviewDetail[] = [];
+  const ticksByDefault = typeof field.defaultTicked === "function" ? field.defaultTicked(patch) : field.defaultTicked;
+  const reason: PreviewReason | null = !changed ? null : edited ? "edited" : ticksByDefault ? null : "suggestion";
   if (field.key === "shardLevels") {
-    detail = keys.map((key) => {
+    // A tick per level: an edited level starts off on its own, the others as the row would.
+    const detail: PreviewDetail[] = keys.map((key) => {
       const before = Number(formValue(current.form, key));
       const after = Number(patch[key]);
+      const isEdited = overwritesEdit(key);
       return {
         id: key,
         label: LEVEL_LABEL.get(key) ?? key,
         from: before,
         to: after,
         changed: before !== after,
-        ...(overwritesEdit(key) ? { edited: true } : {}),
+        defaultTicked: before !== after && !isEdited && ticksByDefault,
+        ...(isEdited ? { edited: true } : {}),
+        ...(after < before ? { lowered: true as const } : {}),
       };
     });
-    from = levelSummary(detail, "from");
-    to = levelSummary(detail, "to");
-  } else {
-    from = keys.map((key) => field.format(key, formValue(current.form, key))).join(", ");
-    to = keys.map((key) => field.format(key, patch[key])).join(", ");
+    const from = levelSummary(detail, "from");
+    const to = levelSummary(detail, "to");
+    return { kind: "form", key: field.key, label: field.label, from, to, detail, changed, defaultTicked: detail.some((d) => d.defaultTicked), reason, patch };
   }
-  const reason: PreviewReason | null = !changed ? null : edited ? "edited" : field.defaultTicked ? null : "suggestion";
-  return { kind: "form", key: field.key, label: field.label, from, to, detail, changed, defaultTicked: changed && reason === null, reason, patch };
+  const from = keys.map((key) => field.format(key, formValue(current.form, key))).join(", ");
+  const to = keys.map((key) => field.format(key, patch[key])).join(", ");
+  return { kind: "form", key: field.key, label: field.label, from, to, detail: [], changed, defaultTicked: changed && reason === null, reason, patch };
 };
 
 const countsDiff = (before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>): CountsDiff => {
@@ -169,12 +191,32 @@ const countsDiff = (before: ReadonlyMap<string, number>, after: ReadonlyMap<stri
   return { typesBefore: before.size, typesAfter: after.size, addedTypes, removedTypes, changedTypes, totalBefore: total(before), totalAfter: total(after) };
 };
 
-const topChanges = (before: ReadonlyMap<string, number>, after: ReadonlyMap<string, number>, ctx: ImportContext): PreviewDetail[] =>
-  [...new Set([...before.keys(), ...after.keys()])]
-    .map((id) => ({ id, label: ctx.shards.get(id)?.name ?? id, from: before.get(id) ?? 0, to: after.get(id) ?? 0, changed: true }))
-    .filter((d) => d.from !== d.to)
-    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from) || compareShardKeys(a.id, b.id))
-    .slice(0, TOP_CHANGES);
+/** Every count that changes, capped attributes first, then the biggest changes. */
+const countChanges = (
+  before: ReadonlyMap<string, number>,
+  after: ReadonlyMap<string, number>,
+  capped: readonly CappedCount[],
+  ctx: ImportContext,
+): PreviewDetail[] => {
+  const cappedById = new Map(capped.map((c) => [c.id, c]));
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .filter((id) => (before.get(id) ?? 0) !== (after.get(id) ?? 0))
+    .map((id): PreviewDetail => {
+      const from = before.get(id) ?? 0;
+      const to = after.get(id) ?? 0;
+      const cap = cappedById.get(id);
+      return {
+        id,
+        label: ctx.shards.get(id)?.name ?? id,
+        from,
+        to,
+        changed: true,
+        change: !before.has(id) ? "added" : !after.has(id) ? "removed" : "changed",
+        ...(cap ? { capped: { count: cap.count, cap: cap.cap } } : {}),
+      };
+    })
+    .sort((a, b) => Number(!!b.capped) - Number(!!a.capped) || Math.abs(b.to - b.from) - Math.abs(a.to - a.from) || compareShardKeys(a.id, b.id));
+};
 
 const countsRow = (
   field: CountsImportField,
@@ -186,6 +228,7 @@ const countsRow = (
   const before = field.kind === "inventory" ? current.inventory : current.ownedAttributes;
   const diff = countsDiff(before, counts);
   const changed = diff.addedTypes + diff.removedTypes + diff.changedTypes > 0;
+  const changes = countChanges(before, counts, capped, ctx);
   const text =
     field.kind === "inventory"
       ? (types: number, total: number) => `${count(types)} types · ${count(total)} shards`
@@ -196,13 +239,15 @@ const countsRow = (
     label: field.label,
     from: text(diff.typesBefore, diff.totalBefore),
     to: text(diff.typesAfter, diff.totalAfter),
-    detail: topChanges(before, counts, ctx),
+    detail: changes.slice(0, TOP_CHANGES),
     changed,
     defaultTicked: changed && field.defaultTicked,
     reason: changed && !field.defaultTicked ? "suggestion" : null,
     counts,
     diff,
-    capped: capped.map((c) => ({ ...c, label: ctx.shards.get(c.id)?.name ?? c.id })).sort((a, b) => compareShardKeys(a.id, b.id)),
+    removesMany: diff.removedTypes >= MANY_REMOVED,
+    cappedCount: capped.length,
+    more: Math.max(0, changes.length - TOP_CHANGES),
   };
 };
 
@@ -264,26 +309,45 @@ export interface AppliedImport {
 }
 
 /**
- * Everything to write for the ticked rows, at once. `meta.fields` = the form values that agree with Hypixel after the
- * apply: the last import's (same player and profile only; another one starts fresh), then the ticked rows and the
- * rows that changed nothing (their value already is Hypixel's). A changed row left unticked keeps the last import's
- * value there, so it shows as "edited".
+ * What to apply: the ticked rows, and the ticked shard levels (form keys). Without `levels`, a ticked Shard Levels row
+ * writes all of them; with it, the levels alone decide (the row's tick is theirs).
  */
-export const applyPreview = (preview: ImportPreview, ticked: Iterable<ImportRowKey>, now: number = Date.now()): AppliedImport => {
-  const tickedKeys = new Set(ticked);
-  const formPatch: ImportedFormFields = {};
-  const agreed: ImportedFormFields = {};
+export interface ImportTicks {
+  rows: Iterable<ImportRowKey>;
+  levels?: Iterable<string>;
+}
+
+const isImportTicks = (ticks: Iterable<ImportRowKey> | ImportTicks): ticks is ImportTicks => !(Symbol.iterator in ticks);
+
+/**
+ * Everything to write for the ticked rows, at once. `meta.fields` = the form values that agree with Hypixel after the
+ * apply: the last import's (same player and profile only; another one starts fresh), then the ticked rows (levels) and
+ * the ones that changed nothing (their value already is Hypixel's). A changed row or level left unticked keeps the last
+ * import's value there, so it shows as "edited".
+ */
+export const applyPreview = (preview: ImportPreview, ticks: Iterable<ImportRowKey> | ImportTicks, now: number = Date.now()): AppliedImport => {
+  const tickedRows = new Set(isImportTicks(ticks) ? ticks.rows : ticks);
+  const tickedLevels = isImportTicks(ticks) && ticks.levels !== undefined ? new Set(ticks.levels) : null;
+  const formPatch: Record<string, unknown> = {};
+  const agreed: Record<string, unknown> = {};
   const applied: Omit<AppliedImport, "formPatch" | "meta"> = {};
   for (const row of preview.rows) {
-    const isTicked = tickedKeys.has(row.key);
-    if (row.kind === "form") {
+    const isTicked = tickedRows.has(row.key);
+    if (row.kind === "form" && row.key === "shardLevels") {
+      for (const level of row.detail) {
+        const value = row.patch[level.id as ImportedFormKey];
+        const on = tickedLevels ? tickedLevels.has(level.id) : isTicked;
+        if (on) formPatch[level.id] = value;
+        if (on || !level.changed) agreed[level.id] = value;
+      }
+    } else if (row.kind === "form") {
       if (isTicked) Object.assign(formPatch, row.patch);
       if (isTicked || !row.changed) Object.assign(agreed, row.patch);
     } else if (isTicked) {
       applied[row.kind] = new Map(row.counts);
     }
   }
-  const fields: ImportedFormFields = { ...preview.previousFields, ...agreed };
+  const fields: ImportedFormFields = { ...preview.previousFields, ...(agreed as ImportedFormFields) };
   const meta: HypixelProfileMeta = {
     username: preview.username,
     profileName: preview.profileName,
@@ -293,7 +357,7 @@ export const applyPreview = (preview: ImportPreview, ticked: Iterable<ImportRowK
     ...(Object.keys(fields).length > 0 ? { fields } : {}),
     ...(Object.keys(preview.breakdown).length > 0 ? { breakdown: preview.breakdown } : {}),
   };
-  return { formPatch, ...applied, meta };
+  return { formPatch: formPatch as ImportedFormFields, ...applied, meta };
 };
 
 /** A form field's badge: imported from Hypixel and unchanged, edited since, or not imported. */

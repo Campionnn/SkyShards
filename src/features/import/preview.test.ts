@@ -94,6 +94,8 @@ const IMPORTED_LEVELS = {
   tiamatLevel: 0,
   crocodileLevel: 4,
 };
+/** The imported levels a default form (all 0) already has. */
+const UNCHANGED_LEVELS = { lizardKingLevel: 0, leviathanLevel: 0, seaSerpentLevel: 0, tiamatLevel: 0 };
 
 const current = (form: Partial<CalculationFormData> = {}, rest: Partial<Omit<ImportCurrent, "form">> = {}): ImportCurrent => ({
   form: { ...DEFAULT_FORM, ...form },
@@ -144,7 +146,22 @@ describe("buildPreview", () => {
     const levels = formRow(preview, "shardLevels");
     expect(levels.patch).toEqual(IMPORTED_LEVELS);
     expect(levels.detail).toHaveLength(9);
-    expect(levels.detail.find((d) => d.id === "crocodileLevel")).toEqual({ id: "crocodileLevel", label: "Crocodile", from: 0, to: 4, changed: true });
+    expect(levels.detail.find((d) => d.id === "crocodileLevel")).toEqual({
+      id: "crocodileLevel",
+      label: "Crocodile",
+      from: 0,
+      to: 4,
+      changed: true,
+      defaultTicked: true,
+    });
+    expect(levels.detail.find((d) => d.id === "tiamatLevel")).toEqual({
+      id: "tiamatLevel",
+      label: "Tiamat",
+      from: 0,
+      to: 0,
+      changed: false,
+      defaultTicked: false,
+    });
     expect(levels.detail.filter((d) => d.changed).map((d) => d.label)).toEqual(["Newt", "Salamander", "Python", "King Cobra", "Crocodile"]);
     expect(levels.from).toBe("Newt 0, Salamander 0 (+3 more)");
     expect(levels.to).toBe("Newt 6, Salamander 10 (+3 more)");
@@ -155,21 +172,44 @@ describe("buildPreview", () => {
     expect(inventory.diff).toEqual({ typesBefore: 3, typesAfter: 7, addedTypes: 5, removedTypes: 1, changedTypes: 1, totalBefore: 117, totalAfter: 112 });
     expect(inventory.from).toBe("3 types · 117 shards");
     expect(inventory.to).toBe("7 types · 112 shards");
-    expect(inventory.detail.map((d) => [d.id, d.from, d.to])).toEqual([
-      ["R39", 100, 0],
-      ["C1", 5, 64],
-      ["U25", 0, 20],
-      ["U73", 0, 7],
-      ["C48", 0, 4],
-      ["R9", 0, 3],
-      ["L52", 0, 2],
+    expect(inventory.detail.map((d) => [d.id, d.from, d.to, d.change])).toEqual([
+      ["R39", 100, 0, "removed"],
+      ["C1", 5, 64, "changed"],
+      ["U25", 0, 20, "added"],
+      ["U73", 0, 7, "added"],
+      ["C48", 0, 4, "added"],
+      ["R9", 0, 3, "added"],
+      ["L52", 0, 2, "added"],
     ]);
+    expect(inventory).toMatchObject({ removesMany: false, cappedCount: 0, more: 0 });
     expect(Object.fromEntries(inventory.counts)).toEqual({ C1: 64, C35: 12, U25: 20, R9: 3, C48: 4, L52: 2, U73: 7 });
   });
 
-  it("caps attributes above their rarity's max and flags them (A7)", () => {
+  it("warns when the replacement removes many types, and counts what the details leave out", () => {
+    const many = new Map(Array.from({ length: 12 }, (_, i) => [`C${i + 2}`, 1] as [string, number]));
+    const inventory = countsRow(buildPreview(RESPONSE, current({}, { inventory: many }), ctx, null), "inventory");
+    expect(inventory.diff).toMatchObject({ removedTypes: 12, addedTypes: 7, changedTypes: 0 });
+    // Owner decision 5: warn only, the row stays ticked.
+    expect(inventory).toMatchObject({ removesMany: true, defaultTicked: true, reason: null });
+    expect(inventory.detail).toHaveLength(8);
+    expect(inventory.more).toBe(11);
+    const nine = new Map([...many].slice(0, 9));
+    expect(countsRow(buildPreview(RESPONSE, current({}, { inventory: nine }), ctx, null), "inventory").removesMany).toBe(false);
+  });
+
+  it("caps attributes above their rarity's max and marks them in place (A7)", () => {
     const attributes = countsRow(preview, "ownedAttributes");
-    expect(attributes.capped).toEqual([{ id: "R54", count: 232, cap: 48, label: "King Cobra" }]);
+    expect(attributes.cappedCount).toBe(1);
+    expect(attributes.detail[0]).toEqual({
+      id: "R54",
+      label: "King Cobra",
+      from: 232,
+      to: 48,
+      changed: true,
+      change: "changed",
+      capped: { count: 232, cap: 48 },
+    });
+    expect(attributes.detail.filter((d) => d.capped)).toHaveLength(1);
     expect(attributes.counts.get("R54")).toBe(48);
     expect(attributes.from).toBe("2 attributes");
     expect(attributes.to).toBe("7 attributes");
@@ -215,7 +255,7 @@ describe("buildPreview", () => {
   it("leaves out rows the server couldn't read", () => {
     const off = buildPreview({ ...RESPONSE, shards: null, attributes: null, stats: { ironman: false } }, current(), ctx, null);
     expect(off.rows.map((r) => r.key)).toEqual(["ironman"]);
-    expect(formRow(off, "ironman")).toMatchObject({ from: "Ironman", to: "Normal", defaultTicked: true });
+    expect(formRow(off, "ironman")).toMatchObject({ from: "Ironman", to: "Normal", changed: true });
     expect(off.unknown).toEqual({ shards: [], attributes: [] });
     const odd = buildPreview({ ...RESPONSE, stats: { huntingFortune: "lots", kuudraTierCompleted: "t9" } }, current(), ctx, null);
     expect(odd.rows.map((r) => r.key)).toEqual(["shardLevels", "ownedAttributes", "inventory"]);
@@ -233,12 +273,29 @@ describe("edited fields (IMP-06)", () => {
     expect(p.previousFields).toEqual(fields);
   });
 
-  it("flags the edited level and leaves the whole levels row unticked", () => {
-    const p = buildPreview(RESPONSE, current({ ...IMPORTED_LEVELS, crocodileLevel: 7 }), ctx, { ...META, fields });
+  it("starts only the edited level unticked (the row is then mixed); all levels edited → the row is off", () => {
+    // Crocodile edited 4 → 7 since the last import; Newt and Tiamat simply differ from Hypixel (no earlier value).
+    const p = buildPreview(RESPONSE, current({ ...IMPORTED_LEVELS, crocodileLevel: 7, newtLevel: 3, tiamatLevel: 2 }), ctx, {
+      ...META,
+      fields: { ...fields, newtLevel: undefined, tiamatLevel: undefined },
+    });
     const levels = formRow(p, "shardLevels");
-    expect(levels).toMatchObject({ changed: true, defaultTicked: false, reason: "edited" });
-    expect(levels.detail.filter((d) => d.edited).map((d) => d.id)).toEqual(["crocodileLevel"]);
+    expect(levels).toMatchObject({ changed: true, defaultTicked: true, reason: "edited" });
+    expect(levels.detail.filter((d) => d.changed).map((d) => [d.id, d.defaultTicked, d.edited ?? false, d.lowered ?? false])).toEqual([
+      ["newtLevel", true, false, false],
+      ["tiamatLevel", true, false, true],
+      ["crocodileLevel", false, true, true],
+    ]);
     expect(levels.detail.find((d) => d.id === "pythonLevel")).not.toHaveProperty("edited");
+
+    const onlyEdited = formRow(buildPreview(RESPONSE, current({ ...IMPORTED_LEVELS, crocodileLevel: 7 }), ctx, { ...META, fields }), "shardLevels");
+    expect(onlyEdited).toMatchObject({ changed: true, defaultTicked: false, reason: "edited" });
+  });
+
+  it("flags lowered levels", () => {
+    const p = buildPreview(RESPONSE, current({ salamanderLevel: 10, crocodileLevel: 9, newtLevel: 6 }), ctx, null);
+    const lowered = formRow(p, "shardLevels").detail.filter((d) => d.lowered);
+    expect(lowered.map((d) => [d.id, d.from, d.to])).toEqual([["crocodileLevel", 9, 4]]);
   });
 
   it("doesn't call anything edited for another profile, another player or an old record", () => {
@@ -252,6 +309,48 @@ describe("edited fields (IMP-06)", () => {
       expect(formRow(p, "huntingFortune"), JSON.stringify(meta)).toMatchObject({ defaultTicked: true, reason: null });
       expect(p.previousFields).toEqual({});
     }
+  });
+});
+
+describe("profile type (owner decision 2)", () => {
+  const withMode = (ironman: boolean) => ({ ...RESPONSE, stats: { ...RESPONSE.stats, ironman } });
+
+  it("is ticked towards a mode without Bazaar when the site is on Normal", () => {
+    expect(formRow(buildPreview(withMode(true), current({ ironManView: false }), ctx, null), "ironman")).toMatchObject({
+      label: "Profile type",
+      from: "Normal",
+      to: "Ironman",
+      changed: true,
+      defaultTicked: true,
+      reason: null,
+    });
+  });
+
+  it("is only a suggestion (unticked) from Ironman to Normal", () => {
+    expect(formRow(buildPreview(withMode(false), current({ ironManView: true }), ctx, null), "ironman")).toMatchObject({
+      from: "Ironman",
+      to: "Normal",
+      changed: true,
+      defaultTicked: false,
+      reason: "suggestion",
+    });
+  });
+
+  it("follows the edited-since rule like every field", () => {
+    // Imported as Ironman, switched to Normal by hand since; Hypixel still says Ironman: the player's choice is kept.
+    const edited = buildPreview(withMode(true), current({ ironManView: false }), ctx, { ...META, fields: { ironManView: true } });
+    expect(formRow(edited, "ironman")).toMatchObject({ changed: true, defaultTicked: false, reason: "edited" });
+    // The last import already said Normal and the player is still on it: not edited, a plain change towards no Bazaar.
+    const moved = buildPreview(withMode(true), current({ ironManView: false }), ctx, { ...META, fields: { ironManView: false } });
+    expect(formRow(moved, "ironman")).toMatchObject({ defaultTicked: true, reason: null });
+  });
+
+  it("is unchanged (no tick) when the modes agree", () => {
+    expect(formRow(buildPreview(withMode(false), current({ ironManView: false }), ctx, null), "ironman")).toMatchObject({
+      changed: false,
+      defaultTicked: false,
+      reason: null,
+    });
   });
 });
 
@@ -281,7 +380,29 @@ describe("applyPreview", () => {
     expect(applied.formPatch).toEqual({ kuudraTier: "t5" });
     expect(applied).not.toHaveProperty("inventory");
     expect(applied).not.toHaveProperty("ownedAttributes");
-    expect(applied.meta.fields).toEqual({ ironManView: true, kuudraTier: "t5" });
+    // Recorded: what agrees with Hypixel after the apply, i.e. Kuudra, the unchanged profile type and unchanged levels.
+    expect(applied.meta.fields).toEqual({ ironManView: true, kuudraTier: "t5", ...UNCHANGED_LEVELS });
+  });
+
+  it("writes only the ticked levels; an unticked level keeps the last import's value in the meta", () => {
+    const previous = { crocodileLevel: 2, newtLevel: 3 };
+    const preview = buildPreview(RESPONSE, current({ crocodileLevel: 7, newtLevel: 3 }), ctx, { ...META, fields: previous });
+    // Crocodile edited since (2 → 7): its tick starts off. Newt (3 → 6) and the others start on.
+    const levels = ["newtLevel", "salamanderLevel", "pythonLevel", "kingCobraLevel"];
+    const applied = applyPreview(preview, { rows: ["huntingFortune"], levels }, 5);
+    expect(applied.formPatch).toEqual({ hunterFortune: 152, newtLevel: 6, salamanderLevel: 10, pythonLevel: 2, kingCobraLevel: 10 });
+    expect(applied.meta.fields).toEqual({
+      ...UNCHANGED_LEVELS,
+      crocodileLevel: 2,
+      newtLevel: 6,
+      salamanderLevel: 10,
+      pythonLevel: 2,
+      kingCobraLevel: 10,
+      hunterFortune: 152,
+      ironManView: true,
+    });
+    // No level ticked: none written, even with the row key.
+    expect(applyPreview(preview, { rows: ["shardLevels"], levels: [] }).formPatch).toEqual({});
   });
 
   it("merges with the last import's values for the same player and profile; another profile starts fresh", () => {
@@ -299,7 +420,7 @@ describe("applyPreview", () => {
     });
 
     const other = buildPreview(RESPONSE, form, ctx, { ...META, fields: previous, profileId: "p-apple" });
-    expect(applyPreview(other, ["safariFortune"]).meta.fields).toEqual({ ironManView: true, safariFortune: 24 });
+    expect(applyPreview(other, ["safariFortune"]).meta.fields).toEqual({ ironManView: true, safariFortune: 24, ...UNCHANGED_LEVELS });
   });
 
   it("re-importing right after an apply changes nothing but the suggestion", () => {

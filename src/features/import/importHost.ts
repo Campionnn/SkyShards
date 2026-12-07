@@ -4,7 +4,8 @@ import { useSyncExternalStore } from "react";
  * Who shows "Import from Hypixel" (IMP-09): the calculator's import card, the header profile chip and Manage
  * Inventory's import line all call `openHypixelImport`, and the one app-wide dialog (its host, mounted once in the
  * layout) shows whatever was asked last. Like `features/profile/manageInventory.ts`, without React state, so any code
- * can ask. Nothing is fetched until a request says so (`autoStart`) or the player presses Import.
+ * can ask. Nothing is fetched until a request says so (`autoStart`) or the player presses Import. It also keeps the
+ * last apply's Undo, in memory only, for "Undo import" on every entry point.
  */
 
 export interface HypixelImportOptions {
@@ -62,3 +63,40 @@ export const closeHypixelImport = (): void => {
 /** The open request (null = closed); the host renders the dialog while there is one. */
 export const useHypixelImportRequest = (): HypixelImportRequest | null =>
   useSyncExternalStore(subscribeHypixelImport, getHypixelImportRequest, getHypixelImportRequest);
+
+// ─── Undo that lasts (review P1-2, owner decision 5) ───
+
+/** The id of the "Imported …" toast, so undoing from the summary's "Undo import" can dismiss it. */
+export const IMPORT_TOAST_ID = "hypixel-import";
+
+let lastUndo: (() => void) | null = null;
+
+/** The last apply's Undo while it can still run; null after it ran, after the next apply, and after a reload. */
+export const getLastUndo = (): (() => void) | null => lastUndo;
+
+/**
+ * Keeps `undo` as the last import's Undo (an older one can't run any more) and returns the one to hand out (the
+ * toast's button and "Undo import" both call it): it runs once, only while it is still the last one, and clears
+ * itself. `null` forgets the last one.
+ */
+export const setLastUndo = (undo: (() => void) | null): (() => void) | null => {
+  if (undo === null) {
+    if (lastUndo !== null) {
+      lastUndo = null;
+      emit();
+    }
+    return null;
+  }
+  const once = () => {
+    if (lastUndo !== once) return;
+    lastUndo = null;
+    undo();
+    emit();
+  };
+  lastUndo = once;
+  emit();
+  return once;
+};
+
+/** The last import's Undo, or null ("Undo import" shows while there is one). */
+export const useLastImportUndo = (): (() => void) | null => useSyncExternalStore(subscribeHypixelImport, getLastUndo, getLastUndo);

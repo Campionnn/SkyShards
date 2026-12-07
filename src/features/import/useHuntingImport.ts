@@ -4,16 +4,22 @@ import { useYou } from "../profile/useYou";
 import { setInventory, setOwnedAttributes, setProfileMeta } from "../profile/youStore";
 import type { ImportRowKey } from "./fields";
 import { fetchHuntingStats, isValidUsername, profilesInPickerOrder, type HuntingProfile, type HuntingStatsResponse } from "./huntingImport";
-import type { HypixelImportRequest } from "./importHost";
+import { setLastUndo, type HypixelImportRequest } from "./importHost";
 import {
   importErrorOf,
   initialUsername,
   keepsResponse,
+  rateLimitedUntil,
+  rowTickState,
   tickedChangeCount,
   tickedKeys,
+  tickedLevels,
+  ticksOf,
+  withLevelTick,
   withTick,
   writeImport,
   type ImportErrorState,
+  type RowTickState,
   type TickOverrides,
 } from "./importSession";
 import { rememberChoices, rememberedChoices, type ManualChoices, type ManualSource, type ManualValue } from "./manualSources";
@@ -25,7 +31,7 @@ export interface HuntingImportSession {
   setUsername: (username: string) => void;
   /** The username field holds a valid Minecraft name. */
   canImport: boolean;
-  /** Fetches the username field's player (Hypixel's active profile). */
+  /** Fetches the username field's player (Hypixel's active profile). Does nothing while rate limited. */
   load: () => void;
   /** Fetches another profile of the answered player; the current preview stays on screen while it loads. */
   selectProfile: (profileId: string) => void;
@@ -33,6 +39,13 @@ export interface HuntingImportSession {
   cancel: () => void;
   loading: boolean;
   error: ImportErrorState | null;
+  /** Forgets the error (e.g. once a rate limit's countdown is over). */
+  dismissError: () => void;
+  /**
+   * While rate limited: when importing works again (ms since epoch; the Import button's countdown, see `secondsUntil`).
+   * Read at render: the UI keeps its own timer and treats a past time as over.
+   */
+  retryAt: number | null;
   response: HuntingStatsResponse | null;
   /** The answered player's profiles, Hypixel's active one first. */
   profiles: HuntingProfile[];
@@ -45,16 +58,25 @@ export interface HuntingImportSession {
   setChoice: (id: string, value: ManualValue) => void;
   /** Every manual source back to its default. */
   resetChoices: () => void;
+  /** The ticked rows (Shard Levels while any of its levels is ticked). */
   ticked: ReadonlySet<ImportRowKey>;
-  /** Ticks (true), unticks (false) or flips one row. */
+  /** A row's checkbox: "on", "off", or "mixed" (Shard Levels with some of its levels ticked). */
+  rowState: (key: ImportRowKey) => RowTickState;
+  /** Ticks (true), unticks (false) or flips one row; Shard Levels: all its changed levels (mixed → on). */
   toggle: (key: ImportRowKey, ticked?: boolean) => void;
-  /** Ticked rows that change something. */
+  /** The ticked shard levels (form keys such as "crocodileLevel"); only changed levels have a tick. */
+  tickedLevels: ReadonlySet<string>;
+  levelTicked: (levelKey: string) => boolean;
+  toggleLevel: (levelKey: string, ticked?: boolean) => void;
+  /** Ticked rows that change something (a mixed Shard Levels row is one). */
   tickedChanges: number;
   /** A preview is shown and no load is running. */
   canApply: boolean;
   /**
-   * Writes the ticked rows at once (form, inventory, owned attributes, import meta, manual settings) and returns Undo,
-   * or null when there is nothing to apply. The calculator recalculates once (its outside-form effect).
+   * Writes the ticked rows (and levels) at once (form, inventory, owned attributes, import meta, manual settings) and
+   * returns Undo, or null when there is nothing to apply. The calculator recalculates once (its outside-form effect).
+   * The Undo is also kept as the last import's (importHost `useLastImportUndo`, "Undo import"): running it from either
+   * place clears it there; the next apply replaces it.
    */
   apply: () => (() => void) | null;
 }
@@ -136,13 +158,17 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const load = useCallback(() => void start(username.trim()), [start, username]);
+  // A rate limit blocks both until its time is over (the UI's Import is aria-disabled meanwhile; Enter still lands here).
+  const load = useCallback(() => {
+    if (rateLimitedUntil(error) === null) void start(username.trim());
+  }, [start, username, error]);
   const selectProfile = useCallback(
     (profileId: string) => {
-      if (response) void start(response.username, profileId);
+      if (response && rateLimitedUntil(error) === null) void start(response.username, profileId);
     },
-    [start, response],
+    [start, response, error],
   );
+  const dismissError = useCallback(() => setError(null), []);
 
   const current = useMemo<ImportCurrent>(() => ({ form, inventory, ownedAttributes }), [form, inventory, ownedAttributes]);
   const preview = useMemo(
@@ -150,9 +176,16 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
     [response, context, current, meta, choices],
   );
   const ticked = useMemo(() => tickedKeys(preview, overrides), [preview, overrides]);
+  const levels = useMemo(() => tickedLevels(preview, overrides), [preview, overrides]);
   const profiles = useMemo(() => (response ? profilesInPickerOrder(response.profiles) : []), [response]);
 
-  const toggle = useCallback((key: ImportRowKey, value?: boolean) => setOverrides((previous) => withTick(previous, ticked, key, value)), [ticked]);
+  const rowState = useCallback((key: ImportRowKey) => rowTickState(preview, overrides, key), [preview, overrides]);
+  const toggle = useCallback((key: ImportRowKey, value?: boolean) => setOverrides((previous) => withTick(previous, preview, key, value)), [preview]);
+  const levelTicked = useCallback((levelKey: string) => levels.has(levelKey), [levels]);
+  const toggleLevel = useCallback(
+    (levelKey: string, value?: boolean) => setOverrides((previous) => withLevelTick(previous, preview, levelKey, value)),
+    [preview],
+  );
   const setChoice = useCallback((id: string, value: ManualValue) => setChoices((previous) => ({ ...previous, [id]: value })), []);
   const resetChoices = useCallback(() => setChoices({}), []);
 
@@ -160,14 +193,14 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
   const apply = useCallback(() => {
     if (!canApply || preview === null) return null;
     const undo = writeImport(
-      applyPreview(preview, ticked),
+      applyPreview(preview, ticksOf(preview, overrides)),
       choices,
       { form, inventory, ownedAttributes, meta },
       { setForm, setInventory, setOwnedAttributes, setProfileMeta, rememberChoices },
     );
     setOverrides(new Map());
-    return undo;
-  }, [canApply, preview, ticked, choices, form, inventory, ownedAttributes, meta, setForm]);
+    return setLastUndo(undo);
+  }, [canApply, preview, overrides, choices, form, inventory, ownedAttributes, meta, setForm]);
 
   return {
     username,
@@ -178,6 +211,8 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
     cancel: stop,
     loading,
     error,
+    dismissError,
+    retryAt: rateLimitedUntil(error),
     response,
     profiles,
     preview,
@@ -186,7 +221,11 @@ export const useHuntingImport = (request: HypixelImportRequest | null): HuntingI
     setChoice,
     resetChoices,
     ticked,
+    rowState,
     toggle,
+    tickedLevels: levels,
+    levelTicked,
+    toggleLevel,
     tickedChanges: tickedChangeCount(preview, ticked),
     canApply,
     apply,

@@ -9,9 +9,15 @@ import {
   importErrorOf,
   initialUsername,
   keepsResponse,
+  rateLimitedUntil,
+  rowTickState,
+  secondsUntil,
   tickedChangeCount,
   tickedKeys,
+  tickedLevels,
+  ticksOf,
   undoSnapshot,
+  withLevelTick,
   withTick,
   writeImport,
   type ImportBefore,
@@ -31,7 +37,7 @@ const RESPONSE = normalizeResponse({
   profileId: "p1",
   profiles: [{ profileId: "p1", cuteName: "Banana", gameMode: null, selected: true }],
   stats: { ironman: false, huntingFortune: 67, safariFortune: 24, kuudraTierCompleted: "t5" },
-  attributes: { pure_reptile: 9 },
+  attributes: { pure_reptile: 9, decent_karma: 34, hunters_pressure: 4 },
   shards: { SHARD_NEWT: 12 },
   manual: [
     {
@@ -51,12 +57,12 @@ const RESPONSE = normalizeResponse({
 const CURRENT = { form: { ...DEFAULT_FORM, hunterFortune: 66 }, inventory: new Map<string, number>(), ownedAttributes: new Map<string, number>() };
 
 describe("ticks", () => {
+  // Ironman → Normal (a suggestion) and Kuudra start unticked; Newt, Python and Crocodile change.
   const preview = buildPreview(RESPONSE, CURRENT, ctx, null);
 
   it("follow each row's default until the player touches it", () => {
-    expect([...tickedKeys(preview, new Map())]).toEqual(["ironman", "huntingFortune", "safariFortune", "shardLevels", "ownedAttributes", "inventory"]);
-    const ticked = tickedKeys(preview, new Map());
-    const overrides = withTick(withTick(new Map(), ticked, "kuudraTier"), ticked, "inventory", false);
+    expect([...tickedKeys(preview, new Map())]).toEqual(["huntingFortune", "safariFortune", "shardLevels", "ownedAttributes", "inventory"]);
+    const overrides = withTick(withTick(new Map(), preview, "kuudraTier"), preview, "inventory", false);
     expect([...overrides]).toEqual([
       ["kuudraTier", true],
       ["inventory", false],
@@ -64,14 +70,51 @@ describe("ticks", () => {
     const next = tickedKeys(preview, overrides);
     expect(next.has("kuudraTier")).toBe(true);
     expect(next.has("inventory")).toBe(false);
+    expect(rowTickState(preview, overrides, "kuudraTier")).toBe("on");
+    expect(rowTickState(preview, overrides, "inventory")).toBe("off");
     expect(tickedKeys(null, overrides).size).toBe(0);
+  });
+
+  it("give each changed shard level its own tick; the row is on, off or mixed", () => {
+    expect([...tickedLevels(preview, new Map())]).toEqual(["newtLevel", "pythonLevel", "crocodileLevel"]);
+    expect(rowTickState(preview, new Map(), "shardLevels")).toBe("on");
+    const pythonOff = withLevelTick(new Map(), preview, "pythonLevel");
+    expect([...tickedLevels(preview, pythonOff)]).toEqual(["newtLevel", "crocodileLevel"]);
+    expect(rowTickState(preview, pythonOff, "shardLevels")).toBe("mixed");
+    expect(tickedKeys(preview, pythonOff).has("shardLevels")).toBe(true);
+    // A mixed row counts once.
+    expect(tickedChangeCount(preview, tickedKeys(preview, pythonOff))).toBe(5);
+    // The row's tick: mixed → every level on; on → every level off.
+    const all = withTick(pythonOff, preview, "shardLevels");
+    expect(rowTickState(preview, all, "shardLevels")).toBe("on");
+    const none = withTick(all, preview, "shardLevels");
+    expect(rowTickState(preview, none, "shardLevels")).toBe("off");
+    expect(tickedKeys(preview, none).has("shardLevels")).toBe(false);
+    expect(rowTickState(preview, withTick(none, preview, "shardLevels", true), "shardLevels")).toBe("on");
+    // An unchanged level has no tick.
+    expect(tickedLevels(preview, new Map([["tiamatLevel", true]])).has("tiamatLevel")).toBe(false);
+    expect(ticksOf(preview, pythonOff)).toEqual({
+      rows: new Set(["huntingFortune", "safariFortune", "shardLevels", "ownedAttributes", "inventory"]),
+      levels: new Set(["newtLevel", "crocodileLevel"]),
+    });
+  });
+
+  it("start an edited level unticked on its own, and apply only the ticked levels", () => {
+    const meta: HypixelProfileMeta = { username: "ke5o", profileName: "Banana", lastImportTime: 1, profileId: "p1", fields: { crocodileLevel: 2 } };
+    const edited = buildPreview(RESPONSE, { ...CURRENT, form: { ...CURRENT.form, crocodileLevel: 7 } }, ctx, meta);
+    expect([...tickedLevels(edited, new Map())]).toEqual(["newtLevel", "pythonLevel"]);
+    expect(rowTickState(edited, new Map(), "shardLevels")).toBe("mixed");
+    const applied = applyPreview(edited, ticksOf(edited, new Map()));
+    expect(applied.formPatch).toMatchObject({ newtLevel: 6, pythonLevel: 2 });
+    expect(applied.formPatch).not.toHaveProperty("crocodileLevel");
+    expect(applied.meta.fields?.crocodileLevel).toBe(2);
   });
 
   it("keep the player's choice across a manual-source change; untouched rows follow the new default", () => {
     // Cake off: Hunting Fortune 67 → 66 = the form's value, so the row changes nothing and isn't ticked by default.
     const cakeOff = buildPreview(RESPONSE, CURRENT, ctx, null, { centuryCake: 0 });
     expect(tickedKeys(cakeOff, new Map()).has("huntingFortune")).toBe(false);
-    const overrides = withTick(new Map(), tickedKeys(preview, new Map()), "safariFortune", false);
+    const overrides = withTick(new Map(), preview, "safariFortune", false);
     const after = tickedKeys(cakeOff, overrides);
     expect(after.has("safariFortune")).toBe(false);
     expect(after.has("huntingFortune")).toBe(false);
@@ -82,9 +125,23 @@ describe("ticks", () => {
 
   it("count the ticked rows that change something", () => {
     const ticked = tickedKeys(preview, new Map());
-    expect(tickedChangeCount(preview, ticked)).toBe(6);
+    expect(tickedChangeCount(preview, ticked)).toBe(5);
     expect(tickedChangeCount(preview, new Set(["kuudraTier"]))).toBe(1);
     expect(tickedChangeCount(null, ticked)).toBe(0);
+  });
+});
+
+describe("rate limit", () => {
+  it("knows until when, and how many seconds are left", () => {
+    const error = importErrorOf(new HuntingImportError(429, "Too many imports right now. Try again in 42 s.", 42), 1_000);
+    expect(rateLimitedUntil(error, 1_000)).toBe(43_000);
+    expect(rateLimitedUntil(error, 43_000)).toBeNull();
+    expect(rateLimitedUntil(null)).toBeNull();
+    expect(rateLimitedUntil(importErrorOf(new HuntingImportError(404, "x")))).toBeNull();
+    expect(secondsUntil(43_000, 1_000)).toBe(42);
+    expect(secondsUntil(43_000, 42_500)).toBe(1);
+    expect(secondsUntil(43_000, 50_000)).toBe(0);
+    expect(secondsUntil(null)).toBe(0);
   });
 });
 
