@@ -81,10 +81,14 @@ export const SITE_ROUTES: SiteRoute[] = [
   },
 ];
 
-/** In-app title for the current location; unknown paths redirect to "/". */
+/**
+ * In-app title for the current location; unknown paths redirect to "/". A shard page (/shards/<slug>) reads
+ * "SkyShards · Shards" until it knows its shard and sets its own (src/seo/shardPages.ts).
+ */
 export function titleForPath(pathname: string): string {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const route = SITE_ROUTES.find((r) => r.path === path) ?? SITE_ROUTES[0];
+  const route =
+    SITE_ROUTES.find((r) => r.path === path) ?? (/^\/shards\/[^/]+$/.test(path) ? SITE_ROUTES.find((r) => r.path === "/shards") : undefined) ?? SITE_ROUTES[0];
   return `SkyShards · ${route.name}`;
 }
 

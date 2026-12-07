@@ -1,16 +1,17 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
-import { buildNotFoundPage, buildRoutePages, buildSitemap } from "./src/seo/staticPages";
+import { shardPageMetas } from "./src/seo/shardPages";
+import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap } from "./src/seo/staticPages";
 
 // Cloudflare Pages serves /x from dist/x.html with a 200 and falls back to dist/404.html
 // (with a 404 status) for anything else. So every route gets its own HTML file; otherwise
 // Search Console reports 404s and Analytics records every deep link as the home page.
-// Writes dist/<route>.html, dist/404.html (noindex app shell), dist/_redirects (old URLs)
-// and dist/sitemap.xml, all from src/seo/routes.ts.
+// Writes dist/<route>.html, dist/shards/<slug>.html (one per shard), dist/404.html (noindex app
+// shell), dist/_redirects (old URLs) and dist/sitemap.xml, from src/seo/routes.ts and shardPages.ts.
 const staticPagesPlugin = () => ({
   name: "static-pages",
   apply: "build" as const,
@@ -21,12 +22,18 @@ const staticPagesPlugin = () => ({
     // Hand-written pages in public/ (client-privacy-policy.html, linked for advertisers) win.
     const pages = buildRoutePages(template).filter((page) => !existsSync(resolve(dist, page.file)));
     for (const page of pages) writeFileSync(resolve(dist, page.file), page.html);
+    // One page per shard (/shards/<slug>), written from the same data files the app ships.
+    const readJson = (file: string) => JSON.parse(readFileSync(resolve(__dirname, file), "utf-8"));
+    const shards = shardPageMetas(readJson("public/fusion-data.json"), readJson("public/rates.json"), readJson("src/desc.json"));
+    const shardPages = buildShardPages(template, shards);
+    mkdirSync(resolve(dist, "shards"), { recursive: true });
+    for (const page of shardPages) writeFileSync(resolve(dist, page.file), page.html);
     writeFileSync(resolve(dist, "404.html"), buildNotFoundPage(template));
     writeFileSync(resolve(dist, "_redirects"), buildRedirects());
     const lastmod = new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00");
-    const urls = SITE_ROUTES.filter((route) => route.indexed).map((route) => `${SITE_URL}${route.path}`);
+    const urls = [...SITE_ROUTES.filter((route) => route.indexed).map((route) => `${SITE_URL}${route.path}`), ...shards.map((shard) => shard.url)];
     writeFileSync(resolve(dist, "sitemap.xml"), buildSitemap(urls, lastmod));
-    console.log(`static-pages: wrote ${pages.length} route pages and ${urls.length} sitemap URLs`);
+    console.log(`static-pages: wrote ${pages.length} route pages, ${shardPages.length} shard pages and ${urls.length} sitemap URLs`);
   },
 });
 

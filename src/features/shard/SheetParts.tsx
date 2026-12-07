@@ -7,7 +7,8 @@ import { SegmentText } from "../../components/ui/ShardDescription";
 import type { Shard } from "../../types/types";
 import { formatLargeNumber } from "../../utilities/format";
 import { shardIconUrl } from "../../utilities/shardIcon";
-import { shardsLink } from "../links";
+import { Link } from "react-router-dom";
+import { shardPageLink, shardsLink } from "../links";
 import { rarityText } from "./labelParts";
 import type { HowToGetLine, SheetHeader, SheetLinks, SheetRecipe, SheetYours } from "./model";
 import { ShardLabel } from "./ShardLabel";
@@ -30,6 +31,7 @@ export const SheetTitle = ({
   lead,
   actions,
   compact,
+  heading = "h2",
 }: {
   header: SheetHeader;
   headingId: string;
@@ -39,8 +41,11 @@ export const SheetTitle = ({
   actions?: ReactNode;
   /** The peek: a smaller tile and title. */
   compact?: boolean;
+  /** "h1" on the shard page (a bigger title); "h2" in the peek and the dialog. */
+  heading?: "h1" | "h2";
 }) => {
   const { shard, attribute } = header;
+  const Heading = heading;
   const meta = [
     <span key="id" className="font-mono">
       {shard.id}
@@ -60,18 +65,18 @@ export const SheetTitle = ({
           <img src={shardIconUrl(shard.id)} alt="" className={cn("object-contain", compact ? "size-7" : "size-9")} />
         </div>
       </div>
-      <h2
+      <Heading
         id={headingId}
         tabIndex={-1}
         className={cn(
           "col-start-2 row-start-1 min-w-0 pt-0.5 break-words outline-none",
-          compact ? "text-body font-semibold" : "text-title",
+          compact ? "text-body font-semibold" : heading === "h1" ? "text-hero" : "text-title",
           rarityText(shard.rarity),
           !actions && "col-span-2",
         )}
       >
         {shard.name}
-      </h2>
+      </Heading>
       {actions && <div className="col-start-3 row-span-2 row-start-1 -mt-0.5 -mr-1 flex items-center gap-0.5">{actions}</div>}
       {attribute && (
         <p className={cn("col-start-2 row-start-2 min-w-0 text-secondary font-medium text-fg-body", !actions && "col-span-2")}>
@@ -215,7 +220,15 @@ export const SheetSkeleton = ({ columns = true }: { columns?: boolean }) => (
 );
 
 /** Unknown id (S-SHEET-10): say so, offer close names (Greenhouse "did you mean") and the Shards page's search. */
-export const SheetUnknown = ({ query, index }: { query: string; index: ShardIndex }) => {
+export const SheetUnknown = ({
+  query,
+  index,
+  pageLinks,
+}: {
+  query: string;
+  index: ShardIndex;
+  /** On the shard page: the suggestions go to their pages. */ pageLinks?: boolean;
+}) => {
   const close = didYouMean(query, index.list);
   return (
     <div className="space-y-3">
@@ -225,9 +238,19 @@ export const SheetUnknown = ({ query, index }: { query: string; index: ShardInde
       {close.length > 0 && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-body text-fg-meta">
           Did you mean
-          {close.map((s) => (
-            <ShardLabel key={s.id} shard={s} />
-          ))}
+          {close.map((s) =>
+            pageLinks ? (
+              <Link
+                key={s.id}
+                to={shardPageLink(s)}
+                className="hit-area focus-ring -mx-1 rounded-inner px-1 transition-colors duration-(--duration-hover) hover:bg-surface-hover"
+              >
+                <ShardLabel shard={s} interactive={false} />
+              </Link>
+            ) : (
+              <ShardLabel key={s.id} shard={s} />
+            ),
+          )}
         </p>
       )}
       <ButtonLink to={shardsLink({ q: query })}>

@@ -1,8 +1,9 @@
-// Build-time HTML for each route: the app shell (dist/index.html) with the
-// route's own title, description and canonical URL. Pure string work; the
+// Build-time HTML for each route and each shard page: the app shell (dist/index.html)
+// with the page's own title, description and canonical URL. Pure string work; the
 // file I/O is in vite.config.ts.
 
 import { SITE_ROUTES, SITE_URL } from "./routes";
+import type { ShardPageMeta } from "./shardPages";
 
 export interface StaticPage {
   /** Path inside dist/, e.g. "recipes.html". */
@@ -11,22 +12,37 @@ export interface StaticPage {
   html: string;
 }
 
+/** The app shell with a page's own title, description, canonical URL and social tags. */
+function pageHtml(template: string, page: { url: string; title: string; description: string; indexed: boolean }): string {
+  const { url, title, description } = page;
+  let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+  html = setMeta(html, "name", "description", description);
+  html = setMeta(html, "property", "og:url", url);
+  html = setMeta(html, "property", "og:title", title);
+  html = setMeta(html, "property", "og:description", description);
+  html = setMeta(html, "property", "twitter:url", url);
+  html = setMeta(html, "property", "twitter:title", title);
+  html = setMeta(html, "property", "twitter:description", description);
+  html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, () => `<link rel="canonical" href="${escapeAttr(url)}" />`);
+  if (!page.indexed) html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />');
+  return html;
+}
+
 /** dist/<route>.html for every route except "/" (that is index.html itself). */
 export function buildRoutePages(template: string, siteUrl: string = SITE_URL): StaticPage[] {
   return SITE_ROUTES.filter((route) => route.path !== "/").map((route) => {
     const url = `${siteUrl}${route.path}`;
-    let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(route.title)}</title>`);
-    html = setMeta(html, "name", "description", route.description);
-    html = setMeta(html, "property", "og:url", url);
-    html = setMeta(html, "property", "og:title", route.title);
-    html = setMeta(html, "property", "og:description", route.description);
-    html = setMeta(html, "property", "twitter:url", url);
-    html = setMeta(html, "property", "twitter:title", route.title);
-    html = setMeta(html, "property", "twitter:description", route.description);
-    html = html.replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, () => `<link rel="canonical" href="${escapeAttr(url)}" />`);
-    if (!route.indexed) html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />');
-    return { file: `${route.path.slice(1)}.html`, url, html };
+    return { file: `${route.path.slice(1)}.html`, url, html: pageHtml(template, { ...route, url }) };
   });
+}
+
+/**
+ * dist/shards/<slug>.html for every shard page (src/seo/shardPages.ts), so Cloudflare Pages serves /shards/<slug> with
+ * a 200 and the shard's own title, description and canonical URL. Other ids and spellings (/shards/E33) get the 404
+ * shell and the app replaces them with the canonical URL.
+ */
+export function buildShardPages(template: string, metas: readonly Pick<ShardPageMeta, "path" | "url" | "title" | "description">[]): StaticPage[] {
+  return metas.map((meta) => ({ file: `${meta.path.slice(1)}.html`, url: meta.url, html: pageHtml(template, { ...meta, indexed: true }) }));
 }
 
 /**

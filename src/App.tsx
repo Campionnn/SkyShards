@@ -17,6 +17,7 @@ const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default:
 const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy").then((m) => ({ default: m.PrivacyPolicy })));
 const DiscordRedirect = lazy(() => import("./pages/DiscordRedirect").then((m) => ({ default: m.DiscordRedirect })));
+const ShardPage = lazy(() => import("./features/shard/ShardPage").then((m) => ({ default: m.ShardPage })));
 
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center py-12">
@@ -48,6 +49,8 @@ const RootLayout = () => {
 const PAGES: Array<{ path?: string; Page: LazyExoticComponent<ComponentType> }> = [
   { Page: CalculatorPage },
   { path: "shards", Page: SettingsPage },
+  // One page per shard (D9): not a SITE_ROUTES entry; its static pages come from fusion-data (src/seo/shardPages.ts).
+  { path: "shards/:slug", Page: ShardPage },
   { path: "recipes", Page: RecipePage },
   { path: "fusion-lines", Page: FusionGraphPage },
   { path: "profits", Page: ProfitPage },
