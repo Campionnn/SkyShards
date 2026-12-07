@@ -14,6 +14,9 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { Search, X } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useToast } from "../components/ui";
+import { describeUnknownShards, parseFusionLinesParams, shardSlug, withSearchParams } from "../features/links";
 import { useFusionData } from "../hooks";
 import { CalculationService } from "../services";
 import { DEFAULT_CALCULATION_PARAMS } from "../constants";
@@ -99,11 +102,14 @@ const FusionGraphInner = () => {
   );
 
   const nodesInitialized = useNodesInitialized();
+  // A deep link is focused only after the first fit, which React Flow applies a render later (it would undo the centring).
+  const [fitted, setFitted] = useState(false);
   useEffect(() => {
     if (didFit.current || !nodesInitialized || nodes.length === 0) return;
     didFit.current = true;
     const ids = nodes.map((n) => n.id);
-    fitView({ padding: 0.15, duration: 0 });
+    const fitDone = () => setFitted(true);
+    fitView({ padding: 0.15, duration: 0 }).then(fitDone, fitDone);
     const remeasure = () => {
       for (const id of ids) updateNodeInternals(id);
     };
@@ -151,18 +157,54 @@ const FusionGraphInner = () => {
       .slice(0, 8);
   }, [query, nodes]);
 
+  // The selection is in the URL (?shard=<slug>), written with replace so clicking around adds no history entries.
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  /** The last search this page wrote or read; any other one comes from outside (a link, back/forward). */
+  const handledSearch = useRef<string | null>(null);
+  const selectShard = useCallback(
+    (id: string | null) => {
+      setSelectedId(id);
+      const shard = id ? fusionData?.shards[id] : undefined;
+      const next = withSearchParams(search, { shard: shard ? shardSlug(shard) : null });
+      handledSearch.current = next;
+      if (next !== search) navigate({ search: next }, { replace: true });
+    },
+    [fusionData, search, navigate],
+  );
+
   const focusShard = useCallback(
     (node: ShardNode) => {
-      setSelectedId(node.id);
+      selectShard(node.id);
       setCenter(node.position.x + NODE_WIDTH / 2, node.position.y + NODE_HEIGHT / 2, { zoom: 1.2, duration: 600 });
       setQuery("");
       setShowResults(false);
     },
-    [setCenter],
+    [setCenter, selectShard],
   );
 
-  const onNodeClick: NodeMouseHandler = useCallback((_, node) => setSelectedId((prev) => (prev === node.id ? null : node.id)), []);
-  const onPaneClick = useCallback(() => setSelectedId(null), []);
+  const onNodeClick: NodeMouseHandler = useCallback((_, node) => selectShard(selectedId === node.id ? null : node.id), [selectedId, selectShard]);
+  const onPaneClick = useCallback(() => selectShard(null), [selectShard]);
+
+  // ?shard= from a link (or back/forward): select and centre that shard, the way picking it in the search does.
+  const shardList = useMemo(() => (fusionData ? Object.entries(fusionData.shards).map(([id, shard]) => ({ ...shard, id })) : []), [fusionData]);
+  const readLink = useRef<(search: string) => void>(() => undefined);
+  useEffect(() => {
+    readLink.current = (current) => {
+      const { shard, unknown } = parseFusionLinesParams(current, shardList);
+      const node = shard ? nodes.find((n) => n.id === shard.id) : undefined;
+      if (unknown.length > 0) toast({ id: "fusion-lines-link", title: describeUnknownShards(unknown), variant: "warning" });
+      else if (shard && !node) toast({ id: "fusion-lines-link", title: `${shard.name} isn't on the Fusion Lines graph`, variant: "info" });
+      if (node) focusShard(node);
+      else selectShard(null);
+    };
+  });
+  useEffect(() => {
+    if (!fitted || search === handledSearch.current) return;
+    handledSearch.current = search;
+    readLink.current(search);
+  }, [fitted, search]);
 
   if (loading || !fusionData) {
     return (

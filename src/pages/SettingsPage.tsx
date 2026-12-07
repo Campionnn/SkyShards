@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo, useCallback, type ChangeEvent, type FocusEvent, type ReactNode } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, type ChangeEvent, type FocusEvent, type ReactNode } from "react";
 import { Search, RotateCcw, Save, AlignLeft } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useShardsWithRecipes, useCustomRates, useCustomPrices, useCalculatorState } from "../hooks";
 import { debounce, filterShards, DEFAULT_FILTER_CONFIG, isFocusRestoredByWindow } from "../utilities";
 import { ShardDescription } from "../components/ui/ShardDescription";
-import { RarityDropdown, TypeDropdown, ShardItem } from "../components";
+import { RarityDropdown, TypeDropdown, ShardItem, useToast } from "../components";
+import { describeUnknownShards, parseShardsParams, resolveShardParam, withSearchParams } from "../features/links";
 import { useShardDescriptions } from "../data/useShardDescriptions";
 import { DataService } from "../services";
 import type { ShardWithDirectInfo } from "../types/types";
@@ -69,27 +70,46 @@ export const SettingsPage = () => {
   const [instantBuy, setInstantBuy] = useState(form.instantBuyPrices);
   const { customRates, defaultRates, updateRate, resetRates } = useCustomRates();
   const { customPrices, updatePrice, resetPrices } = useCustomPrices(instantBuy);
-  const [filter, setFilter] = useState("");
-  // ?shard=<id> (e.g. from the Profits page) shows just that one shard until cleared.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const onlyShardId = searchParams.get("shard");
-  const showAllShards = useCallback(
-    () =>
-      setSearchParams(
-        (params) => {
-          params.delete("shard");
-          return params;
-        },
-        { replace: true },
-      ),
-    [setSearchParams],
+  // ?q=, ?rarity= and ?type= (PLAN §4.4) start the search and filters, and follow them (replace, no history entries).
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const [linked] = useState(() => parseShardsParams(searchParams));
+  const [filter, setFilter] = useState(linked.q);
+  /** The last search this page wrote or read; any other one comes from outside (a link, back/forward). */
+  const handledSearch = useRef(search);
+  const searchRef = useRef(search);
+  useEffect(() => {
+    searchRef.current = search;
+  });
+  const writeSearch = useCallback(
+    (changes: Record<string, string | null>) => {
+      const current = searchRef.current;
+      const next = withSearchParams(current, changes);
+      // Also the base for another write before the router re-renders with this one.
+      handledSearch.current = searchRef.current = next;
+      if (next !== current) navigate({ search: next }, { replace: true });
+    },
+    [navigate],
   );
-  const [rarityFilter, setRarityFilter] = useState("all");
-  const [typeFilter, setTypeFilter] = useState("all");
+  // ?shard=<id or slug> (e.g. from the Profits page) shows just that one shard until cleared.
+  const onlyShardParam = searchParams.get("shard");
+  const onlyShard = useMemo(() => resolveShardParam(onlyShardParam, shards), [onlyShardParam, shards]);
+  const onlyShardId = onlyShard?.id ?? null;
+  const showAllShards = useCallback(() => writeSearch({ shard: null }), [writeSearch]);
+  // A ?shard= that names no shard shows them all (and says so) once the shards have loaded.
+  useEffect(() => {
+    if (!onlyShardParam || shards.length === 0 || onlyShard) return;
+    toast({ id: "shards-link", title: describeUnknownShards([onlyShardParam]), variant: "warning" });
+    showAllShards();
+  }, [onlyShardParam, onlyShard, shards.length, showAllShards, toast]);
+  const [rarityFilter, setRarityFilter] = useState<string>(linked.rarity ?? "all");
+  const [typeFilter, setTypeFilter] = useState<string>(linked.type ?? "all");
   const [hasChanges, setHasChanges] = useState(false);
   const [detailedShard, setDetailedShard] = useState(true);
 
-  const [debouncedFilter, setDebouncedFilter] = useState("");
+  const [debouncedFilter, setDebouncedFilter] = useState(linked.q);
   const [livePrices, setLivePrices] = useState<Record<string, number>>({});
 
   const isPrices = editMode === "prices";
@@ -99,6 +119,25 @@ export const SettingsPage = () => {
   useEffect(() => {
     debouncedSetFilter(filter);
   }, [filter, debouncedSetFilter]);
+
+  // A link followed while the page is open (or back/forward) sets the search and filters…
+  useEffect(() => {
+    if (search === handledSearch.current) return;
+    handledSearch.current = search;
+    const next = parseShardsParams(search);
+    setFilter(next.q);
+    setDebouncedFilter(next.q);
+    setRarityFilter(next.rarity ?? "all");
+    setTypeFilter(next.type ?? "all");
+  }, [search]);
+  // …and the search (once typing pauses) and filters go into the URL.
+  useEffect(() => {
+    writeSearch({
+      q: debouncedFilter.trim() ? debouncedFilter : null,
+      rarity: rarityFilter === "all" ? null : rarityFilter,
+      type: typeFilter === "all" ? null : typeFilter,
+    });
+  }, [debouncedFilter, rarityFilter, typeFilter, writeSearch]);
 
   useEffect(() => {
     if (!isPrices) return;
@@ -287,7 +326,7 @@ export const SettingsPage = () => {
           </p>
           {onlyShardId && (
             <p className="mt-1 text-purple-300">
-              Showing only {shards.find((shard) => shard.id === onlyShardId)?.name ?? onlyShardId}.{" "}
+              Showing only {onlyShard?.name}.{" "}
               <button type="button" onClick={showAllShards} className="underline hover:text-purple-200 cursor-pointer">
                 Show all shards
               </button>

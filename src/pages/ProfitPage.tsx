@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Coffee, Coins, Package, RefreshCw } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useCalculatorState, useCustomRates } from "../hooks";
-import { ToggleSwitch } from "../components/ui";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useCalculatorState, useCustomRates, useShards } from "../hooks";
+import { ToggleSwitch, useToast } from "../components/ui";
+import { describeUnknownShards, parseProfitsParams, withSearchParams } from "../features/links";
 import { InventoryManagementModal } from "../components/modals";
 import { ActiveTable } from "../components/profit/ActiveTable";
 import { NumberSetting, Segmented } from "../components/profit/controls";
@@ -71,6 +72,26 @@ export const ProfitPage = () => {
   const [election, setElection] = useState<ElectionData | null>(null);
   const now = useNow(5000);
   const { buyMode, sellMode, useOverrides } = settings;
+
+  // Deep links (PLAN §4.4): ?tab= picks the tab for this visit (the saved tab changes only when the player switches
+  // tabs), ?shard= searches every tab for that shard until the player types in a search box. Neither is saved by
+  // itself. Switching tabs and typing update the URL with replace (no history entries).
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const { shards } = useShards();
+  const { toast } = useToast();
+  const link = useMemo(() => parseProfitsParams(search, shards), [search, shards]);
+  const writeSearch = (changes: Record<string, string | null>) => {
+    const next = withSearchParams(search, changes);
+    if (next !== search) navigate({ search: next }, { replace: true });
+  };
+  // A ?shard= that names no shard is dropped (and said so) once the shards have loaded.
+  const unknownShards = link.unknown;
+  useEffect(() => {
+    if (unknownShards.length === 0) return;
+    toast({ id: "profits-link", title: describeUnknownShards(unknownShards), variant: "warning" });
+    navigate({ search: withSearchParams(search, { shard: null }) }, { replace: true });
+  }, [unknownShards, search, navigate, toast]);
 
   const update = (changes: Partial<ProfitSettings>) =>
     setSettings((current) => {
@@ -171,7 +192,8 @@ export const ProfitPage = () => {
     () => ({ buyMode, sellMode, taxPercent: effectiveTax, marketShare: settings.marketSharePercent / 100 }),
     [buyMode, sellMode, effectiveTax, settings.marketSharePercent],
   );
-  const tab = settings.activeTab;
+  const tab = link.tab ?? settings.activeTab;
+  const savedTabState = settings.tabs[tab] ?? NO_TAB_STATE;
   // Shared by every tab; setBookShardId is stable, so the tables only rebuild when the data does.
   const tableProps = loaded && {
     loaded,
@@ -183,9 +205,16 @@ export const ProfitPage = () => {
     onHiddenColumnsChange: (hiddenColumns: string[]) => update({ hiddenColumns }),
     columnOrder: settings.columnOrder[tab],
     onColumnOrderChange: (order: string[] | undefined) => update({ columnOrder: { ...settings.columnOrder, [tab]: order } }),
-    onTabChange: (activeTab: TableId) => update({ activeTab }),
-    tabState: settings.tabs[tab] ?? NO_TAB_STATE,
-    onTabStateChange: (changes: Partial<TabState>) => updateTab(tab, changes),
+    onTabChange: (activeTab: TableId) => {
+      update({ activeTab });
+      writeSearch({ tab: activeTab });
+    },
+    tabState: link.shard ? { ...savedTabState, query: link.shard.name } : savedTabState,
+    onTabStateChange: (changes: Partial<TabState>) => {
+      updateTab(tab, changes);
+      // Typing replaces the linked search: from then on it is this tab's own (saved) search.
+      if (link.shard && changes.query !== undefined) writeSearch({ shard: null });
+    },
     openBook: setBookShardId,
   };
   const openInventory = () => setShowInventoryModal(true);

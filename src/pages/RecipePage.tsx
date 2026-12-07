@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
-import { ShardAutocomplete, RecipeCountBadge, SearchFilterInput, ShardDisplay, ShardPickerDropdown } from "../components";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ShardAutocomplete, RecipeCountBadge, SearchFilterInput, ShardDisplay, ShardPickerDropdown, useToast } from "../components";
+import { describeUnknownShards, parseRecipesParams, shardSlug, withSearchParams, type RecipeSide } from "../features/links";
 import { getRarityColor, shardIconUrl } from "../utilities";
-import { useFusionData, useRecipeState } from "../hooks";
+import { useFusionData, useRecipeState, useShards } from "../hooks";
 import { processOutputRecipes, categorizeAndGroupRecipes, filterCategorizedRecipes, type PairRecipe, type GroupedRecipe } from "../utilities";
 import type { FusionJson, Shard } from "../types/types";
 
@@ -225,11 +227,25 @@ export const RecipePage = () => {
     return { recipes, categorized: recipes.length ? categorizeAndGroupRecipes(recipes, fusionData) : EMPTY_CATEGORIES };
   }, [fusionData, mode, selectedShard, selectedOutputShard]);
 
+  // The selection is in the URL (?in= / ?out=), written with replace so picking shards adds no history entries.
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const { shards } = useShards();
+  const { toast } = useToast();
+  /** The last search this page wrote or read; any other one comes from outside (a link, back/forward). */
+  const handledSearch = useRef<string | null>(null);
+  const writeSelection = (side: RecipeSide | null, shard: Shard | null) => {
+    const next = withSearchParams(search, { out: side === "out" && shard ? shardSlug(shard) : null, in: side === "in" && shard ? shardSlug(shard) : null });
+    handledSearch.current = next;
+    if (next !== search) navigate({ search: next }, { replace: true });
+  };
+
   const handleShardSelect = (shard: Shard) => {
     setSelectedShard(shard);
     setSelectedOutputShard(null);
     setOutputSearchValue("");
     setFilterValue("");
+    writeSelection("in", shard);
   };
 
   const handleOutputShardSelect = (shard: Shard) => {
@@ -237,7 +253,26 @@ export const RecipePage = () => {
     setSelectedShard(null);
     setSearchValue("");
     setFilterValue("");
+    writeSelection("out", shard);
   };
+
+  // A link's ?out= / ?in= wins over the remembered selection; without one, the remembered selection goes into the
+  // URL (so a reload keeps it). Runs only when the URL changes from outside, never for this page's own writes.
+  const readLink = useRef<(search: string) => void>(() => undefined);
+  useEffect(() => {
+    readLink.current = (current) => {
+      const { selection, unknown } = parseRecipesParams(current, shards);
+      if (unknown.length > 0) toast({ id: "recipes-link", title: describeUnknownShards(unknown), variant: "warning" });
+      if (selection?.side === "out") handleOutputShardSelect(selection.shard);
+      else if (selection?.side === "in") handleShardSelect(selection.shard);
+      else writeSelection(mode === "input" ? "in" : mode === "output" ? "out" : null, mode === "input" ? selectedShard : selectedOutputShard);
+    };
+  });
+  useEffect(() => {
+    if (shards.length === 0 || search === handledSearch.current) return;
+    handledSearch.current = search;
+    readLink.current(search);
+  }, [search, shards]);
 
   if (loading && !fusionData) {
     return (

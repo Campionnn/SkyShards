@@ -24,6 +24,7 @@ import type { ShardLevelKey } from "../constants";
 import { isFirstVisit, loadRecipeOverrides, saveRecipeOverrides, setSaveEnabled, saveProfileType, type ProfileType } from "../utilities";
 import { hasTarget, isTargetChange } from "./calculator/calculations";
 import { useCalculation } from "./calculator/useCalculation";
+import { useCalculatorDeepLink } from "./calculator/useDeepLink";
 import { useInventoryState } from "./calculator/useInventoryState";
 import { useInventoryOptimizer } from "./calculator/useInventoryOptimizer";
 
@@ -141,6 +142,25 @@ export const CalculatorPage = () => {
       console.error("Failed to load shard from key:", error);
     }
   };
+
+  // A deep link (/?shard=…&qty=…, /?targets=…) sets the target(s) the way the inventory click does, and calculates.
+  // Multi-Shard Mode doesn't offer Chameleon: a link with nothing else targets it on its own.
+  useCalculatorDeepLink((link) => {
+    const current = formRef.current;
+    const targets = link.kind === "multi" ? link.targets.filter((target) => !NON_ATTRIBUTE_SHARDS.has(target.shard.id)) : [];
+    const single = link.kind === "single" ? link : link.targets[0];
+    const updatedForm: CalculationFormData =
+      targets.length > 0
+        ? {
+            ...current,
+            materialsOnly: true,
+            selectedShardKeys: targets.map((target) => target.shard.id),
+            shardQuantities: targets.map(({ shard, quantity }) => ({ shard, quantity })),
+          }
+        : { ...current, shard: single.shard.name, quantity: single.quantity, materialsOnly: false };
+    setForm(updatedForm);
+    schedule(updatedForm, 100);
+  });
 
   // The plan lives here, not in the modal, so closing it (e.g. to open a step in the calculator) keeps it.
   const optimizer = useInventoryOptimizer({ form, customRates, recipeOverrides, inventory, disabledShards, ownedAttributes });
