@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { InfoHint, KitButton, Popover } from "../../components/ui";
 // The file, not the hooks barrel: the barrel's useCustomRates imports the profile feature.
 import { useCalculatorState } from "../../hooks/useCalculatorState";
@@ -43,6 +43,8 @@ export const ImportBadge = ({
   const stored = useYou((you) => you.profileMeta);
   const meta = metaProp === undefined ? stored : metaProp;
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  // Both states render this same wrapper (React keeps it), so focus can move to the "imported" trigger after a restore.
+  const wrapper = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const state = fieldProvenance(field, form, meta);
@@ -57,7 +59,7 @@ export const ImportBadge = ({
     const total = keys.length === 1 ? Number(meta.fields?.[keys[0]] ?? 0) : 0;
     return (
       // my-1: the 44 px touch target stays off the field under the title.
-      <span className="my-1 inline-flex">
+      <span ref={wrapper} className="my-1 inline-flex">
         <InfoHint
           trigger={<span className={PILL}>imported</span>}
           title={`From ${from}`}
@@ -74,7 +76,7 @@ export const ImportBadge = ({
 
   const said = (Object.entries(state.changed) as [(typeof keys)[number], unknown][]).map(([key, value]) => valueText(key, value)).join(", ");
   return (
-    <span className="my-1 inline-flex">
+    <span ref={wrapper} className="my-1 inline-flex">
       <button
         ref={setAnchor}
         type="button"
@@ -100,6 +102,8 @@ export const ImportBadge = ({
             onClick={() => {
               setForm((current) => ({ ...current, ...(state.changed as Partial<CalculationFormData>) }));
               setOpen(false);
+              // The "edited" button goes away: keep focus on the badge, now "imported".
+              requestAnimationFrame(() => wrapper.current?.querySelector<HTMLElement>("button")?.focus());
             }}
           >
             {restoreLabel(state.changed)}

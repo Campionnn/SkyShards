@@ -58,7 +58,8 @@ export const MENU_ITEM = '[role^="menuitem"]:not([disabled])';
 /** One menu row: body text, the hover fill, an inset focus ring (an outside ring would be clipped). */
 export const menuRowClass = (danger?: boolean) =>
   cn(
-    "flex w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-left text-body transition-colors duration-(--duration-hover) focus-ring-inset hover:bg-surface-hover focus-visible:bg-surface-hover disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent",
+    // pointer-coarse:min-h-11: 44 px rows on touch screens (S2 verifier: menu rows were 32 px on phones).
+    "flex w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-left text-body transition-colors duration-(--duration-hover) focus-ring-inset hover:bg-surface-hover focus-visible:bg-surface-hover disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent pointer-coarse:min-h-11",
     danger ? "text-problem" : "text-fg-body",
   );
 

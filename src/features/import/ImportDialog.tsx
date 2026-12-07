@@ -21,6 +21,7 @@ import { useMediaQuery } from "../../components/layout/useMediaQuery";
 import { useShards } from "../../hooks";
 import type { Shard } from "../../types/types";
 import { ShardLabel } from "../shard";
+import { saveProfileType } from "../../utilities";
 import { INVALID_USERNAME } from "./huntingImport";
 import { closeHypixelImport, IMPORT_TOAST_ID, type HypixelImportRequest } from "./importHost";
 import { DetailToggle, ManualSources, ProblemRow, SourceList } from "./ImportParts";
@@ -242,8 +243,12 @@ export const ImportDialog = ({ request }: { request: HypixelImportRequest }) => 
 
   const apply = () => {
     if (!preview) return;
+    // An applied Profile type row is the player's profile choice too (skyshards_profile_type, like the chip's switch).
+    const profileRow = preview.rows.find((row) => row.key === "ironman");
+    const profileType = profileRow?.kind === "form" && profileRow.changed && session.ticked.has("ironman") ? profileRow.patch.ironManView : undefined;
     // The guarded Undo, already kept as the last import's: the toast's Undo and the summary's "Undo import" are the same.
     const undo = session.apply();
+    if (undo && profileType !== undefined) saveProfileType(profileType ? "ironman" : "normal");
     if (!undo) return;
     closeHypixelImport();
     toast({
@@ -450,7 +455,7 @@ export const ImportDialog = ({ request }: { request: HypixelImportRequest }) => 
             headingLevel={3}
             title="Couldn't be read"
             hintTitle="Couldn't be read"
-            hint="Hypixel only shares what your API settings allow. Everything else below still imports; turn the API on in game (SkyBlock Settings → API Settings) and import again to fill these in."
+            hint="Hypixel didn't send these for this profile; everything else below still imports. Where a line names an API setting, turn it on in game (SkyBlock Settings → API Settings) and import again."
             meta={
               <span className="block space-y-0.5">
                 {preview.missing.map((line) => (
