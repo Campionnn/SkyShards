@@ -2,11 +2,13 @@ import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, 
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
-import { BodyPortal, cn, IconButton, KitTooltip, Popover } from "../ui";
+import { BodyPortal, cn, IconButton, Popover } from "../ui";
 import { focusablesIn } from "../ui/contextMenuContext";
 import { shardsLink } from "../../features/links";
+// The files, not the search barrel: it also exports the search core, which loads on first use (searchLoader.ts).
 import { CancelSearch, ShardSearchBox } from "../../features/search/ShardSearchBox";
-import { prefetchShardSearch, searchShortcutKeys, useSearchShortcut } from "../../features/search";
+import { prefetchSearch } from "../../features/search/searchLoader";
+import { SEARCH_KEYSHORTCUTS, searchShortcutKeys, useSearchShortcut } from "../../features/search/useSearchShortcut";
 import { useShardSheet } from "../../features/shard";
 import type { Shard } from "../../types/types";
 import type { SearchFit } from "./headerFit";
@@ -51,7 +53,7 @@ export const HeaderSearch = ({ fit, wide }: { fit: SearchFit; wide: boolean }) =
 
   /** Shows the panel and focuses its field inside the same tap, so the phone keyboard opens (audit-2 P1-1). */
   const openPanel = () => {
-    prefetchShardSearch();
+    prefetchSearch();
     flushSync(() => setPanel(""));
     panelField.current?.focus({ preventScroll: true });
   };
@@ -67,7 +69,7 @@ export const HeaderSearch = ({ fit, wide }: { fit: SearchFit; wide: boolean }) =
 
   useSearchShortcut(() => {
     if (modalOpen()) return;
-    prefetchShardSearch();
+    prefetchSearch();
     if (!asIcon) field.current?.focus();
     else if (panel === null) openPanel();
     else panelField.current?.focus();
@@ -76,21 +78,21 @@ export const HeaderSearch = ({ fit, wide }: { fit: SearchFit; wide: boolean }) =
   return (
     <>
       {asIcon ? (
-        <KitTooltip label="Search shards" kbd={wide ? [...shortcutKeys] : undefined} disabled={panel !== null}>
-          <IconButton
-            ref={setIcon}
-            variant="ghost"
-            size="md"
-            aria-label="Search shards"
-            title=""
-            aria-haspopup="dialog"
-            aria-expanded={panel !== null}
-            onClick={() => (panel === null ? openPanel() : closePanel(false))}
-            className={cn(wide && "border-line-strong", wide && panel !== null && "border-select/60 bg-select/10", !wide && "[&>svg]:size-5")}
-          >
-            <Search />
-          </IconButton>
-        </KitTooltip>
+        // A plain name tooltip (a native title: KitTooltip would add its code to every page for a zoomed-in bar).
+        <IconButton
+          ref={setIcon}
+          variant="ghost"
+          size="md"
+          aria-label="Search shards"
+          title={wide ? `Search shards (${shortcutKeys.join(" ")})` : undefined}
+          aria-keyshortcuts={SEARCH_KEYSHORTCUTS}
+          aria-haspopup="dialog"
+          aria-expanded={panel !== null}
+          onClick={() => (panel === null ? openPanel() : closePanel(false))}
+          className={cn(wide && "border-line-strong", wide && panel !== null && "border-select/60 bg-select/10", !wide && "[&>svg]:size-5")}
+        >
+          <Search />
+        </IconButton>
       ) : (
         <ShardSearchBox
           inputRef={field}

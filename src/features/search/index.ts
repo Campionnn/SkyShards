@@ -27,3 +27,6 @@ export {
   type ShortcutKeyEvent,
 } from "./useSearchShortcut";
 export { prefetchShardSearch, useShardSearch, type ShardSearchState, type UseShardSearchOptions } from "./useShardSearch";
+// The header imports the files directly (ShardSearchBox, searchLoader, useSearchShortcut): this barrel also pulls in the
+// search core, which the header loads only on first use.
+export { SEARCH_RESULT_LIMIT, loadSearchResults, prefetchSearch, searchOptionId, type SearchResultsReport } from "./searchLoader";

@@ -4,7 +4,8 @@ import { ChevronRight } from "lucide-react";
 import { ButtonLink, Fact, InfoHint, KitLabel, Segmented } from "../../components/ui";
 import type { ProfileType } from "../../utilities";
 import { Avatar } from "./ProfileChip";
-import { formatCount, kuudraLabel, levelsSet, plural, timeAgo } from "./chipText";
+import { formatCount, plural } from "./chipText";
+import { kuudraLabel, levelsSet, timeAgo } from "./panelText";
 import type { ProfileSummary } from "./profileSummary";
 
 // What the header chip opens (connected-site S-YOU-02; approved mockup): the popover on desktop, the bottom sheet on

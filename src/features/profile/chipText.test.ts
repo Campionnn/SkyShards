@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LEVELED_SHARDS, type ShardLevelKey } from "../../constants";
-import { avatarInitial, chipSummary, formatCount, kuudraLabel, levelsSet, plural, profileLabel, timeAgo } from "./chipText";
+import { avatarInitial, chipSummary, countOwned, formatCount, plural, profileLabel } from "./chipText";
+import { kuudraLabel, levelsSet, timeAgo } from "./panelText";
 import type { ProfileStats } from "./profileSummary";
 
 const HOUR = 3_600_000;
@@ -30,6 +31,20 @@ describe("chip text", () => {
     expect(plural(1, "type")).toBe("1 type");
     expect(plural(87, "type")).toBe("87 types");
     expect(plural(2, "custom rate")).toBe("2 custom rates");
+  });
+
+  it("counts owned shards over every type (only counts above 0)", () => {
+    expect(
+      countOwned(
+        new Map([
+          ["C1", 600],
+          ["U59", 4],
+          ["R2", 0],
+          ["E1", -3],
+        ]),
+      ),
+    ).toBe(604);
+    expect(countOwned(new Map())).toBe(0);
   });
 
   it("names the profile as the chip does", () => {

@@ -1,8 +1,7 @@
 import type { Ref } from "react";
 import { ChevronDown, UserRound } from "lucide-react";
 import { cn } from "../../components/ui";
-import { avatarInitial, chipSummary, plural, profileLabel, type ChipFit } from "./chipText";
-import type { ProfileSummary } from "./profileSummary";
+import { avatarInitial, chipSummary, plural, profileLabel, type ChipFacts, type ChipFit } from "./chipText";
 
 // The header profile chip (connected-site S-YOU-02 / 05; approved mockup /mockup/profile). Greenhouse precedent: the
 // simulator's "Player" chip (a bordered control, select tint while its popover is open). "Ironman · Ke5o · 1,204 shards",
@@ -35,18 +34,21 @@ export const Avatar = ({ username, large }: { username?: string | null; large?: 
 
 export interface ProfileChipProps {
   ref?: Ref<HTMLButtonElement>;
-  summary: ProfileSummary;
+  facts: ChipFacts;
   fit: ChipFit;
   /** The phone header: the profile alone, 44px target. */
   phone?: boolean;
   open: boolean;
   onClick: () => void;
+  /** Hover / focus: the caller preloads what the chip opens. */
+  onPointerEnter?: () => void;
+  onFocus?: () => void;
 }
 
-export const ProfileChip = ({ ref, summary, fit, phone, open, onClick }: ProfileChipProps) => {
-  const username = summary.profileMeta?.username;
+export const ProfileChip = ({ ref, facts, fit, phone, open, onClick, onPointerEnter, onFocus }: ProfileChipProps) => {
+  const username = facts.profileMeta?.username;
   const showUser = !!username && !phone && fit !== "profile";
-  const showCount = !phone && fit === "full" && summary.shardsOwned > 0;
+  const showCount = !phone && fit === "full" && facts.shardsOwned > 0;
   return (
     <span className={cn("flex shrink-0 justify-end", phone ? "w-28 max-[379px]:w-auto" : CHIP_SLOT[fit])}>
       <button
@@ -54,8 +56,10 @@ export const ProfileChip = ({ ref, summary, fit, phone, open, onClick }: Profile
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Your profile: ${chipSummary(summary)}`}
+        aria-label={`Your profile: ${chipSummary(facts)}`}
         onClick={onClick}
+        onPointerEnter={onPointerEnter}
+        onFocus={onFocus}
         data-profile-chip
         className={cn(
           "hit-area focus-ring inline-flex h-8 max-w-full min-w-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-control border pr-2 pl-1.5 transition-colors duration-(--duration-hover) [&>svg]:size-3 [&>svg]:shrink-0",
@@ -64,9 +68,9 @@ export const ProfileChip = ({ ref, summary, fit, phone, open, onClick }: Profile
         )}
       >
         <Avatar username={username} />
-        <span className={cn("shrink-0 font-semibold text-fg", phone && "max-[379px]:hidden")}>{profileLabel(summary.profileType)}</span>
+        <span className={cn("shrink-0 font-semibold text-fg", phone && "max-[379px]:hidden")}>{profileLabel(facts.profileType)}</span>
         {showUser && <span className="min-w-0 truncate text-fg-muted">· {username}</span>}
-        {showCount && <span className="shrink-0 tabular-nums text-fg-meta">· {plural(summary.shardsOwned, "shard")}</span>}
+        {showCount && <span className="shrink-0 tabular-nums text-fg-meta">· {plural(facts.shardsOwned, "shard")}</span>}
         <ChevronDown aria-hidden className={cn("text-fg-meta transition-transform duration-(--duration-ink) ease-snappy", open && "rotate-180")} />
       </button>
     </span>
