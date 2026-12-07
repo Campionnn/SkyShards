@@ -291,9 +291,26 @@ exports[`saved data fixtures > customRates.v2026-10-21-current.json > survives t
 }
 `;
 
-exports[`saved data fixtures > greenhouse_modal_seen.hand-edited.json > survives the startup prune and loads without writing 1`] = `false`;
+exports[`saved data fixtures > greenhouse_modal_seen.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+{
+  "dismissed": false,
+  "seen": "1",
+}
+`;
 
-exports[`saved data fixtures > greenhouse_modal_seen.v2026-02-01.json > survives the startup prune and loads without writing 1`] = `true`;
+exports[`saved data fixtures > greenhouse_modal_seen.v2026-02-01.json > survives the startup prune and loads without writing 1`] = `
+{
+  "dismissed": false,
+  "seen": "true",
+}
+`;
+
+exports[`saved data fixtures > greenhouse_modal_seen.v2026-12-06-promo-version.json > survives the startup prune and loads without writing 1`] = `
+{
+  "dismissed": true,
+  "seen": "2026-12",
+}
+`;
 
 exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > survives the startup prune and loads without writing 1`] = `
 {

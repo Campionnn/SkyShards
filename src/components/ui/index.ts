@@ -31,6 +31,7 @@ export {
 } from "./kit";
 export { Card, DisclosureCard, Fact, LinkButton, type CardProps } from "./Card";
 export { InfoHint } from "./InfoHint";
+export { Callout, type CalloutProps, type CalloutTone } from "./Callout";
 export { KitTooltip, type KitTooltipProps } from "./Hint";
 export { Dropdown, MenuItem, MenuLabel, MenuSeparator, Popover, type PopoverProps } from "./Popover";
 export { ContextMenuProvider } from "./ContextMenu";

@@ -295,9 +295,26 @@ const spareValueSlot = createStorageSlot<number>("inventory_spare_value_percent"
 export const loadSpareValuePercent = (): number => spareValueSlot.read();
 export const saveSpareValuePercent = (percent: number): void => spareValueSlot.write(sanitizeSpareValuePercent(percent));
 
-const greenhouseSeenSlot = booleanSlot("greenhouse_modal_seen", "greenhouse modal seen");
-export const hasSeenGreenhouseModal = (): boolean => greenhouseSeenSlot.read();
-export const markGreenhouseModalSeen = (): void => greenhouseSeenSlot.write(true);
+/**
+ * The Greenhouse promo's version (Layout's callout, connected-site S-YOU-04). Closing the callout (or following it) stores
+ * this in `greenhouse_modal_seen`, and the callout shows while the stored value differs: `"true"`, which the 2026-02
+ * announcement modal wrote, means an older promo was closed, so the callout shows again (owner, 2026-12-06: Greenhouse
+ * has had major updates since). The next big Greenhouse update bumps this.
+ */
+export const GREENHOUSE_PROMO_VERSION = "2026-12";
+
+/** The key keeps its name: it held "true" (the old modal was closed); now it holds the promo version that was closed. */
+const greenhouseSeenSlot = createStorageSlot<string | null>("greenhouse_modal_seen", {
+  label: "greenhouse promo seen",
+  fallback: () => null,
+  serialize: (version) => version ?? "",
+  deserialize: (raw) => raw,
+});
+/** What `greenhouse_modal_seen` holds: the promo version that was closed ("true" = the 2026-02 modal), or null (never closed). */
+export const loadGreenhousePromoSeen = (): string | null => greenhouseSeenSlot.read();
+/** The current promo (GREENHOUSE_PROMO_VERSION) was closed. */
+export const isGreenhousePromoDismissed = (): boolean => greenhouseSeenSlot.read() === GREENHOUSE_PROMO_VERSION;
+export const dismissGreenhousePromo = (): void => greenhouseSeenSlot.write(GREENHOUSE_PROMO_VERSION);
 
 export type ProfileType = "ironman" | "normal";
 

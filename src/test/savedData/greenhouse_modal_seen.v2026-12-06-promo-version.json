@@ -1,0 +1,6 @@
+{
+  "key": "greenhouse_modal_seen",
+  "build": "connected site S1 (2026-12-06) Greenhouse callout",
+  "notes": "The Greenhouse callout (it replaced the modal) stores the promo version that was closed, GREENHOUSE_PROMO_VERSION, so it stays hidden until a later version.",
+  "raw": "2026-12"
+}

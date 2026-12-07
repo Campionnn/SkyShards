@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { Navigation } from "./Navigation";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { GreenhouseModal } from "../modals";
+import { GreenhouseCallout } from "./GreenhouseCallout";
+import { useFirstRunPending } from "../../features/profile";
 import { ManageInventoryHost } from "../../features/profile/ManageInventoryHost";
-import { hasSeenGreenhouseModal, markGreenhouseModalSeen } from "../../utilities";
+import { dismissGreenhousePromo, isGreenhousePromoDismissed } from "../../utilities";
 import { useBottomAdInset } from "../../hooks";
 import { DISCORD_PATH } from "../../seo/routes";
 
@@ -25,7 +26,8 @@ export const Layout = () => {
   const location = useLocation();
   // `--ad-bottom`: fixed bottom UI docks above Mediavine's adhesion ad instead of under it.
   useBottomAdInset();
-  const [showGreenhouseModal, setShowGreenhouseModal] = useState(() => !hasSeenGreenhouseModal());
+  const [promoDismissed, setPromoDismissed] = useState(isGreenhousePromoDismissed);
+  const firstRunPending = useFirstRunPending();
 
   // The fusion graph hosts a React Flow canvas that needs the full width, so it skips the ad columns
   // (decision D3 may move it into the frame with an "Expand" workspace). Ad-blocker users are handled
@@ -33,10 +35,19 @@ export const Layout = () => {
   // paint, without a React re-render or layout shift.
   const isFullBleed = location.pathname.replace(/\/+$/, "").endsWith("/fusion-lines");
 
-  const handleCloseGreenhouseModal = () => {
-    markGreenhouseModalSeen();
-    setShowGreenhouseModal(false);
-  };
+  // The Greenhouse promo (S-YOU-04): a callout at the top of every page, under the ad band (above it, it read as an ad),
+  // until this version is closed. On the calculator's first visit it waits until the profile is chosen (the first-run card
+  // comes first).
+  const onCalculator = location.pathname.replace(/\/+$/, "") === "";
+  const showPromo = !promoDismissed && !(firstRunPending && onCalculator);
+  const promo = showPromo && (
+    <GreenhouseCallout
+      onDismiss={() => {
+        dismissGreenhousePromo();
+        setPromoDismissed(true);
+      }}
+    />
+  );
 
   const page = (
     <ErrorBoundary>
@@ -49,7 +60,10 @@ export const Layout = () => {
       <Navigation />
       <main className="px-1 sm:px-2 lg:px-4 py-3">
         {isFullBleed ? (
-          page
+          <>
+            {promo}
+            {page}
+          </>
         ) : (
           // Reserved ad slots (Mediavine targets the pn-* classes). .pn-content is a size container:
           // page shells use @container variants, because the column is narrower than the window.
@@ -58,6 +72,7 @@ export const Layout = () => {
             <div className="pn-content">
               <div className="max-w-screen-2xl mx-auto w-full">
                 <div className="pn-leaderboard" />
+                {promo}
                 {page}
               </div>
             </div>
@@ -66,7 +81,6 @@ export const Layout = () => {
         )}
       </main>
 
-      <GreenhouseModal open={showGreenhouseModal} onClose={handleCloseGreenhouseModal} />
       {/* The header chip's Manage Inventory on pages without their own (the calculator opens its own). */}
       <ManageInventoryHost />
 

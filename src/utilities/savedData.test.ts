@@ -6,13 +6,15 @@ import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, TreeExportOptions } from "../types/types";
 import type { ShardIdMap } from "./idMap";
 import {
+  dismissGreenhousePromo,
   getSaveEnabled,
-  hasSeenGreenhouseModal,
   isFirstVisit,
+  isGreenhousePromoDismissed,
   loadCustomPrices,
   loadCustomRates,
   loadDisabledShards,
   loadFormData,
+  loadGreenhousePromoSeen,
   loadHypixelProfileMeta,
   loadInventory,
   loadOptimizerSettings,
@@ -22,7 +24,6 @@ import {
   loadSpareValuePercent,
   loadTreeExportOptions,
   loadUseInventory,
-  markGreenhouseModalSeen,
   pruneUnknownStorageKeys,
   saveCustomPrices,
   saveCustomRates,
@@ -173,10 +174,12 @@ const ADAPTERS: Record<string, Adapter> = {
   shard_id_map: { load: loadShardIdMap, save: (map) => saveShardIdMap(map as ShardIdMap | null) },
   custom_prices_buy_order: { load: () => loadCustomPrices(false), save: (prices) => saveCustomPrices(false, prices as Map<string, number>) },
   custom_prices_instant_buy: { load: () => loadCustomPrices(true), save: (prices) => saveCustomPrices(true, prices as Map<string, number>) },
+  // The promo version that was closed ("true" = the 2026-02 modal: an older promo, so the callout shows again). The app
+  // only ever writes the current version.
   greenhouse_modal_seen: {
-    load: hasSeenGreenhouseModal,
-    save: (seen) => {
-      if (seen) markGreenhouseModalSeen();
+    load: () => ({ seen: loadGreenhousePromoSeen(), dismissed: isGreenhousePromoDismissed() }),
+    save: (state) => {
+      if ((state as { dismissed: boolean }).dismissed) dismissGreenhousePromo();
     },
   },
   tree_export_options: { load: loadTreeExportOptions, save: (options) => saveTreeExportOptions(options as TreeExportOptions) },

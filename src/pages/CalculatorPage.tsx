@@ -4,7 +4,6 @@ import {
   CalculatorForm,
   CalculationResults,
   InventoryCalculationResults,
-  WelcomeProfileModal,
   InventoryManagementModal,
   ActiveAlternativesModal,
   InventoryOptimizerModal,
@@ -17,12 +16,14 @@ import {
   useTreeExpansion,
 } from "../components";
 import { useCustomRates, useCalculatorState } from "../hooks";
-import { useOwnManageInventory } from "../features/profile";
+import { useFirstRunPending, useOwnManageInventory } from "../features/profile";
+import { FirstRunCard } from "../features/profile/FirstRunCard";
+import { recordProfileChoice } from "../features/profile/firstRun";
 import { DataService, NON_ATTRIBUTE_SHARDS, type CompletionStep } from "../services";
 import type { CalculationFormData } from "../schemas";
 import type { RecipeOverride, Shard } from "../types/types";
 import type { ShardLevelKey } from "../constants";
-import { isFirstVisit, loadRecipeOverrides, saveRecipeOverrides, setSaveEnabled, saveProfileType, type ProfileType } from "../utilities";
+import { loadRecipeOverrides, saveRecipeOverrides, type ProfileType } from "../utilities";
 import { hasTarget, isTargetChange } from "./calculator/calculations";
 import { useCalculation } from "./calculator/useCalculation";
 import { useCalculatorDeepLink } from "./calculator/useDeepLink";
@@ -58,7 +59,8 @@ export const CalculatorPage = () => {
   useEffect(() => saveRecipeOverrides(recipeOverrides), [recipeOverrides]);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showWelcome, setShowWelcome] = useState(isFirstVisit);
+  /** First visit (D8): the inline Choose Profile card instead of the Welcome modal. */
+  const firstRun = useFirstRunPending();
   const [showInventoryModal, setShowInventoryModal] = useState(false);
   const [activeAlternativesOpen, setActiveAlternativesOpen] = useState(false);
   const [showOptimizer, setShowOptimizer] = useState(false);
@@ -149,13 +151,13 @@ export const CalculatorPage = () => {
   // The header chip's "Manage Inventory" opens this page's dialog (attribute click = target, import = levels).
   useOwnManageInventory(() => setShowInventoryModal(true));
 
+  // The first-run choice (or its ✕, which keeps the current profile): skyshards_profile_type, Auto Save on for a first
+  // visit (calculator_save_enabled), and the form's profile, as the Welcome modal's choice did.
   const handleSelectProfile = (profile: ProfileType) => {
-    saveProfileType(profile);
-    setSaveEnabled(true);
+    recordProfileChoice(profile);
     const newForm = { ...form, ironManView: profile === "ironman" };
     setForm(newForm);
     schedule(newForm, 100);
-    setShowWelcome(false);
   };
 
   const handleUseInventoryChange = (enabled: boolean) => {
@@ -248,11 +250,12 @@ export const CalculatorPage = () => {
 
   return (
     <>
-      <WelcomeProfileModal open={showWelcome} onSelectProfile={handleSelectProfile} onClose={() => setShowWelcome(false)} />
       <div className="min-h-screen space-y-3 py-4">
         <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(22.5rem,2fr)_minmax(0,5fr)] gap-1 @3xl:gap-4">
           {/* Configuration Panel */}
           <div className="min-w-0">
+            {/* First visit: at the top of the settings (above Show Configuration on phones, so it is never hidden). */}
+            {firstRun && <FirstRunCard current={form.ironManView ? "ironman" : "normal"} onChoose={handleSelectProfile} className="mb-3" />}
             <div className="@3xl:hidden mb-3">
               <button
                 onClick={() => setSidebarOpen(!sidebarOpen)}
