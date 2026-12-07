@@ -66,7 +66,7 @@ export interface ShardSearchState extends ShardSearchResult<Shard> {
  * The global search over every shard: ranked hits grouped by rarity, with the best match to make active
  * (`searchShardIndex`). Memoised on the query and the data; titles join in once they arrive.
  */
-export const useShardSearch = (query: string, { active = false, perGroup, limit }: UseShardSearchOptions = {}): ShardSearchState => {
+export const useShardSearch = (query: string, { active = false, perGroup, limit, flat }: UseShardSearchOptions = {}): ShardSearchState => {
   const list = useSyncExternalStore(subscribe, snapshot, snapshot);
   // The snapshot only: reading the titles must not start their load before anyone searches (useShardDescriptions would).
   const titles = useSyncExternalStore(subscribeShardDescriptions, shardDescriptionsSnapshot, shardDescriptionsSnapshot);
@@ -95,8 +95,8 @@ export const useShardSearch = (query: string, { active = false, perGroup, limit 
 
   const index = useMemo(() => (list ? createShardSearchIndex(list, titles) : null), [list, titles]);
   const result = useMemo(
-    () => (index ? searchShardIndex(index, query, { perGroup, limit }) : emptyShardSearchResult<Shard>(query)),
-    [index, query, perGroup, limit],
+    () => (index ? searchShardIndex(index, query, { perGroup, limit, flat }) : emptyShardSearchResult<Shard>(query)),
+    [index, query, perGroup, limit, flat],
   );
   const status = list ? "ready" : failed ? "error" : wanted ? "loading" : "idle";
   return useMemo(() => ({ ...result, status, hasTitles: titles !== null, retry }), [result, status, titles, retry]);

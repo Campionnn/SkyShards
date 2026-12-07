@@ -74,6 +74,11 @@ export interface ShardSearchOptions {
   perGroup?: number;
   /** Most hits shown in all (default 30). */
   limit?: number;
+  /**
+   * One ranked list, best match first (the header search, connected-site critique P1-3): `hits` are the best `limit`
+   * overall, `perGroup` doesn't apply, `groups` is empty and `best` is `hits[0]`. Default false: grouped by rarity.
+   */
+  flat?: boolean;
 }
 
 export const SEARCH_LIMITS = { perGroup: 8, limit: 30 } as const;
@@ -407,6 +412,10 @@ export const searchShardIndex = <T extends SearchableShard>(
 
   const perGroup = Math.max(1, options.perGroup ?? SEARCH_LIMITS.perGroup);
   const limit = Math.max(1, options.limit ?? SEARCH_LIMITS.limit);
+  if (options.flat) {
+    const hits = ranked.slice(0, limit).map(({ hit }) => hit);
+    return { query: typed, groups: [], hits, best: hits[0], bestIndex: 0, total: ranked.length };
+  }
   const groups = new Map<string, ShardSearchGroup<T>>();
   let shown = 0;
   for (const { hit } of ranked) {

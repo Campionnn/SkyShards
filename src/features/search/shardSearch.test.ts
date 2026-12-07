@@ -272,6 +272,33 @@ describe("limits", () => {
   });
 });
 
+describe("flat (the header's one ranked list)", () => {
+  it('"gho" puts Ghost first, the best match, then Ghost Crab and Golden Ghoul', () => {
+    const result = searchShardIndex(TITLED, "gho", { flat: true });
+    expect(result.hits.map((hit) => marked(hit))).toEqual(["[Gho]st", "[Gho]st Crab", "Golden [Gho]ul"]);
+    expect(result.groups).toEqual([]);
+    expect(result.best).toBe(result.hits[0]);
+    expect(result.bestIndex).toBe(0);
+    expect(result.hits.map((hit) => hit.tier)).toEqual([...result.hits.map((hit) => hit.tier)].sort((a, b) => a - b));
+  });
+
+  it("is the grouped search's ranking: the same shards, best first, cut at the limit only", () => {
+    const flat = searchShardIndex(TITLED, "a", { flat: true, limit: 12, perGroup: 1 });
+    const all = searchShardIndex(TITLED, "a", { flat: true, limit: 1000 });
+    expect(flat.hits).toHaveLength(12);
+    expect(flat.total).toBe(search("a").total);
+    expect(flat.hits).toEqual(all.hits.slice(0, 12));
+    expect(new Set(all.hits.map((hit) => hit.shard))).toEqual(
+      new Set(searchShardIndex(TITLED, "a", { perGroup: 1000, limit: 1000 }).hits.map((hit) => hit.shard)),
+    );
+  });
+
+  it("finds nothing for nothing", () => {
+    expect(searchShardIndex(TITLED, "zzqx", { flat: true })).toEqual(emptyShardSearchResult("zzqx"));
+    expect(searchShardIndex(TITLED, "  ", { flat: true })).toEqual(emptyShardSearchResult(""));
+  });
+});
+
 describe("highlightSegments", () => {
   it.each([
     ["Ghost", [], [{ text: "Ghost", match: false }]],
