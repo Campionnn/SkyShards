@@ -5,6 +5,7 @@ import { hypixelService } from "../../services";
 import type { HypixelProfileResponse, ProfileData } from "../../services";
 import { useShards } from "../../hooks";
 import { setProfileMeta, useYou } from "../../features/profile";
+import { ShardLabel } from "../../features/shard";
 import { compareShardKeys, getRarityColor, getShardSearchText, shardIconUrl, sortByShardKey, type HypixelProfileMeta } from "../../utilities";
 import { LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
 import { useShardDescriptions } from "../../data/useShardDescriptions";
@@ -439,8 +440,7 @@ export const InventoryManagementModal = ({
                   return (
                     <div key={shard.id} className={cn(STATIC_ROW, "space-y-2 p-2", disabled && "opacity-50")}>
                       <div className="flex items-center gap-2">
-                        <img src={shardIconUrl(shard.id)} alt={shard.name} className="size-5 shrink-0 object-contain" loading="lazy" />
-                        <span className={cn("flex-1 truncate text-body font-medium", getRarityColor(shard.rarity))}>{shard.name}</span>
+                        <ShardLabel shard={shard} interactive={false} truncate classNames={{ root: "flex-1 gap-2" }} />
                         <IconButton
                           onClick={() => setShardsDisabled([shard.id], !disabled)}
                           aria-label={`${disabled ? "Enable" : "Disable"} ${shard.name}`}

@@ -76,12 +76,7 @@ export const MaterialsNeeded = ({
             <span className="text-slate-300">{Math.floor(totalShardsProduced)}x</span>
             {targetShard ? (
               // Today's badge colour, not the rarity: the badge reads as one unit.
-              <ShardLabel
-                shard={targetShard}
-                icon={false}
-                truncate
-                classNames={{ root: "max-w-[calc(100%+0.5rem)]", name: "text-sm font-medium text-sky-400" }}
-              />
+              <ShardLabel shard={targetShard} icon={false} truncate classNames={{ name: "text-sm font-medium text-sky-400" }} />
             ) : (
               <span className="truncate">{targetShardName}</span>
             )}

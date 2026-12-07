@@ -85,7 +85,8 @@ export const ShardsUsed = ({ inventory, remainingInventory, data, disabledShards
             >
               <div className="flex flex-col items-start min-w-0 justify-center h-full">
                 <span className="text-slate-300 font-medium text-base flex-shrink-0">{amountUsed}x</span>
-                <ShardLabel shard={shard} truncate classNames={{ root: "gap-2 max-w-[calc(100%+0.5rem)]", icon: "size-5", name: "text-sm font-medium" }} />
+                {/* max-w-none: never cut, as today's name (its truncate never applied: the name runs past a narrow column). */}
+                <ShardLabel shard={shard} truncate classNames={{ root: "max-w-none gap-2", icon: "size-5", name: "text-sm font-medium" }} />
               </div>
               <div className="flex flex-col items-end justify-center h-full ml-2">
                 <div className="flex items-center gap-1.5">

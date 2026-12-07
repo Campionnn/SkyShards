@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { cn, DialogFrame, ModalDialog } from "../ui";
-import { getRarityColor, shardIconUrl } from "../../utilities";
+import { DialogFrame, ModalDialog } from "../ui";
+import { shardIconUrl } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import type { Shard } from "../../types/types";
 import { RarityFilter, ResetFiltersButton, SearchInput } from "./shardPicker";
 import { searchShards } from "./shardSearch";
@@ -63,7 +64,8 @@ export const BrowseAllShardsModal = ({ isOpen, onClose, shards, onSelectShard }:
             >
               <img src={shardIconUrl(shard.id)} alt={shard.name} className="size-7 shrink-0 object-contain" loading="lazy" />
               <span className="min-w-0 flex-1">
-                <span className={cn("block truncate text-body font-medium", getRarityColor(shard.rarity))}>{shard.name}</span>
+                {/* Static: the card picks the shard. */}
+                <ShardLabel shard={shard} interactive={false} icon={false} truncate classNames={{ root: "flex" }} />
                 <span className="block truncate text-secondary text-fg-muted">
                   {shard.id} • {shard.family} • {shard.type}
                 </span>

@@ -50,7 +50,3 @@ export { ToggleSwitch } from "./ToggleSwitch";
 export { RecipeCountBadge } from "./RecipeCountBadge";
 /** @deprecated use `Fact` / the planned `KpiStrip`. */
 export { SummaryCard } from "./SummaryCard";
-/** @deprecated use the planned `ShardLabel` / `ItemChip`. */
-export { ShardDisplay } from "./ShardDisplay";
-/** @deprecated use the planned `ShardLabel` / `ItemChip`. */
-export { ShardChip } from "./ShardChip";

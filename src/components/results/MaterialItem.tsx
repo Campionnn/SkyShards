@@ -27,7 +27,8 @@ export const MaterialItem = ({ shard, quantity, ironManView, breakdown, allShard
       <div className="bg-slate-700/50 border border-slate-600/60 rounded-md px-3 pt-1 pb-2 flex flex-row items-center justify-between">
         <div className="flex flex-col items-start min-w-0 justify-center h-full">
           <span className="text-slate-300 font-medium text-base flex-shrink-0">{quantity}x</span>
-          <ShardLabel shard={shard} truncate classNames={{ root: "gap-2 max-w-[calc(100%+0.5rem)]", icon: "size-5", name: "text-sm font-medium" }} />
+          {/* max-w-none: never cut, as today's chip (its truncate never applied: the name runs past a narrow column). */}
+          <ShardLabel shard={shard} truncate classNames={{ root: "max-w-none gap-2", icon: "size-5", name: "text-sm font-medium" }} />
         </div>
         <div className="flex flex-col items-end justify-center h-full ml-2">
           {!ironManView && (

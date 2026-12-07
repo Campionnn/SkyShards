@@ -1,5 +1,6 @@
 import { cn, DialogFrame, ModalDialog } from "../ui";
-import { formatNumber, getRarityColor, shardIconUrl } from "../../utilities";
+import { formatNumber, shardIconUrl } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import type { Shard } from "../../types/types";
 import { STATIC_ROW } from "./styles";
 
@@ -26,8 +27,8 @@ export const MaterialBreakdownModal = ({ isOpen, onClose, materialShard, breakdo
             Material Usage Breakdown
             <span className="flex min-w-0 items-center gap-1 text-body font-normal text-fg-muted">
               <span>for</span>
-              <img src={shardIconUrl(materialShard.id)} alt="" className="size-5 object-contain" loading="lazy" />
-              <span className={cn("truncate", getRarityColor(materialShard.rarity))}>{materialShard.name}</span>
+              {/* Opens the shard's peek. */}
+              <ShardLabel shard={materialShard} truncate classNames={{ root: "gap-1", name: "font-normal" }} />
             </span>
           </span>
         }
@@ -58,8 +59,8 @@ export const MaterialBreakdownModal = ({ isOpen, onClose, materialShard, breakdo
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <img src={shardIconUrl(targetShard.id)} alt={targetShard.name} className="size-8 shrink-0 object-contain" loading="lazy" />
                     <div className="min-w-0 flex-1">
-                      <div className={cn("truncate text-body font-medium", getRarityColor(targetShard.rarity))} title={targetShard.name}>
-                        {targetShard.name}
+                      <div className="flex min-w-0">
+                        <ShardLabel shard={targetShard} icon={false} truncate />
                       </div>
                       <div className="mt-0.5 text-secondary tabular-nums text-fg-muted">{percentage}% of total usage</div>
                     </div>

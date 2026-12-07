@@ -24,12 +24,6 @@ const PLAIN_TEXT = "text-sm font-normal";
 const RECIPE_TEXT = "text-sm font-medium";
 
 /**
- * The label's hover fill reaches 4px past the name on each side (-mx-1 px-1), so in a slot sized to its content its
- * cap must too, or it cuts the name 8px early (reported to the sheet lane; harmless once ShardLabel does it).
- */
-const LABEL_ROOT = "gap-2 max-w-[calc(100%+0.5rem)]";
-
-/**
  * A shard name in a tree row: a ShardLabel (click opens the shard's peek, right-click its menu) in today's chip look,
  * a 20px icon 8px from the name, in the row's own type (`text`) until the Calculator revamp (P5). It sits in a slot
  * like the old chip's wrapper, so the row's spacing holds, and its click doesn't also toggle the row.
@@ -37,7 +31,7 @@ const LABEL_ROOT = "gap-2 max-w-[calc(100%+0.5rem)]";
 const TreeLabel = ({ shard, text, slot, maxWidth = false }: { shard: Shard; text: string; slot?: string; maxWidth?: boolean }) => (
   // shrink-0: a truncating label cuts its name at 8rem, never below (as the old chip).
   <span className={slot ? `flex shrink-0 ${slot}` : "flex"} onClick={stopClick}>
-    <ShardLabel shard={shard} truncate={maxWidth} classNames={{ root: LABEL_ROOT, icon: "size-5", name: maxWidth ? `${text} max-w-32` : text }} />
+    <ShardLabel shard={shard} truncate={maxWidth} classNames={{ root: "gap-2", icon: "size-5", name: maxWidth ? `${text} max-w-32` : text }} />
   </span>
 );
 

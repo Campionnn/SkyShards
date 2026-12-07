@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Ban, Calculator, ChevronDown, Check, ChevronRight, GripVertical, RefreshCw, RotateCcw } from "lucide-react";
-import { cn, DialogFrame, IconButton, InfoHint, KitButton, KitInput, ModalDialog, Portal, ShardChip } from "../ui";
+import { cn, DialogFrame, IconButton, InfoHint, KitButton, KitInput, ModalDialog, Portal } from "../ui";
 import { InventoryRecipeTreeNode, useTreeExpansion } from "../tree";
 import { CopyTreeModal } from "./CopyTreeModal";
 import { noFrillsTreeString, skyHanniTreeString } from "../results/treeExport";
 import { useCopyToClipboard } from "../../hooks";
+import { ShardLabel } from "../../features/shard";
 import { fusedCountToTierLevel } from "../../constants";
-import { formatLargeNumber, formatQuantity, formatTime, getRarityColor, shardIconUrl, type OptimizerSettings } from "../../utilities";
+import { formatLargeNumber, formatQuantity, formatTime, getRarityColor, type OptimizerSettings } from "../../utilities";
 import type { AbsorbStep, AttributeOptimization, CompletionStep, Rarity } from "../../services";
 import type { Data } from "../../types/types";
 import { EMPTY_STATE, QTY, STATIC_ROW } from "./styles";
@@ -581,13 +582,16 @@ const Section = ({ title, hint, children }: { title: string; hint: string; child
   </section>
 );
 
+/** A step's shard name: today's chip look (20px icon 8px from the name, the row's body type). */
+const STEP_NAME = { root: "gap-2", name: "font-normal" };
+
 const levelOf = (data: Data, shardId: string, fused: number) => fusedCountToTierLevel(fused, data.shards[shardId].rarity);
 
 const AbsorbRow = ({ step, data }: { step: AbsorbStep; data: Data }) => (
   <div className={cn(STATIC_ROW, "flex items-center justify-between gap-2 px-3 py-2 text-body")}>
     <div className="flex min-w-0 items-center gap-2">
       <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
-      <ShardChip shard={data.shards[step.shardId]} fallbackTitleToName />
+      <ShardLabel shard={data.shards[step.shardId]} classNames={STEP_NAME} />
     </div>
     <LevelChange from={levelOf(data, step.shardId, step.fusedBefore)} to={levelOf(data, step.shardId, step.fusedAfter)} />
   </div>
@@ -637,7 +641,10 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
           )}
           <span className="w-5 shrink-0 text-right text-meta tabular-nums text-fg-meta">{index}.</span>
           <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
-          <ShardChip shard={data.shards[step.shardId]} fallbackTitleToName />
+          {/* The name opens the shard's peek; its click doesn't also open or close the step. */}
+          <span className="flex" onClick={(event) => event.stopPropagation()}>
+            <ShardLabel shard={data.shards[step.shardId]} classNames={STEP_NAME} />
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <span className="hidden text-secondary tabular-nums text-fg-muted sm:inline">{step.craftsNeeded} fusions</span>
@@ -732,8 +739,11 @@ const ShardList = ({ label, shards, data }: { label: string; shards: Map<string,
           return (
             <span key={shardId} className="flex items-center gap-1 text-secondary">
               <span className="tabular-nums text-fg-body">{formatQuantity(quantity)}x</span>
-              <img src={shardIconUrl(shardId)} alt={shard?.name ?? shardId} className="size-4 object-contain" loading="lazy" />
-              <span className={shard ? getRarityColor(shard.rarity) : "text-fg-body"}>{shard?.name ?? shardId}</span>
+              {shard ? (
+                <ShardLabel shard={shard} classNames={{ root: "gap-1", icon: "size-4", name: "text-secondary font-normal" }} />
+              ) : (
+                <span className="text-fg-body">{shardId}</span>
+              )}
             </span>
           );
         })}

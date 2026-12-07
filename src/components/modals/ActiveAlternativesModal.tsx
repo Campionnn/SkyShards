@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Trash2 } from "lucide-react";
 import { cn, DialogFrame, IconButton, KitButton, ModalDialog, Pill } from "../ui";
-import { getRarityColor, shardIconUrl } from "../../utilities";
 import { useShards } from "../../hooks";
+import { ShardLabel } from "../../features/shard";
 import type { RecipeOverride, Shard } from "../../types/types";
 import { EMPTY_STATE, QTY, STATIC_ROW } from "./styles";
 
@@ -38,8 +38,7 @@ export const ActiveAlternativesModal = ({ open, onClose, recipeOverrides, rateAs
     return (
       <span className="flex items-center gap-1.5">
         <span className={QTY}>{quantity}x</span>
-        <img src={shardIconUrl(shardId)} alt={shard?.name || shardId} className="size-4 object-contain" loading="lazy" />
-        <span className={shard ? getRarityColor(shard.rarity) : "text-fg-body"}>{shard?.name || shardId}</span>
+        {shard ? <ShardLabel shard={shard} classNames={{ icon: "size-4", name: "font-normal" }} /> : <span className="text-fg-body">{shardId}</span>}
       </span>
     );
   };
@@ -52,10 +51,11 @@ export const ActiveAlternativesModal = ({ open, onClose, recipeOverrides, rateAs
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <img src={shardIconUrl(override.shardId)} alt={outputShard?.name || override.shardId} className="size-5 object-contain" loading="lazy" />
-              <span className={cn("text-body font-semibold", outputShard ? getRarityColor(outputShard.rarity) : "text-fg-body")}>
-                {outputShard?.name || override.shardId}
-              </span>
+              {outputShard ? (
+                <ShardLabel shard={outputShard} classNames={{ root: "gap-2", name: "font-semibold" }} />
+              ) : (
+                <span className="text-body font-semibold text-fg-body">{override.shardId}</span>
+              )}
               <Pill>{override.recipe ? "Fusion" : rateAsCoinValue ? "Bazaar" : "Direct"}</Pill>
             </div>
 

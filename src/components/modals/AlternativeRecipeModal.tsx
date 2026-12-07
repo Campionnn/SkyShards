@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, ChevronDown } from "lucide-react";
 import { cn, DialogFrame, KitInput, ModalDialog, Pill, Popover, Spinner } from "../ui";
-import { NAME_AND_FAMILY_FILTER_CONFIG, formatLargeNumber, formatTime, getRarityColor, matchesSearchQuery, shardIconUrl } from "../../utilities";
+import { NAME_AND_FAMILY_FILTER_CONFIG, formatLargeNumber, formatTime, matchesSearchQuery } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import type { AlternativeRecipeOption, CalculationParams, Data, Recipe, Shard } from "../../types/types";
 import { CalculationService } from "../../services";
 import { dropdownOrder, processAlternatives, sortGroup, sortedGroupKeys, type Alternatives } from "./alternativeOptions";
@@ -49,11 +50,13 @@ const OptionCost = ({ option, context }: { option: AlternativeRecipeOption; cont
   );
 };
 
-const ShardAmount = ({ quantity, shardId, shard }: { quantity: number; shardId: string; shard: Shard | undefined }) => (
+/** A shard name inside an option row: static (the row picks the recipe), today's 16px icon and body type. */
+const OPTION_NAME = { icon: "size-4", name: "font-normal" };
+
+const ShardAmount = ({ quantity, shard }: { quantity: number; shard: Shard }) => (
   <span className="flex items-center gap-1.5">
     <span className={QTY}>{quantity}x</span>
-    {shard && <img src={shardIconUrl(shardId)} alt={shard.name} className="size-4 object-contain" loading="lazy" />}
-    <span className={shard ? getRarityColor(shard.rarity) : "text-fg-body"}>{shard?.name}</span>
+    <ShardLabel shard={shard} interactive={false} classNames={OPTION_NAME} />
   </span>
 );
 
@@ -82,8 +85,11 @@ const FusionOption = ({ option, context }: { option: AlternativeRecipeOption; co
   if (!firstShard || !partnerShard) return null;
 
   const { outputShard, shardName } = context;
-  const outputClass = outputShard ? getRarityColor(outputShard.rarity) : "text-fg-body";
-  const outputIcon = outputShard && <img src={shardIconUrl(outputShard.id)} alt={outputShard.name} className="size-4 object-contain" loading="lazy" />;
+  const outputName = outputShard ? (
+    <ShardLabel shard={outputShard} interactive={false} classNames={OPTION_NAME} />
+  ) : (
+    <span className="text-fg-body">{shardName}</span>
+  );
 
   return (
     <button type="button" onClick={() => context.select(option.recipe)} className={cn(OPTION_ROW, optionState(option.isCurrent))} disabled={option.isCurrent}>
@@ -91,28 +97,26 @@ const FusionOption = ({ option, context }: { option: AlternativeRecipeOption; co
         <span aria-hidden className="size-2 shrink-0 rounded-full bg-fg-meta" />
         <span className="flex flex-col sm:hidden">
           <span className="mb-1 ml-5">
-            <ShardAmount quantity={firstShard.fuse_amount} shardId={firstInput} shard={firstShard} />
+            <ShardAmount quantity={firstShard.fuse_amount} shard={firstShard} />
           </span>
           <span className="mb-1 flex items-center gap-1.5">
             <span className="mr-1 text-fg-meta">+</span>
-            <ShardAmount quantity={partnerShard.fuse_amount} shardId={partner} shard={partnerShard} />
+            <ShardAmount quantity={partnerShard.fuse_amount} shard={partnerShard} />
           </span>
           <span className="my-1 border-t border-line-strong" />
           <span className="ml-5 flex items-center gap-1.5">
             <span className={QTY}>{option.recipe.outputQuantity}x</span>
-            {outputIcon}
-            <span className={outputClass}>{shardName}</span>
+            {outputName}
           </span>
         </span>
         <span className="hidden items-center gap-1.5 sm:flex">
-          <ShardAmount quantity={firstShard.fuse_amount} shardId={firstInput} shard={firstShard} />
+          <ShardAmount quantity={firstShard.fuse_amount} shard={firstShard} />
           <span className="mx-0.5 text-fg-meta">+</span>
-          <ShardAmount quantity={partnerShard.fuse_amount} shardId={partner} shard={partnerShard} />
+          <ShardAmount quantity={partnerShard.fuse_amount} shard={partnerShard} />
           <span className="mx-0.5 text-fg-meta">=</span>
           <span className="flex items-center gap-1.5">
             <span className={QTY}>{option.recipe.outputQuantity}x</span>
-            {outputIcon}
-            <span className={outputClass}>{shardName}</span>
+            {outputName}
           </span>
         </span>
         {option.isCurrent && <CurrentBadge />}
@@ -127,8 +131,11 @@ const PartnerSummary = ({ partnerId, partner, isCurrent }: { partnerId: string; 
   <span className="flex min-w-0 items-center gap-1.5 text-secondary">
     <Plus aria-hidden className="size-3.5 shrink-0 text-fg-meta" />
     <span className="tabular-nums text-fg-body">{partner?.fuse_amount || 2}x</span>
-    <img src={shardIconUrl(partnerId)} alt={partner?.name} className="size-4 object-contain" loading="lazy" />
-    <span className={cn("truncate", partner ? getRarityColor(partner.rarity) : "text-fg-body")}>{partner?.name || partnerId}</span>
+    {partner ? (
+      <ShardLabel shard={partner} interactive={false} truncate classNames={{ icon: "size-4", name: "text-secondary font-normal" }} />
+    ) : (
+      <span className="truncate text-fg-body">{partnerId}</span>
+    )}
     {partner?.family?.includes("Reptile") && <Pill>Reptile</Pill>}
     {isCurrent && <CurrentBadge />}
   </span>
@@ -171,8 +178,7 @@ const FusionGroup = ({ groupShard, options, context }: FusionGroupProps) => {
       <div className="mb-3 flex items-center gap-2">
         {groupShardData && (
           <>
-            <img src={shardIconUrl(groupShard)} alt={groupShardData.name} className="size-5 object-contain" loading="lazy" />
-            <span className={cn("text-body font-semibold", getRarityColor(groupShardData.rarity))}>{groupShardData.name}</span>
+            <ShardLabel shard={groupShardData} classNames={{ root: "gap-2", name: "font-semibold" }} />
             <span className="text-secondary tabular-nums text-fg-meta">
               ({group.length} recipe{group.length !== 1 ? "s" : ""})
             </span>
@@ -267,6 +273,9 @@ const SearchInputSmall = ({ value, onChange }: { value: string; onChange: (value
   />
 );
 
+/** The shard named in the title ("for Tiamat"): opens its peek. */
+const TITLE_NAME = { root: "gap-1", name: "font-normal" };
+
 /** Picker for how a tree node's shard is obtained: directly, or via any fusion recipe that makes it. */
 export const AlternativeRecipeModal = ({
   isOpen,
@@ -335,8 +344,7 @@ export const AlternativeRecipeModal = ({
             Alternative Recipes
             <span className="flex min-w-0 items-center gap-1 text-body font-normal text-fg-muted">
               <span>for</span>
-              {outputShard && <img src={shardIconUrl(outputShard.id)} alt="" className="size-5 object-contain" loading="lazy" />}
-              <span className={cn("truncate", outputShard ? getRarityColor(outputShard.rarity) : "text-fg-muted")}>{shardName}</span>
+              {outputShard ? <ShardLabel shard={outputShard} truncate classNames={TITLE_NAME} /> : <span className="truncate text-fg-muted">{shardName}</span>}
             </span>
           </span>
         }

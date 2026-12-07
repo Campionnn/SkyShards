@@ -15,8 +15,10 @@ import {
 import "@xyflow/react/dist/style.css";
 import { Search, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useToast } from "../components/ui";
+import { useContextMenu, useToast } from "../components/ui";
 import { describeUnknownShards, parseFusionLinesParams, shardSlug, withSearchParams } from "../features/links";
+import { useShardMenu } from "../features/shard";
+import type { Shard } from "../types/types";
 import { useFusionData } from "../hooks";
 import { CalculationService } from "../services";
 import { DEFAULT_CALCULATION_PARAMS } from "../constants";
@@ -186,6 +188,17 @@ const FusionGraphInner = () => {
 
   const onNodeClick: NodeMouseHandler = useCallback((_, node) => selectShard(selectedId === node.id ? null : node.id), [selectedId, selectShard]);
   const onPaneClick = useCallback(() => selectShard(null), [selectShard]);
+  // A click selects the line (above); right-click or Shift+F10 on a node opens the shard menu (S-LABEL), whose Details
+  // opens the sheet at the node. The menu doesn't change the selection.
+  const openContextMenu = useContextMenu();
+  const shardMenu = useShardMenu();
+  const onNodeContextMenu: NodeMouseHandler<ShardNode> = useCallback(
+    (event, node) => {
+      const anchor = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
+      openContextMenu(event, shardMenu({ id: node.id, name: node.data.name, rarity: node.data.rarity as Shard["rarity"] }, anchor));
+    },
+    [openContextMenu, shardMenu],
+  );
 
   // ?shard= from a link (or back/forward): select and centre that shard, the way picking it in the search does.
   const shardList = useMemo(() => (fusionData ? Object.entries(fusionData.shards).map(([id, shard]) => ({ ...shard, id })) : []), [fusionData]);
@@ -222,6 +235,7 @@ const FusionGraphInner = () => {
         onNodesChange={onNodesChange}
         nodeTypes={nodeTypes}
         onNodeClick={onNodeClick}
+        onNodeContextMenu={onNodeContextMenu}
         onPaneClick={onPaneClick}
         nodesConnectable={false}
         minZoom={0.1}
@@ -304,7 +318,7 @@ const FusionGraphInner = () => {
             <span className="w-5 text-center text-amber-300">*</span>
             <span>Shared by multiple lines</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">Click a shard to highlight its fusion line. Drag to rearrange.</div>
+          <div className="mt-1 text-[11px] text-slate-500">Click a shard to highlight its fusion line, right-click it for details. Drag to rearrange.</div>
         </div>
       </div>
     </div>

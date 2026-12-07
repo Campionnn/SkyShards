@@ -1,5 +1,6 @@
 import { memo, type MouseEvent, useCallback } from "react";
-import { getRarityColor, shardIconUrl } from "../../../utilities";
+import { shardIconUrl } from "../../../utilities";
+import { ShardLabel } from "../../../features/shard";
 import type { Shard } from "../../../types/types";
 
 interface SuggestionItemProps {
@@ -36,7 +37,8 @@ export const SuggestionItem = memo(({ shard, index, focusedIndex, onSelect, isSe
         <div className="flex items-center min-w-0 flex-1 gap-2">
           <img src={shardIconUrl(shard.id)} alt={shard.name} className="w-6 h-6 object-contain flex-shrink-0" loading="lazy" />
           <div className="min-w-0 flex-1">
-            <div className={`font-medium truncate ${getRarityColor(shard.rarity)}`}>{shard.name}</div>
+            {/* Static: the row picks the shard. */}
+            <ShardLabel shard={shard} interactive={false} icon={false} truncate classNames={{ root: "flex", name: "text-[length:inherit]" }} />
             <div className="text-xs opacity-75 truncate">
               {shard.family} • {shard.type}
             </div>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Check } from "lucide-react";
-import { getRarityColor, shardIconUrl } from "../../utilities";
+import { shardIconUrl } from "../../utilities";
+import { ShardLabel } from "../../features/shard";
 import type { Shard } from "../../types/types";
 import { maxQuantityForRarity } from "../../constants";
 import { cn, DialogFrame, KitButton, KitInput, ModalDialog, Switch } from "../ui";
@@ -192,7 +193,8 @@ export const MultiSelectShardModal = ({
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={cn("block truncate text-body font-medium", getRarityColor(shard.rarity))}>{shard.name}</span>
+                    {/* Static: the card toggles the shard. */}
+                    <ShardLabel shard={shard} interactive={false} icon={false} truncate classNames={{ root: "flex" }} />
                     <span className="block truncate text-secondary text-fg-muted">
                       {shard.family} • {shard.type}
                     </span>
