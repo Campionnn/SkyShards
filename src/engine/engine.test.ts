@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { maxQuantityForRarity } from "../constants";
+import { DEFAULT_CALCULATION_PARAMS, maxQuantityForRarity } from "../constants";
 import { optimizeAttributes } from "../services/attributeOptimizer";
 import { CalculationService } from "../services/calculationService";
 import { computeMinCosts, findCycleNodesIfNeeded } from "../services/minCostSolver";
 import { calculatePath } from "../services/recipeTree";
 import { coinValueRates, loadDefaultRates, loadFusionJson, makeParams } from "../test/fixtures";
 import type { CalculationParams, RecipeOverride } from "../types/types";
-import type { EngineJob, EngineResult } from "../workers/workerProtocol";
+import { CHANNEL_OF_JOB, type EngineJob, type EngineResult } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createEngineData, dataForParams, type EngineData } from "./data/engineData";
 import { Engine, MAX_CONTEXTS, knownOverrides } from "./engine";
@@ -14,6 +14,8 @@ import { recipeOptions } from "./recipeOptions";
 import { createOptimizerPlanner } from "./optimizerPlanner";
 import { keepValues, planTargets, projectTree, type PlanContext } from "./plan";
 import { computeFreelyUsableShards } from "../utilities";
+import { buildFusionGraph } from "../utilities/fusionLines";
+import { fusionDataToData } from "../utilities/fusionGraphLayout";
 import type { Data } from "../types/types";
 
 /**
@@ -349,6 +351,57 @@ describe("recipe options and saved overrides (P3.7)", () => {
     expect(result.options.some((option) => option.planDelta !== undefined)).toBe(true);
   });
 
+  it("answers shardSheet jobs (own channel): recipe options against the context's own choice, its min cost, the shards whose choice uses it", async () => {
+    expect(CHANNEL_OF_JOB.shardSheet).toBe("sheet");
+    const engine = new Engine(engineData);
+    const params = PROFILES.maxed;
+    const kraken = await run(engine, { kind: "shardSheet", params, overrides: [], shardId: "L15" });
+    const ctx = engine.context(params, []).context;
+    const choice = ctx.choices.get("L15")!.recipe;
+    expect(exact(kraken.result.options)).toBe(exact(recipeOptions(ctx, { shardId: "L15", currentRecipe: choice })));
+    expect(kraken.result.options).toHaveLength(engineData.recipes.L15.length + 1);
+    expect(kraken.result.options.filter((option) => option.isCurrent)).toHaveLength(1);
+    expect(kraken.result.minCost).toBe(ctx.minCosts.get("L15"));
+    expect(kraken.result.pinned).toBe(false);
+
+    // A shard some chosen recipe takes: exactly the shards whose choice takes it, in shard order.
+    const [user, used] = [...ctx.choices].map(([shard, { recipe }]) => [shard, recipe?.inputs[0]] as const).find(([, input]) => input !== undefined)!;
+    const { result } = await run(engine, { kind: "shardSheet", params, overrides: [], shardId: used! });
+    expect(result.chosenUses).toContain(user);
+    expect(result.chosenUses).toEqual([...ctx.choices].filter(([, { recipe }]) => recipe?.inputs.includes(used!)).map(([shard]) => shard));
+
+    // A saved override pins the shard: the pinned recipe is the current one.
+    const pin = engineData.recipes.L15[engineData.recipes.L15.length - 1];
+    const pinned = await run(engine, { kind: "shardSheet", params, overrides: [{ shardId: "L15", recipe: pin }], shardId: "L15" });
+    expect(pinned.result.pinned).toBe(true);
+    expect(pinned.result.options.find((option) => option.isCurrent)!.recipe).toEqual(pin);
+
+    const unknown = await run(engine, { kind: "shardSheet", params, overrides: [], shardId: "not-a-shard" });
+    expect(unknown.result).toMatchObject({ options: [], minCost: Infinity, pinned: false, chosenUses: [], line: { from: [], into: [] } });
+  });
+
+  it("shardSheet's fusion line is the Fusion Lines page's graph (neutral params, pruned), whatever the job's params", async () => {
+    // Built the way pages/FusionGraphPage.tsx builds it.
+    const rates = loadDefaultRates();
+    const pageData = fusionDataToData(loadFusionJson(), rates);
+    const { minCosts } = computeMinCosts(pageData, DEFAULT_CALCULATION_PARAMS);
+    const graph = buildFusionGraph(pageData, { isDirectlyObtainable: (id) => (rates[id] ?? 0) > 0, minCost: (id) => minCosts.get(id) ?? Infinity });
+    const tagged = (map: Map<string, Set<string>>, edge: string, id: string) => [...(map.get(id) ?? [])].map((shardId) => ({ shardId, edge }));
+    const engine = new Engine(engineData);
+    let withLine = 0;
+    for (const id of Object.keys(engineData.fusionJson.shards)) {
+      const { result } = await run(engine, { kind: "shardSheet", params: PROFILES.maxed, overrides: [], shardId: id });
+      expect(result.line).toEqual({
+        from: [...tagged(graph.specialRev, "special", id), ...tagged(graph.idRev, "id", id)],
+        into: [...tagged(graph.special, "special", id), ...tagged(graph.id, "id", id)],
+      });
+      if (result.line.from.length + result.line.into.length > 0) withLine++;
+    }
+    expect(withLine).toBeGreaterThan(100);
+    const coin = await run(engine, { kind: "shardSheet", params: PROFILES.coin, overrides: [], shardId: "E33" });
+    expect(coin.result.line).toEqual((await run(engine, { kind: "shardSheet", params: PROFILES.ironman, overrides: [], shardId: "E33" })).result.line);
+  }, 30_000);
+
   it("skips saved overrides the data doesn't know (a removed recipe or shard), so they can't break a run", async () => {
     const engine = new Engine(engineData);
     const params = PROFILES.ironman;
@@ -481,6 +534,8 @@ describe("contexts", () => {
         ],
       },
       { kind: "single", params: CYCLE_PARAMS, overrides: cycleOverrides, target: "C1", quantity: 100 },
+      { kind: "shardSheet", params: PROFILES.coin, overrides: [], shardId: "L15" },
+      { kind: "shardSheet", params: CYCLE_PARAMS, overrides: cycleOverrides, shardId: "C1" },
       {
         kind: "plan",
         params: PROFILES.maxed,

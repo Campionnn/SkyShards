@@ -40,6 +40,33 @@ export interface RecipeOptionsRequest {
   keepValue?: (shard: ShardId) => number;
 }
 
+/** What the ShardSheet ranks (job `shardRecipes`): one shard's ways in, priced for the player's settings with nothing owned. */
+export interface ShardRecipes {
+  /** Every recipe plus getting it directly, cheapest first; `isCurrent` = the calculator's pick (the context's choice, overrides included). */
+  options: RecipeOptionCost[];
+  /** What one shard costs the calculator (its min cost). */
+  minCost: number;
+  /** A recipe override pins the shard. */
+  pinned: boolean;
+  /** Shards whose chosen recipe takes this one as an input, in shard order. */
+  chosenUses: ShardId[];
+}
+
+/** `recipeOptions` against the context's own choice, plus the shards whose choice uses the shard (no inventory, no plan deltas). */
+export const shardRecipes = (ctx: PlanContext, shardId: ShardId): ShardRecipes => {
+  if (!ctx.data.shards[shardId]) return { options: [], minCost: Infinity, pinned: false, chosenUses: [] };
+  const chosenUses: ShardId[] = [];
+  for (const [shard, choice] of ctx.choices) {
+    if (choice.recipe && (choice.recipe.inputs[0] === shardId || choice.recipe.inputs[1] === shardId)) chosenUses.push(shard);
+  }
+  return {
+    options: recipeOptions(ctx, { shardId, currentRecipe: ctx.choices.get(shardId)?.recipe ?? null }),
+    minCost: ctx.minCosts.get(shardId) ?? Infinity,
+    pinned: ctx.overrides.some((override) => override.shardId === shardId),
+    chosenUses,
+  };
+};
+
 /** Options re-planned in full for `planDelta`: the cheapest few, plus the current one. */
 export const PLAN_DELTA_OPTIONS = 8;
 

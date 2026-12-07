@@ -1,5 +1,6 @@
 import type { GroupedAlternatives } from "../engine/alternatives";
-import type { RecipeOptionCost } from "../engine/recipeOptions";
+import type { ShardFusionLine } from "../engine/engine";
+import type { RecipeOptionCost, ShardRecipes } from "../engine/recipeOptions";
 import type { AttributeOptimization } from "../services/attributeOptimizer";
 import type {
   AlternativeSelectionContext,
@@ -31,8 +32,9 @@ export type CalculationTarget = { shard: string; quantity: number };
 /**
  * Independent lanes of work. A new request supersedes the previous one on its channel
  * (latest request wins); requests on different channels don't affect each other.
+ * `sheet`: the global ShardSheet, open next to the calculator's modals and inspector.
  */
-export type EngineChannel = "calculation" | "alternatives" | "optimizer";
+export type EngineChannel = "calculation" | "alternatives" | "optimizer" | "sheet";
 
 interface JobBase {
   params: CalculationParams;
@@ -77,6 +79,13 @@ export type EngineJob =
         /** Owned shards, disabled ones removed. */
         inventory?: Map<string, number>;
       })
+  /**
+   * What the ShardSheet needs from the engine for one shard: the "Made from" ranking (engine/recipeOptions
+   * `shardRecipes`: every recipe plus getting it directly, priced with nothing owned, against the calculator's own
+   * pick, and the shards whose pick uses it) and its neighbours on the Fusion Lines graph (neutral params: `params`
+   * don't change them). Own channel, so opening a sheet never cancels the override modal or the inspector.
+   */
+  | (JobBase & { kind: "shardSheet"; shardId: string })
   /** "Optimize Inventory" (services/attributeOptimizer on engine/plan). Long: reports progress and stops when cancelled. */
   | (JobBase &
       InventoryValuation & {
@@ -95,6 +104,7 @@ export const CHANNEL_OF_JOB: Record<EngineJobKind, EngineChannel> = {
   plan: "calculation",
   alternatives: "alternatives",
   recipeOptions: "alternatives",
+  shardSheet: "sheet",
   optimize: "optimizer",
 };
 
@@ -124,6 +134,7 @@ export type EngineResult =
     })
   | (ResultBase & { kind: "alternatives"; alternatives: GroupedAlternatives })
   | (ResultBase & { kind: "recipeOptions"; options: RecipeOptionCost[] })
+  | (ResultBase & ShardRecipes & { kind: "shardSheet"; line: ShardFusionLine })
   | (ResultBase & { kind: "optimize"; plan: AttributeOptimization });
 
 export type EngineResultFor<K extends EngineJobKind> = Extract<EngineResult, { kind: K }>;

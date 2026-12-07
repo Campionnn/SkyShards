@@ -1,11 +1,14 @@
+import { DEFAULT_CALCULATION_PARAMS } from "../constants";
 import { optimizeAttributes } from "../services/attributeOptimizer";
 import { areRecipesEqual } from "../services/fusionMath";
+import { computeMinCosts } from "../services/minCostSolver";
 import { calculatePath, emptyCalculationResult } from "../services/recipeTree";
 import type { CalculationParams, CalculationResult, Data, InventoryCalculationResult, RecipeOverride } from "../types/types";
+import { buildFusionGraph, type FusionEdgeType, type FusionGraph } from "../utilities/fusionLines";
 import type { EngineJob, EngineResult, EngineStats, InventoryValuation, WorkerProgress } from "../workers/workerProtocol";
 import { alternativesForNode } from "./alternatives";
 import { createOptimizerPlanner } from "./optimizerPlanner";
-import { recipeOptions } from "./recipeOptions";
+import { recipeOptions, shardRecipes } from "./recipeOptions";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
@@ -74,6 +77,41 @@ const planWithInventory = (
     remainingInventory,
   };
 };
+/** A shard's neighbours on the Fusion Lines graph: its line parents (`from`) and what it leads into (`into`). */
+export interface ShardFusionLine {
+  from: { shardId: string; edge: FusionEdgeType }[];
+  into: { shardId: string; edge: FusionEdgeType }[];
+}
+
+const fusionLineGraphs = new WeakMap<EngineData, FusionGraph>();
+
+/**
+ * The Fusion Lines page's graph (pages/FusionGraphPage): neutral params, dominance edges pruned by min cost and by
+ * roots that can't be obtained. Built once per data set, on the first ShardSheet (~60–90 ms, here in the worker).
+ */
+export const fusionLineGraph = (engineData: EngineData): FusionGraph => {
+  let graph = fusionLineGraphs.get(engineData);
+  if (!graph) {
+    const data = dataForParams(engineData, DEFAULT_CALCULATION_PARAMS);
+    const { minCosts } = computeMinCosts(data, DEFAULT_CALCULATION_PARAMS);
+    graph = buildFusionGraph(data, {
+      isDirectlyObtainable: (id) => (engineData.defaultRates[id] ?? 0) > 0,
+      minCost: (id) => minCosts.get(id) ?? Infinity,
+    });
+    fusionLineGraphs.set(engineData, graph);
+  }
+  return graph;
+};
+
+/** `shardId`'s neighbours on `graph`: special edges first, each kind in graph order. */
+export const shardFusionLine = (graph: FusionGraph, shardId: string): ShardFusionLine => {
+  const tagged = (neighbours: Set<string> | undefined, edge: FusionEdgeType) => [...(neighbours ?? [])].map((id) => ({ shardId: id, edge }));
+  return {
+    from: [...tagged(graph.specialRev.get(shardId), "special"), ...tagged(graph.idRev.get(shardId), "id")],
+    into: [...tagged(graph.special.get(shardId), "special"), ...tagged(graph.id.get(shardId), "id")],
+  };
+};
+
 /** Overrides whose shard and recipe exist in the data (a pinned recipe from an older data release may not). */
 export const knownOverrides = (engineData: EngineData, overrides: RecipeOverride[]): RecipeOverride[] =>
   overrides.every((override) => isKnownOverride(engineData, override)) ? overrides : overrides.filter((override) => isKnownOverride(engineData, override));
@@ -195,6 +233,14 @@ export class Engine {
           });
           return { kind: "recipeOptions", options, ...table };
         }
+
+        case "shardSheet":
+          return {
+            kind: "shardSheet",
+            ...shardRecipes(context, job.shardId),
+            line: shardFusionLine(fusionLineGraph(this.engineData), job.shardId),
+            ...table,
+          };
 
         case "optimize": {
           const planner = createOptimizerPlanner(context, {
