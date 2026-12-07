@@ -9,6 +9,7 @@ import {
   loadOwnedAttributes,
   loadRecipeOverrides,
   loadShardIdMap,
+  rememberShardNumberingIfUnset,
   saveInventory,
 } from "./localStorage";
 import { SHARD_INTERNAL_IDS } from "./shardIds.generated";
@@ -91,6 +92,59 @@ describe("saved shard ids across a renumbering", () => {
       ["C4", 1],
     ]);
     expect(store.has("shard_id_map")).toBe(false);
+  });
+
+  describe("rememberShardNumberingIfUnset (startup)", () => {
+    it("records the current numbering when shard ids are saved without one, leaving them as they are", () => {
+      store.set("inventory", '{"C9":5,"C4":1}');
+      store.set("greenhouse_modal_seen", "true");
+      rememberShardNumberingIfUnset();
+      expect(loadShardIdMap()).toEqual(currentShardIdMap());
+      expect(store.get("inventory")).toBe('{"C9":5,"C4":1}');
+      expect([...store.keys()].sort()).toEqual(["greenhouse_modal_seen", "inventory", "shard_id_map"]);
+    });
+
+    it.each([
+      "owned_attributes",
+      "customRates",
+      "custom_prices_buy_order",
+      "custom_prices_instant_buy",
+      "inventory_disabled_shards",
+      "recipe_overrides",
+      "calculator_data",
+    ])("counts %s as saved shard ids", (key) => {
+      store.set(key, "{}");
+      rememberShardNumberingIfUnset();
+      expect(loadShardIdMap()?.version).toBe(SHARD_DATA_VERSION);
+    });
+
+    it("writes nothing when no shard-keyed key holds a value", () => {
+      rememberShardNumberingIfUnset();
+      expect(store.size).toBe(0);
+      store.set("greenhouse_modal_seen", "true");
+      store.set("calculator_save_enabled", "false");
+      store.set("skyshards_use_inventory", "true");
+      rememberShardNumberingIfUnset();
+      expect([...store.keys()].sort()).toEqual(["calculator_save_enabled", "greenhouse_modal_seen", "skyshards_use_inventory"]);
+    });
+
+    it("leaves a recorded numbering alone: an older one is still translated on read", () => {
+      const old = JSON.stringify(OLD_MAP);
+      store.set("shard_id_map", old);
+      store.set("inventory", '{"C9":120}');
+      rememberShardNumberingIfUnset();
+      expect(store.get("shard_id_map")).toBe(old);
+      expect(store.get("inventory")).toBe('{"C9":120}');
+      expect([...loadInventory()]).toEqual([["C1", 120]]);
+      expect(loadShardIdMap()?.version).toBe(SHARD_DATA_VERSION);
+    });
+
+    it("leaves the current numbering byte for byte", () => {
+      saveInventory(new Map([["C1", 64]]));
+      const recorded = store.get("shard_id_map");
+      rememberShardNumberingIfUnset();
+      expect(store.get("shard_id_map")).toBe(recorded);
+    });
   });
 
   it("moves every key's ids to the new numbering once, before anything reads them", () => {

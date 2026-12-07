@@ -7,6 +7,7 @@ import { LevelDropdown, KuudraDropdown, remainingToMax } from "../calculator";
 import { LEVELED_SHARDS, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
 import { useShardDescriptions } from "../../data/useShardDescriptions";
 import { DEFAULT_SPARE_VALUE_PERCENT, clearAllStorage, loadSpareValuePercent, saveSpareValuePercent } from "../../utilities";
+import { reloadYou } from "../../features/profile";
 import { ShardDescription } from "../ui/ShardDescription";
 import { Tooltip, ToggleSwitch } from "../ui";
 import type { Shard } from "../../types/types";
@@ -214,6 +215,8 @@ export const CalculatorForm = ({ onSubmit, ownedAttributes, useInventory, onUseI
   const handleResetEverything = () => {
     if (window.confirm("Are you sure you want to restart everything? This will clear all saved data and reload the page.")) {
       clearAllStorage();
+      // The You store holds the cleared values in memory: drop them too, so nothing re-saves them before the reload.
+      reloadYou();
       window.location.href = window.location.href.split("?")[0] + "?nocache=" + Date.now();
     }
   };

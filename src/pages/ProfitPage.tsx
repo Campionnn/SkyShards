@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCalculatorState, useCustomRates, useShards } from "../hooks";
 import { ToggleSwitch, useToast } from "../components/ui";
 import { describeUnknownShards, parseProfitsParams, withSearchParams } from "../features/links";
+import { setDisabledShards, setInventory, setOwnedAttributes, useYou } from "../features/profile";
 import { InventoryManagementModal } from "../components/modals";
 import { ActiveTable } from "../components/profit/ActiveTable";
 import { NumberSetting, Segmented } from "../components/profit/controls";
@@ -27,8 +28,6 @@ import {
 } from "../services";
 import { calculateMultipliers } from "../services/fusionMath";
 import type { ElectionData } from "../types/hypixelApiTypes";
-import { loadCustomPrices } from "../utilities";
-import { useInventoryState } from "./calculator/useInventoryState";
 import type { CalculationFormData } from "../schemas";
 import type { ShardLevelKey } from "../constants";
 
@@ -56,8 +55,11 @@ const InventoryButton = ({ onClick, hasInventory }: { onClick: () => void; hasIn
 
 export const ProfitPage = () => {
   const { form, setForm } = useCalculatorState();
-  // The same inventory as the Calculator page (both read and save it in this browser).
-  const { inventory, setInventory, ownedAttributes, setOwnedAttributes, disabledShards, setDisabledShards } = useInventoryState();
+  // The player's own data (the You store): the same inventory and price overrides the Calculator and Shards pages edit.
+  const inventory = useYou((you) => you.inventory);
+  const ownedAttributes = useYou((you) => you.ownedAttributes);
+  const disabledShards = useYou((you) => you.disabledShards);
+  const customPrices = useYou((you) => you.customPrices);
   const [showInventoryModal, setShowInventoryModal] = useState(false);
   const { customRates } = useCustomRates();
   const [settings, setSettings] = useState<ProfitSettings>(loadSettings);
@@ -72,6 +74,8 @@ export const ProfitPage = () => {
   const [election, setElection] = useState<ElectionData | null>(null);
   const now = useNow(5000);
   const { buyMode, sellMode, useOverrides } = settings;
+  // Price overrides are stored per calculator price source and only change what you pay.
+  const priceOverrides: PriceOverrides = useOverrides ? customPrices : NO_PRICE_OVERRIDES;
 
   // Deep links (PLAN §4.4): ?tab= picks the tab for this visit (the saved tab changes only when the player switches
   // tabs), ?shard= searches every tab for that shard until the player types in a search box. Neither is saved by
@@ -150,7 +154,6 @@ export const ProfitPage = () => {
       const dataService = DataService.getInstance();
       // loadShardCosts(true) is the lowest sell offer (instant buy / sell offer price),
       // loadShardCosts(false) the highest buy order (buy order / instant sell price).
-      // Price overrides are stored per calculator price source and only change what you pay.
       const [data, sellOfferPrices, buyOrderPrices, volumes, orderBooks, updatedAt] = await Promise.all([
         CalculationService.getInstance().parseData(params),
         dataService.loadShardCosts(true),
@@ -159,11 +162,10 @@ export const ProfitPage = () => {
         dataService.loadShardOrderBooks(),
         dataService.loadBazaarUpdatedAt(),
       ]);
-      const overrides = useOverrides ? { instantBuy: loadCustomPrices(true), buyOrder: loadCustomPrices(false) } : NO_PRICE_OVERRIDES;
       if (!cancelled) {
         setMarket({
           data,
-          ...marketPrices({ sellOffer: sellOfferPrices, buyOrder: buyOrderPrices }, overrides, buyMode, sellMode),
+          ...marketPrices({ sellOffer: sellOfferPrices, buyOrder: buyOrderPrices }, priceOverrides, buyMode, sellMode),
           volumes,
           orderBooks,
           crocodileMultiplier: calculateMultipliers(params).crocodileMultiplier,
@@ -183,7 +185,7 @@ export const ProfitPage = () => {
     return () => {
       cancelled = true;
     };
-  }, [form, customRates, buyMode, sellMode, useOverrides, reloadKey]);
+  }, [form, customRates, buyMode, sellMode, priceOverrides, reloadKey]);
 
   const taxMultiplier = settings.applyMayorTax ? taxMultiplierFrom(election) : 1;
   const mayorTaxSource = taxMultiplierSource(election);

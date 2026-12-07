@@ -549,6 +549,21 @@ const ensureCurrentNumbering = (): void => {
       (dropped.length > 0 ? `; dropped shards the data no longer has: ${dropped.join(", ")}.` : "."),
   );
 };
+
+/**
+ * At startup (main.tsx): saved shard ids with no numbering recorded (written before P3.4) are in this build's
+ * numbering, so record it now. Otherwise nothing would record it until the player saves something, and a data update
+ * that renumbers shards before then would read them in the wrong numbering. Only when some shard-keyed key holds a
+ * value; a recorded map (current or older) is left alone, so the read-time translation still runs.
+ */
+export const rememberShardNumberingIfUnset = (): void => {
+  try {
+    if (localStorage.getItem(SHARD_ID_MAP_KEY) !== null) return;
+    if (Object.keys(SHARD_KEYED).some((key) => localStorage.getItem(key) !== null)) shardIdMapSlot.write(currentShardIdMap());
+  } catch (error) {
+    console.warn("Failed to record the shard numbering:", error);
+  }
+};
 // ─── Housekeeping ───
 
 /**

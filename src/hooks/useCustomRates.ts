@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { DataService } from "../services";
-import { saveCustomPrices, loadCustomPrices, loadCustomRates, saveCustomRates } from "../utilities";
+import { resetCustomPrices, resetCustomRates, setCustomPrice, setCustomRate, useYou, type PriceSource } from "../features/profile";
 
-/** Ironman acquisition-rate overrides on top of rates.json. */
+/** Ironman acquisition-rate overrides on top of rates.json (the You store: one copy for every page). */
 export const useCustomRates = () => {
-  const [customRates, setCustomRates] = useState<Record<string, number | undefined>>(loadCustomRates);
+  const customRates: Record<string, number | undefined> = useYou((you) => you.customRates);
   const [defaultRates, setDefaultRates] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
 
@@ -24,59 +24,25 @@ export const useCustomRates = () => {
     };
   }, []);
 
-  const updateRate = (shardId: string, rate: number | undefined) => {
-    const newRates = { ...customRates, [shardId]: rate };
-    setCustomRates(newRates);
-    // Persist only defined values that differ from the defaults.
-    saveCustomRates(
-      Object.fromEntries(Object.entries(newRates).filter((entry): entry is [string, number] => entry[1] !== undefined && entry[1] !== defaultRates[entry[0]])),
-    );
-  };
-
-  const resetRates = () => {
-    setCustomRates({});
-    saveCustomRates({});
-  };
+  // Keeps (and saves) only defined values that differ from the defaults.
+  const updateRate = useCallback((shardId: string, rate: number | undefined) => setCustomRate(shardId, rate, defaultRates), [defaultRates]);
 
   return {
     customRates,
     defaultRates,
     loading,
     updateRate,
-    resetRates,
+    resetRates: resetCustomRates,
   };
 };
 
-type PriceSource = "buyOrder" | "instantBuy";
-
-/** Bazaar price overrides for the price source selected by `instantBuy`. */
+/** Bazaar price overrides for the price source selected by `instantBuy` (the You store). */
 export const useCustomPrices = (instantBuy: boolean) => {
-  const [pricesBySource, setPricesBySource] = useState<Record<PriceSource, Map<string, number>>>(() => ({
-    buyOrder: loadCustomPrices(false),
-    instantBuy: loadCustomPrices(true),
-  }));
   const source: PriceSource = instantBuy ? "instantBuy" : "buyOrder";
+  const customPrices = useYou((you) => you.customPrices[source]);
 
-  useEffect(() => {
-    saveCustomPrices(false, pricesBySource.buyOrder);
-    saveCustomPrices(true, pricesBySource.instantBuy);
-  }, [pricesBySource]);
+  const updatePrice = useCallback((id: string, price: number | undefined) => setCustomPrice(source, id, price), [source]);
+  const resetPrices = useCallback(() => resetCustomPrices(source), [source]);
 
-  const updatePrice = useCallback(
-    (id: string, price: number | undefined) => {
-      setPricesBySource((prev) => {
-        const next = new Map(prev[source]);
-        if (price === undefined) next.delete(id);
-        else next.set(id, price);
-        return { ...prev, [source]: next };
-      });
-    },
-    [source],
-  );
-
-  const resetPrices = useCallback(() => {
-    setPricesBySource((prev) => ({ ...prev, [source]: new Map() }));
-  }, [source]);
-
-  return { customPrices: pricesBySource[source], updatePrice, resetPrices };
+  return { customPrices, updatePrice, resetPrices };
 };

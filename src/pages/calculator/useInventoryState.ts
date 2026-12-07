@@ -1,27 +1,12 @@
-import { useEffect, useState } from "react";
-import {
-  loadDisabledShards,
-  loadInventory,
-  loadOwnedAttributes,
-  loadUseInventory,
-  saveDisabledShards,
-  saveInventory,
-  saveOwnedAttributes,
-  saveUseInventory,
-} from "../../utilities";
+import { setDisabledShards, setInventory, setOwnedAttributes, setUseInventory, useYou } from "../../features/profile";
 
-/** The player's imported shards and attributes, and the inventory toggle, persisted to localStorage. */
+/** The player's imported shards and attributes, and the inventory toggle: the You store, persisted to localStorage and shared by every page. */
 export const useInventoryState = () => {
-  const [useInventory, setUseInventory] = useState(loadUseInventory);
-  const [inventory, setInventory] = useState(loadInventory);
-  const [ownedAttributes, setOwnedAttributes] = useState(loadOwnedAttributes);
+  const useInventory = useYou((you) => you.useInventory);
+  const inventory = useYou((you) => you.inventory);
+  const ownedAttributes = useYou((you) => you.ownedAttributes);
   /** Owned shards the player excluded from inventory-aware calculations. */
-  const [disabledShards, setDisabledShards] = useState(loadDisabledShards);
-
-  useEffect(() => saveUseInventory(useInventory), [useInventory]);
-  useEffect(() => saveInventory(inventory), [inventory]);
-  useEffect(() => saveOwnedAttributes(ownedAttributes), [ownedAttributes]);
-  useEffect(() => saveDisabledShards(disabledShards), [disabledShards]);
+  const disabledShards = useYou((you) => you.disabledShards);
 
   return { useInventory, setUseInventory, inventory, setInventory, ownedAttributes, setOwnedAttributes, disabledShards, setDisabledShards };
 };

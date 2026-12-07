@@ -4,18 +4,8 @@ import { cn, DialogFrame, Dropdown, IconButton, KitButton, KitInput, MenuItem, M
 import { hypixelService } from "../../services";
 import type { HypixelProfileResponse, ProfileData } from "../../services";
 import { useShards } from "../../hooks";
-import {
-  clearDisabledShards,
-  clearHypixelProfileMeta,
-  compareShardKeys,
-  getRarityColor,
-  getShardSearchText,
-  loadHypixelProfileMeta,
-  saveHypixelProfileMeta,
-  shardIconUrl,
-  sortByShardKey,
-  type HypixelProfileMeta,
-} from "../../utilities";
+import { setProfileMeta, useYou } from "../../features/profile";
+import { compareShardKeys, getRarityColor, getShardSearchText, shardIconUrl, sortByShardKey, type HypixelProfileMeta } from "../../utilities";
 import { LEVELED_SHARDS, fusedCountToTierLevel, maxQuantityForRarity, type ShardLevelKey } from "../../constants";
 import { useShardDescriptions } from "../../data/useShardDescriptions";
 import type { CalculationFormData } from "../../schemas";
@@ -110,7 +100,7 @@ export const InventoryManagementModal = ({
   const [attrsLockFilter, setAttrsLockFilter] = useState<LockFilter>("both");
 
   // Profile import
-  const [profileMeta, setProfileMeta] = useState(loadHypixelProfileMeta);
+  const profileMeta = useYou((you) => you.profileMeta);
   const [username, setUsername] = useState(() => profileMeta?.username ?? "");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -188,7 +178,6 @@ export const InventoryManagementModal = ({
     onOwnedAttributesChange(new Map(profile.attributes.filter((attr) => attr.level > 0).map((attr) => [attr.id, attr.level])));
 
     const meta: HypixelProfileMeta = { username: playerName, profileName: profile.profile.cute_name, lastImportTime: Date.now() };
-    saveHypixelProfileMeta(meta);
     setProfileMeta(meta);
     setImportSuccess(true);
   };
@@ -256,8 +245,6 @@ export const InventoryManagementModal = ({
       setProfileData(null);
       setSelectedProfileId(null);
       setImportSuccess(false);
-      clearHypixelProfileMeta();
-      clearDisabledShards();
     }
   };
 
