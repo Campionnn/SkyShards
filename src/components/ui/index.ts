@@ -51,6 +51,20 @@ export { Combobox, type ComboboxProps } from "./Combobox";
 export { PillButton, type PillButtonProps } from "./PillButton";
 // Results.
 export { KpiStrip, type KpiItem, type KpiStripProps, type KpiTone } from "./KpiStrip";
+// Trees, rows, chips.
+export { RecipeEquation, type RecipeEquationProps } from "./RecipeEquation";
+export { rovingKeyAction, rovingStop, useRovingFocus, type RovingAction, type RovingFocusOptions, type RovingItemProps, type RovingTree } from "./rovingFocus";
+export {
+  ChipButton,
+  EditableValueButton,
+  ListRowButton,
+  RemovableChip,
+  type ChipButtonProps,
+  type ChipTone,
+  type EditableValueButtonProps,
+  type ListRowButtonProps,
+  type RemovableChipProps,
+} from "./RowButtons";
 
 export { ToastProvider } from "./Toast";
 export { useToast, type ToastAction } from "./toastContext";
