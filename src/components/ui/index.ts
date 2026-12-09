@@ -38,6 +38,11 @@ export { Dropdown, MenuItem, MenuLabel, MenuSeparator, Popover, type PopoverProp
 export { ContextMenuProvider } from "./ContextMenu";
 export { useContextMenu, type ContextMenuEntry, type ContextMenuItem } from "./contextMenuContext";
 export { DialogFrame, ModalDialog } from "./ModalDialog";
+// Tool pages (the Calculator revamp, P5): layout, phone bar, states.
+export { StickyRail, ToolLayout, type StickyRailProps, type ToolLayoutProps } from "./ToolLayout";
+export { TOOL_LAYOUT_THREE_REM, TOOL_LAYOUT_TWO_REM, toolLayoutModeOf, useToolLayoutMode, type ToolLayoutMode } from "./toolLayoutMode";
+export { MobileActionBar, type MobileActionBarProps } from "./MobileActionBar";
+export { EmptyState, ErrorState, ProgressLine, type EmptyStateProps, type ErrorStateProps, type ProgressLineProps } from "./States";
 
 export { ToastProvider } from "./Toast";
 export { useToast, type ToastAction } from "./toastContext";
