@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn, DialogFrame, KitButton, ModalDialog, Pill, surface } from "../ui";
 import type { TreeExportOptions } from "../../types/types";
 import { loadTreeExportOptions, saveTreeExportOptions } from "../../utilities";
 import { SwitchRow } from "./parts";
-import { OPTION_ROW } from "./styles";
+import { OPTION_CARD, STRETCHED_BUTTON } from "./styles";
 
 interface CopyTreeModalProps {
   open: boolean;
@@ -19,26 +19,34 @@ interface CopyTreeModalProps {
   inventoryMode?: boolean;
 }
 
-/** One export format: name and mod link on the left, what the mod does with it on the right. */
-const FormatOption = ({ name, mod, url, badge, onClick }: { name: string; mod: string; url: string; badge: string; onClick: () => void }) => (
-  <button type="button" onClick={onClick} className={OPTION_ROW}>
-    <span className="min-w-0">
-      <span className="block text-body font-medium text-fg">{name}</span>
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
-        onKeyDown={(e) => e.stopPropagation()}
-        className="focus-ring rounded-inner text-secondary text-go-fg hover:underline"
-      >
-        Download {mod}
-      </a>
-    </span>
-    <Pill>{badge}</Pill>
-  </button>
-);
+/**
+ * One export format: name and mod link on the left, what the mod does with it on the right. The copy button and the
+ * download link sit side by side (no link inside a button): the button's ::after covers the card, the link is on top.
+ */
+const FormatOption = ({ name, mod, url, badge, onClick }: { name: string; mod: string; url: string; badge: string; onClick: () => void }) => {
+  const badgeId = useId();
+  return (
+    <div className={OPTION_CARD}>
+      <span className="min-w-0">
+        <button
+          type="button"
+          data-stretched
+          onClick={onClick}
+          aria-describedby={badgeId}
+          className={cn(STRETCHED_BUTTON, "block text-body font-medium text-fg")}
+        >
+          {name}
+        </button>
+        <a href={url} target="_blank" rel="noopener noreferrer" className="hit-area focus-ring rounded-inner text-secondary text-go-fg hover:underline">
+          Download {mod}
+        </a>
+      </span>
+      <span id={badgeId} className="flex">
+        <Pill>{badge}</Pill>
+      </span>
+    </div>
+  );
+};
 
 /**
  * Each export is made the way its mod reads it, so there is nothing to set: SkyOcean and SkyHanni

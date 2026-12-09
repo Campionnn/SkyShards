@@ -10,7 +10,7 @@ import { fusedCountToTierLevel } from "../../constants";
 import { formatLargeNumber, formatQuantity, formatTime, getRarityColor, type OptimizerSettings } from "../../utilities";
 import type { AbsorbStep, AttributeOptimization, CompletionStep, Rarity } from "../../services";
 import type { Data } from "../../types/types";
-import { EMPTY_STATE, QTY, STATIC_ROW } from "./styles";
+import { EMPTY_STATE, QTY, STATIC_ROW, STRETCHED_BUTTON } from "./styles";
 
 const RARITIES: readonly Rarity[] = ["common", "uncommon", "rare", "epic", "legendary"];
 const RARITY_LABELS: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
@@ -182,7 +182,7 @@ const DRAG_THRESHOLD = 4;
 
 /** A rarity chip: neutral surface, the rarity's name in its colour. */
 const CHIP =
-  "relative flex items-center gap-0.5 whitespace-nowrap rounded-inner border py-0.5 pr-1.5 pl-0.5 text-secondary font-medium select-none touch-none focus-ring";
+  "relative flex items-center gap-0.5 whitespace-nowrap rounded-inner border py-0.5 pr-1.5 pl-0.5 text-secondary font-medium select-none touch-none focus-ring pointer-coarse:min-h-11 pointer-coarse:pr-2.5 pointer-coarse:pl-1.5";
 
 /**
  * The rarities to max, in order, as a row of chips sorted by dragging, with a second row
@@ -236,13 +236,15 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
       return currentOrder.length > 1 || !currentOrder.includes(rarity) ? { zone: "ignore" } : null;
     }
     if (inside(orderZoneRef.current, 4)) {
+      // The chips wrap onto more lines on narrow screens: a chip comes before the pointer when its line is above the
+      // pointer, or it is on the pointer's line and its middle is left of it.
       let index = 0;
       for (const other of currentOrder) {
         if (other === rarity) continue;
         const chip = chipRefs.current.get(other);
         if (chip) {
           const box = chip.getBoundingClientRect();
-          if (x > box.left + box.width / 2) index++;
+          if (y > box.bottom || (y >= box.top && x > box.left + box.width / 2)) index++;
         }
       }
       return { zone: "order", index };
@@ -361,7 +363,7 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="flex w-32 shrink-0 items-center gap-1 whitespace-nowrap text-fg-muted">
           Max in this order:
           <InfoHint title="Max in this order" label="About the rarity order">
@@ -373,7 +375,7 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
           role="group"
           aria-label="Rarity order"
           className={cn(
-            "flex min-h-[30px] flex-1 items-center gap-1.5 overflow-x-auto rounded-control border px-1.5 py-1 transition-colors duration-(--duration-hover)",
+            "flex min-h-[30px] min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-1.5 rounded-control border px-1.5 py-1 transition-colors duration-(--duration-hover)",
             target?.zone === "order" ? "border-select/60 bg-select/5" : "border-line",
           )}
         >
@@ -382,7 +384,7 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
           )}
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="flex w-32 shrink-0 items-center gap-1 whitespace-nowrap text-fg-meta">
           <Ban aria-hidden className="size-3" />
           Ignore:
@@ -395,11 +397,11 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
           role="group"
           aria-label="Ignored rarities"
           className={cn(
-            "flex min-h-[30px] flex-1 items-center gap-1.5 overflow-x-auto rounded-control border border-dashed px-1.5 py-1 transition-colors duration-(--duration-hover)",
+            "flex min-h-[30px] min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-1.5 rounded-control border border-dashed px-1.5 py-1 transition-colors duration-(--duration-hover)",
             ignoreTargeted ? "border-problem bg-problem/10" : "border-line-strong",
           )}
         >
-          {ignored.length === 0 && <span className="whitespace-nowrap text-fg-meta italic">Drop a rarity here to skip it</span>}
+          {ignored.length === 0 && <span className="text-fg-meta italic">Drop a rarity here to skip it</span>}
           {ignored.map((rarity) => chip(rarity, RARITY_LABELS[rarity], "border-line bg-surface-well line-through decoration-fg-meta"))}
         </div>
       </div>
@@ -621,28 +623,23 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
 
   return (
     <div className={cn(STATIC_ROW, "text-body")}>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onToggle}
-        onKeyDown={(event) => {
-          if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
-          event.preventDefault();
-          onToggle();
-        }}
-        aria-expanded={expanded}
-        className="focus-ring-inset flex cursor-pointer items-center justify-between gap-2 rounded-control px-3 py-2 transition-colors duration-(--duration-hover) hover:bg-surface-hover"
-      >
+      {/* No nested controls: the step's toggle is a button whose ::after covers the row (a press anywhere on the row
+          opens or closes it, and its focus ring outlines the row); the name (its peek) and "Open in calculator" are
+          buttons of their own on top of it. */}
+      <div className="relative flex items-center justify-between gap-2 rounded-control px-3 py-2 transition-colors duration-(--duration-hover) has-[[data-stretched]:hover]:bg-surface-hover">
         <div className="flex min-w-0 items-center gap-2">
-          {expanded ? (
-            <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-meta" />
-          ) : (
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-meta" />
-          )}
-          <span className="w-5 shrink-0 text-right text-meta tabular-nums text-fg-meta">{index}.</span>
-          <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
-          {/* The name opens the shard's peek; its click doesn't also open or close the step. */}
-          <span className="flex" onClick={(event) => event.stopPropagation()}>
+          <button type="button" data-stretched onClick={onToggle} aria-expanded={expanded} className={cn(STRETCHED_BUTTON, "flex shrink-0 items-center gap-2")}>
+            {expanded ? (
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-fg-meta" />
+            ) : (
+              <ChevronRight aria-hidden className="size-4 shrink-0 text-fg-meta" />
+            )}
+            <span className="w-5 shrink-0 text-right text-meta tabular-nums text-fg-meta">{index}.</span>
+            <span className={cn(QTY, "shrink-0")}>{step.quantity}x</span>
+            <span className="sr-only">{data.shards[step.shardId].name}</span>
+          </button>
+          {/* The name opens the shard's peek (over the toggle, so its press doesn't also open or close the step). */}
+          <span className="relative flex min-w-0">
             <ShardLabel shard={data.shards[step.shardId]} classNames={STEP_NAME} />
           </span>
         </div>
@@ -652,10 +649,7 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
           <LevelChange from={levelOf(data, step.shardId, step.fusedBefore)} to={10} />
           <IconButton
             variant="accent"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenInCalculator(step);
-            }}
+            onClick={() => onOpenInCalculator(step)}
             title="Open in calculator (this plan is kept)"
             aria-label={`Open ${data.shards[step.shardId].name} in the calculator`}
           >
