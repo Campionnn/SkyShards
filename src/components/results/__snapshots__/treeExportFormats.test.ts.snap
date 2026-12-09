@@ -266,6 +266,137 @@ exports[`export goldens > skyHanniTreesString: all trees, includeFused on 1`] = 
 ]"
 `;
 
+exports[`export goldens > skyOceanInventoryTreeString: inventory cycle tree 1`] = `
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA52ROw/CMAyE/4vnDElKeGRFDIxUYkIMVQgiEtCQuhKo4r/jUh5pGYqqTrV85/suFRSHLOxAw1wAg5PFQ17/mZs5WhpcyuyMDm+gBecMTMj2WCyu3hq0tCflmEFeoi9x9d1k4MtgU+vRkYmekbBA6wvQm+p7b0T27kzKet6cn0vY3lnVzhTt1JL1lHa2r3FqjfN0omP7wdi5QElbHOrOGrrl2zcSy1gcGvNY/OTtliBE8luC7JTAI5AYUPTFHau4kbXkfwhaJVJhA6Am034moQZCJTPeeuZE9UQUamDEobV3E8qkR0AJqfb6ewDKucTZUwMAAA==
+
+{
+  "shard": "C1",
+  "method": "cycle",
+  "quantity": 100,
+  "craftsExpected": 226,
+  "outputQuantity": 1,
+  "pureReptile": 90,
+  "steps": [
+    {
+      "shard": "C4",
+      "inputs": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "shard": "C1",
+      "inputs": [
+        "C4",
+        "U8"
+      ]
+    }
+  ],
+  "inputRecipe": {
+    "shard": "C4",
+    "method": "direct",
+    "quantity": 5
+  },
+  "cycleInputs": [
+    {
+      "shard": "C2",
+      "method": "recipe",
+      "quantity": 226,
+      "craftsExpected": 113,
+      "outputQuantity": 2,
+      "pureReptile": 0,
+      "inputs": [
+        {
+          "shard": "C11",
+          "method": "direct",
+          "quantity": 565
+        },
+        {
+          "shard": "U20",
+          "method": "direct",
+          "quantity": 565
+        }
+      ]
+    },
+    {
+      "shard": "U8",
+      "method": "recipe",
+      "quantity": 226,
+      "craftsExpected": 78,
+      "outputQuantity": 2,
+      "pureReptile": 15,
+      "inputs": [
+        {
+          "shard": "C11",
+          "method": "direct",
+          "quantity": 390
+        },
+        {
+          "shard": "C35",
+          "method": "recipe",
+          "quantity": 156,
+          "craftsExpected": 78,
+          "outputQuantity": 2,
+          "pureReptile": 0,
+          "inputs": [
+            {
+              "shard": "C11",
+              "method": "direct",
+              "quantity": 390
+            },
+            {
+              "shard": "C23",
+              "method": "direct",
+              "quantity": 156
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}"
+`;
+
+exports[`export goldens > skyOceanInventoryTreeString: inventory tree, C67 x10 maxed 1`] = `
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA42PQQrCMBBF7zLrLFpsWputeAALrsRFSEca0DYmE1CKd3d004hIXP7hPR4zQxi070HBpm5AwAVpmF7To7EO+XKNeiRLd1BlIcB4faKwvTk0hMy1AqZILtJuwQS46LFDR/aM721HJgKow5zkqkyukt+5lcz3ih+9Mu31lov0+V4jH2IRuvoP/pgae9nmlDUbT2o0tJ9zAQAA
+
+{
+  "shard": "C67",
+  "method": "recipe",
+  "quantity": 10,
+  "craftsExpected": 9,
+  "outputQuantity": 1,
+  "pureReptile": 1,
+  "inputs": [
+    {
+      "shard": "C64",
+      "method": "recipe",
+      "quantity": 45,
+      "craftsExpected": 35,
+      "outputQuantity": 1,
+      "pureReptile": 0,
+      "inputs": [
+        {
+          "shard": "C61",
+          "method": "direct",
+          "quantity": 175
+        },
+        {
+          "shard": "R6",
+          "method": "direct",
+          "quantity": 175
+        }
+      ]
+    },
+    {
+      "shard": "U59",
+      "method": "direct",
+      "quantity": 18
+    }
+  ]
+}"
+`;
+
 exports[`export goldens > skyOceanTreeString: cycle tree, C1 x100 with overrides 1`] = `
 "<SkyOceanRecipe>(V2):H4sIAAAAAAAAA62QSwvCMBCE/8uec0hWI9Jr8eDRgifxUGLEgI+YbkEp/ne31kdaD5UiOWXZmZ1vKih2edhAAqkCAQdLu1P9M1eztzw4l/mRHF0hUVIKMCHfUjG7eGvI8h5qHp5K8iUtPpsCfBlsZj05NmmUBVlfQLKqPgfH7O+OLK3nzf0UYX0TVTtUtFNLllPeWT/HmTXO842O7Ztj4wJHbYHom2jw5i/fSIyxODTmsfgB3G1Bof5uATstyAgkBlQ9cSeo40aWKH8QtErkwoZAyR+gcCiVblOlI92XUQ3N+K+IOOoRcEQuvn530evoV1YDAAA=
 

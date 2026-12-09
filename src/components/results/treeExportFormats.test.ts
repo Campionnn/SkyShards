@@ -171,17 +171,22 @@ const {
   skyHanniMaterialsString,
   skyHanniTreeString,
   skyHanniTreesString,
+  skyOceanInventoryTreeString,
   skyOceanTreeString,
 } = treeExport;
 
 const CASES: Case[] = [
-  // SkyOcean: standard single-target trees only (the dialog hides it for inventory and multi-shard results).
+  // SkyOcean: one tree (the dialog hides it for multi-shard materials lists and "all trees").
   { fn: "skyOceanTreeString", format: "skyOcean", name: "single tree, C67 x10 maxed", run: (f) => skyOceanTreeString(f.single) },
   { fn: "skyOceanTreeString", format: "skyOcean", name: "direct root, U57 x6 maxed", run: (f) => skyOceanTreeString(f.direct) },
   // NOTE (possible bug, unverified against SkyOcean): a cycle's outputQuantity/pureReptile come
   // from steps[0], here the C4 step (x1), not the step that makes the target (C1, x2 reptile).
   // That has been the V2 format since 8756ae5 (2025-09-16), so it is pinned as is.
   { fn: "skyOceanTreeString", format: "skyOcean", name: "cycle tree, C1 x100 with overrides", run: (f) => skyOceanTreeString(f.cycle) },
+  // Inventory results: SkyOcean counts the Hunting Box itself, so owned shards are plain direct nodes
+  // and split nodes are one node for the whole amount (9c0d8bc).
+  { fn: "skyOceanInventoryTreeString", format: "skyOcean", name: "inventory tree, C67 x10 maxed", run: (f) => skyOceanInventoryTreeString(f.inventory) },
+  { fn: "skyOceanInventoryTreeString", format: "skyOcean", name: "inventory cycle tree", run: (f) => skyOceanInventoryTreeString(f.inventoryCycle) },
 
   // NoFrills, one tree. includeFused never applies (NoFrills always lists fused shards).
   { fn: "noFrillsTreeString", format: "noFrills", name: "single tree", run: (f) => noFrillsTreeString(f.single, f.data, opts()) },
@@ -336,6 +341,11 @@ describe("export options", () => {
     // countOwned is a no-op on a tree without inventory leaves.
     expect(noFrillsTreeString(f.single, f.data, opts({ countOwned: true }))).toBe(noFrillsTreeString(f.single, f.data, opts()));
     expect(skyHanniTreeString(f.single, f.data, opts({ countOwned: true }))).toBe(skyHanniTreeString(f.single, f.data, opts()));
+  });
+
+  it("export a tree without inventory parts the same for SkyOcean either way", async () => {
+    const f = await fixtures();
+    for (const tree of [f.single, f.direct, f.cycle]) expect(skyOceanInventoryTreeString(tree)).toBe(skyOceanTreeString(tree));
   });
 
   it("export a one-tree list exactly like that tree", async () => {

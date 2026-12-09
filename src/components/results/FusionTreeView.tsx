@@ -4,7 +4,7 @@ import { InventoryRecipeTreeNode, RecipeTreeNode, useTreeExpansion } from "../tr
 import { useCopyToClipboard } from "../../hooks";
 import { CopyTreeModal } from "../modals";
 import { FusionTreePanel } from "./FusionTreePanel";
-import { noFrillsTreeString, skyHanniTreeString, skyOceanTreeString } from "./treeExport";
+import { noFrillsTreeString, skyHanniTreeString, skyOceanInventoryTreeString, skyOceanTreeString } from "./treeExport";
 
 interface FusionTreeViewProps {
   /** A standard result, or an inventory one (multi-shard mode with Use Inventory: a tree with inventory leaves). */
@@ -47,7 +47,8 @@ export const FusionTreeView = ({
     ironManView,
   };
 
-  // Inventory trees: no SkyOcean export (it has no inventory leaves), "count owned" offered instead, as for a single target.
+  // Inventory trees: SkyOcean gets the inventory form (owned shards as plain nodes; it counts the Hunting Box
+  // itself), and "count owned" is offered, as for a single target.
   const inventoryResult = isInventoryResult(result) ? result : null;
   const standardTree = isInventoryResult(result) ? null : result.tree;
   const tree = result.tree;
@@ -79,7 +80,7 @@ export const FusionTreeView = ({
       <CopyTreeModal
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
-        onCopySkyOcean={standardTree ? () => void copyToClipboard(skyOceanTreeString(standardTree), "SkyOcean") : undefined}
+        onCopySkyOcean={() => void copyToClipboard(standardTree ? skyOceanTreeString(standardTree) : skyOceanInventoryTreeString(tree), "SkyOcean")}
         onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
         onCopySkyHanni={(options) => void copyToClipboard(skyHanniTreeString(tree, data, options), "SkyHanni")}
         inventoryMode={!!inventoryResult}
