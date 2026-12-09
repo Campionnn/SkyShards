@@ -1,0 +1,270 @@
+import type { CalculationOutcome } from "../../../pages/calculator/calculations";
+import { huntingFortune, shardSource } from "../../../services/rateModel";
+import type { CalculationParams, Data, InventoryRecipeTree } from "../../../types/types";
+import type { CalculatorStatus } from "../context";
+import { coinsText, costText } from "../format";
+import { ownResults } from "../outcome";
+import type { Target } from "../targets";
+
+// The results column's numbers, read off the shown outcome (pure; the blocks in results/*.tsx render them). Every number is
+// the one today's components printed — ResultSummaryCards, MaterialsNeeded, ShardsUsed, CalculationResults' multi-shard
+// coins saved (pinned by services/characterization.test.ts) — only the wording is new (approved labels,
+// research/calculator-revamp/review/labels.md).
+
+// ─── KPI strip ───────────────────────────────────────────────────────────────────────────────────────────────
+
+export interface KpiNumbers {
+  /** How many targets the outcome was for (2+: totals only, the hero is the total). */
+  targets: number;
+  /** Time (hours) or cost (coins) per shard: the result's own `timePerShard`. */
+  perShard: number;
+  total: number;
+  produced: number;
+  fusions: number;
+  /** The craft penalty's share of the total (hours or coins). */
+  craftTime: number;
+  /** Normal only: every target's produced shards at its own Bazaar price − the total cost; null when a target has no price. */
+  coinsSaved?: number | null;
+}
+
+/** A target's Bazaar price (the coin-mode table's rate), or null when the Bazaar doesn't price it. */
+const priceOf = (data: Data, shard: string): number | null => {
+  const price = data.shards[shard]?.rate;
+  return price !== undefined && Number.isFinite(price) && price > 0 ? price : null;
+};
+
+/**
+ * "Total Coins Saved" as today: Σ per target (its produced × its own price) − the total cost (one target: the result's
+ * produced × the target's price − its cost). Today printed a meaningless number (±Infinity, or the price taken as 0) when a
+ * target has no Bazaar price; that is null now ("—").
+ */
+export const coinsSavedOf = (outcome: CalculationOutcome, targets: readonly Target[]): number | null => {
+  const own = ownResults(outcome, targets);
+  if (own.size === 0) return null;
+  let value = 0;
+  for (const [shard, result] of own) {
+    const price = priceOf(outcome.data, shard);
+    if (price === null) return null;
+    value += result.totalShardsProduced * price;
+  }
+  return value - outcome.result.totalTime;
+};
+
+export const kpiOf = (outcome: CalculationOutcome | null, targets: readonly Target[], ironManView: boolean): KpiNumbers | null => {
+  if (!outcome) return null;
+  const { result } = outcome;
+  const kpi: KpiNumbers = {
+    targets: Math.max(1, targets.length),
+    perShard: result.timePerShard,
+    total: result.totalTime,
+    produced: result.totalShardsProduced,
+    fusions: result.craftsNeeded,
+    craftTime: result.craftTime,
+  };
+  return ironManView ? kpi : { ...kpi, coinsSaved: coinsSavedOf(outcome, targets) };
+};
+
+/** The headline in words: "49 sec per shard" (one target), "24 min total" (2+); the screen-reader status after a run. */
+export const heroText = (kpi: KpiNumbers, ironManView: boolean): string =>
+  kpi.targets > 1 ? `${costText(kpi.total, ironManView)} total` : `${costText(kpi.perShard, ironManView)} per shard`;
+
+/**
+ * The results' polite status line: "Updated · 49 sec per shard" when a result is up, "Recalculating…" / "Calculating…"
+ * only once a run is visibly slow (a fast run would just flicker it), nothing otherwise (the error state is an alert itself).
+ */
+export const statusText = (status: CalculatorStatus, slow: boolean, kpi: KpiNumbers | null, ironManView: boolean): string => {
+  if (status === "result" && kpi) return `Updated · ${heroText(kpi, ironManView)}`;
+  if (status === "recalc" && slow) return "Recalculating…";
+  if (status === "loading" && slow) return "Calculating…";
+  return "";
+};
+
+/** Shards Produced: reptile recipes over-produce by fractions (7.2 is right), so up to two decimals, grouped. */
+export const producedText = (produced: number): string => produced.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/** A coin amount split for the KPI strip's value + unit: "29.02K" + "coins". */
+export const coinParts = (value: number): { value: string; unit: string } => {
+  const text = coinsText(value);
+  const at = text.lastIndexOf(" ");
+  return { value: text.slice(0, at), unit: text.slice(at + 1) };
+};
+
+// ─── Materials Needed ────────────────────────────────────────────────────────────────────────────────────────
+
+export interface MaterialRow {
+  shard: string;
+  /** To farm (Ironman) or buy (Normal): what is left once the inventory is used. */
+  quantity: number;
+  /** Ironman: shards per hour; Normal: coins per shard. */
+  rate: number;
+  /** Ironman: hours to farm `quantity`; Normal: coins to buy it. */
+  cost: number;
+  /** Use Inventory: how many the plan also takes from the inventory, on top of `quantity` (0 = none; corrections #12). */
+  fromInventory: number;
+  /** 2+ targets: each target's share of `quantity`, in target order, only the targets that need it. */
+  byTarget: Target[];
+}
+
+/**
+ * Materials Needed: what is farmed / bought (the result's `totalQuantities`), most first (ties in the engine's order, as
+ * today), with what the inventory covers of each (`used`, from the trees) and, with 2+ targets, the per-target split
+ * (`materialBreakdown`, which today's Material Usage Breakdown dialog showed). [] = nothing left to farm (the card hides, F65).
+ */
+export const materialsOf = (
+  outcome: CalculationOutcome | null,
+  targets: readonly Target[],
+  ironManView: boolean,
+  used: ReadonlyMap<string, number> = new Map(),
+): MaterialRow[] => {
+  if (!outcome) return [];
+  const { result, data } = outcome;
+  const breakdown = targets.length > 1 && "materialBreakdown" in result ? result.materialBreakdown : undefined;
+  return [...result.totalQuantities]
+    .filter(([shard, quantity]) => data.shards[shard] && quantity > 0)
+    .sort(([, a], [, b]) => b - a)
+    .map(([shard, quantity]) => {
+      const { rate } = data.shards[shard];
+      const split = breakdown?.get(shard);
+      return {
+        shard,
+        quantity,
+        rate,
+        cost: ironManView ? quantity / rate : quantity * rate,
+        fromInventory: used.get(shard) ?? 0,
+        byTarget: split ? targets.flatMap((t) => ((split.get(t.shard) ?? 0) > 0 ? [{ shard: t.shard, quantity: split.get(t.shard)! }] : [])) : [],
+      };
+    });
+};
+
+/** Everything the listed materials take: hours to farm them (Ironman) or coins to buy them (Normal). */
+export const materialsTotal = (rows: readonly MaterialRow[]): number => rows.reduce((sum, row) => sum + row.cost, 0);
+
+/**
+ * Rough Forest Essence for the Wooden Bait the fished materials need (today's MaterialsNeeded estimate, F46): bait per
+ * shard over the Hunting Fortune that applies to it. null when nothing is fished, or with Exclude Wooden Bait on.
+ */
+export const forestEssenceOf = (totalQuantities: ReadonlyMap<string, number>, data: Data, params: CalculationParams): number | null => {
+  if (params.noWoodenBait) return null;
+  let total = 0;
+  let fished = false;
+  for (const [shardId, quantity] of totalQuantities) {
+    const shard = data.shards[shardId];
+    const essence = shard ? shardSource(shard.internal_id)?.bait?.forestEssence : undefined;
+    if (!essence) continue;
+    fished = true;
+    total += (quantity * essence) / (1 + huntingFortune(shard, params) / 100);
+  }
+  return fished ? total : null;
+};
+
+// ─── Inventory Shards Used ───────────────────────────────────────────────────────────────────────────────────
+
+export interface UsedRow {
+  shard: string;
+  /** Taken from the inventory by the shown plan (0 when `off`). */
+  used: number;
+  /** Owned when the plan was made (an optimizer step's own inventory, B16). */
+  owned: number;
+  /** Not used ("Don't use <Shard>" from this card): listed, dimmed, its eye turns it back on (F66, B14). */
+  off: boolean;
+}
+
+/**
+ * Inventory Shards Used: every owned, usable shard the plan takes, most first (ties in inventory order, as today), then
+ * the shards turned off from this card (`offHere`, in the order they were turned off) while they are still off and owned.
+ */
+export const inventoryUsedRows = (
+  owned: ReadonlyMap<string, number>,
+  used: ReadonlyMap<string, number>,
+  disabled: ReadonlySet<string>,
+  offHere: readonly string[],
+): UsedRow[] => {
+  const rows: UsedRow[] = [];
+  for (const [shard, count] of owned) {
+    const n = used.get(shard) ?? 0;
+    if (!disabled.has(shard) && n > 0) rows.push({ shard, used: n, owned: count, off: false });
+  }
+  rows.sort((a, b) => b.used - a.used);
+  const seen = new Set<string>();
+  for (const shard of offHere) {
+    const count = owned.get(shard) ?? 0;
+    if (disabled.has(shard) && count > 0 && !seen.has(shard)) rows.push({ shard, used: 0, owned: count, off: true });
+    seen.add(shard);
+  }
+  return rows;
+};
+
+/** The card's meta: shards taken and from how many types ("198 shards from 5 types"). */
+export const usedSummary = (rows: readonly UsedRow[]): { shards: number; types: number } => {
+  const on = rows.filter((row) => !row.off);
+  return { shards: on.reduce((sum, row) => sum + row.used, 0), types: on.length };
+};
+
+// ─── Suggestions ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Every shard a tree makes, farms or takes (fusion inputs, cycle steps, inventory leaves). */
+const shardsIn = (tree: InventoryRecipeTree, into: Set<string>): Set<string> => {
+  if (Array.isArray(tree)) {
+    tree.forEach((part) => shardsIn(part, into));
+    return into;
+  }
+  into.add(tree.shard);
+  if (tree.method === "recipe") tree.inputs.forEach((input) => shardsIn(input, into));
+  else if (tree.method === "cycle") {
+    tree.steps.forEach((step) => into.add(step.outputShard));
+    [tree.inputRecipe, ...tree.cycleInputs].forEach((input) => shardsIn(input, into));
+  }
+  return into;
+};
+
+/** Every shard the shown result needs: each target's tree and the materials. */
+export const neededShards = (outcome: CalculationOutcome | null, targets: readonly Target[]): Set<string> => {
+  const needed = new Set<string>();
+  if (!outcome) return needed;
+  ownResults(outcome, targets).forEach((result) => result.tree && shardsIn(result.tree, needed));
+  outcome.result.totalQuantities.forEach((_, shard) => needed.add(shard));
+  return needed;
+};
+
+export type Suggestion =
+  /** Use Inventory is off and the player owns some of what this needs: "You own N of the shards this needs" [Use Inventory]. */
+  | { kind: "use-inventory"; owned: number }
+  /** Use Inventory is on, shards are left over and attributes aren't maxed: [Optimize Inventory]. */
+  | { kind: "optimize" };
+
+export interface SuggestionInputs {
+  outcome: CalculationOutcome | null;
+  targets: readonly Target[];
+  useInventory: boolean;
+  /** The shown outcome was planned with the inventory. */
+  usedInventory: boolean;
+  owned: ReadonlyMap<string, number>;
+  disabled: ReadonlySet<string>;
+  /** What the shown plan takes from the inventory. */
+  used: ReadonlyMap<string, number>;
+  canOptimize: boolean;
+  /** Owned attributes not maxed yet. */
+  unfinished: number;
+}
+
+/** The one suggestion to show (or none). While a mode switch is on its way (the other mode's result still shown), none. */
+export const suggestionOf = ({
+  outcome,
+  targets,
+  useInventory,
+  usedInventory,
+  owned,
+  disabled,
+  used,
+  canOptimize,
+  unfinished,
+}: SuggestionInputs): Suggestion | null => {
+  if (!outcome || owned.size === 0 || useInventory !== usedInventory) return null;
+  const usable = (shard: string) => (owned.get(shard) ?? 0) > 0 && !disabled.has(shard);
+  if (!useInventory) {
+    const count = [...neededShards(outcome, targets)].filter(usable).length;
+    return count > 0 ? { kind: "use-inventory", owned: count } : null;
+  }
+  const spare = [...owned].some(([shard, count]) => usable(shard) && count - (used.get(shard) ?? 0) > 0);
+  return spare && canOptimize && unfinished > 0 ? { kind: "optimize" } : null;
+};
