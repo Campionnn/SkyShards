@@ -57,13 +57,14 @@ export const useCalculation = (inputs: CalculationInputs) => {
     const { signal } = controller;
     const { customRates, recipeOverrides, useInventory, ...inventoryInputs } = inputsRef.current;
 
+    // From the start of the run, not from onStart: building the params waits on the Bazaar fetch on the Normal profile,
+    // and a slow fetch must show the indicator too. A run that supersedes a slow one keeps its indicator.
+    slowTimerRef.current ??= setTimeout(() => setIsSlow(true), SLOW_RUN_MS);
     const callbacks: RunCallbacks = {
       signal,
       onStart: (initialProgress) => {
         setIsCalculating(true);
         setProgress(initialProgress);
-        // A run that supersedes a slow one keeps its indicator instead of restarting the wait.
-        slowTimerRef.current ??= setTimeout(() => setIsSlow(true), SLOW_RUN_MS);
       },
       onProgress: (next) => !signal.aborted && setProgress(next),
     };
