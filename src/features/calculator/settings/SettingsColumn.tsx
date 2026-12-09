@@ -1,9 +1,14 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Divider, InfoHint, Segmented } from "../../../components/ui";
+import { Divider, InfoHint, Segmented, SettingRow } from "../../../components/ui";
 import { ImportEntry } from "../../import/ImportEntry";
 import { FirstRunCard } from "../../profile/FirstRunCard";
 import { useCalculator } from "../context";
+import { FooterGroup } from "./FooterGroup";
+import { InventoryGroup, InventoryLine } from "./InventoryGroup";
+import { SettingRows, SettingsGroup, StatButtons } from "./SettingsGroup";
 import { TargetsGroup } from "./TargetsGroup";
+import { settingsSummary, type RailSection } from "./values";
 
 // The settings column (docs/revamp/calculator-revamp.md §4 phase 2, mockup-spec §2; replaces CalculatorForm +
 // InventoryPanel): h1 "Calculator" + "?", Import from Hypixel (Choose Profile on a first visit), TARGET SHARD(S), the
@@ -53,8 +58,37 @@ const ProfileSwitch = () => {
 
 const Rule = () => <Divider className="gap-0" />;
 
+/** Phones: "Settings · HF 153 · 3 of 9 maxed · T5 · 0.8 s", expanding the rows (and Auto Save / Reset Everything) in place. */
+const PhoneSettings = () => {
+  const { form } = useCalculator();
+  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState<RailSection | null>(null);
+  return (
+    <section aria-label="Settings">
+      <SettingRow
+        variant="summary"
+        data-settings-summary
+        label="Settings"
+        value={settingsSummary(form)}
+        panelLabel="Settings"
+        expanded={expanded}
+        onToggle={() => setExpanded((on) => !on)}
+      >
+        <div className="space-y-3">
+          <SettingRows open={open} onOpen={setOpen} />
+          <StatButtons className="-ml-2" />
+          <Rule />
+          <FooterGroup />
+        </div>
+      </SettingRow>
+    </section>
+  );
+};
+
 export const SettingsColumn = () => {
   const { layout, firstRun } = useCalculator();
+  // Which settings row is open (one at a time); kept here so it survives the rows re-rendering.
+  const [open, setOpen] = useState<RailSection | null>(null);
   if (layout === "stack")
     return (
       <div data-settings-column="phone" className="flex min-w-0 flex-col gap-4">
@@ -62,6 +96,8 @@ export const SettingsColumn = () => {
         <ImportOrFirstRun />
         <TargetsGroup />
         {!firstRun && <ProfileSwitch />}
+        <InventoryLine />
+        <PhoneSettings />
       </div>
     );
   return (
@@ -69,12 +105,19 @@ export const SettingsColumn = () => {
       <Heading />
       <ImportOrFirstRun />
       <TargetsGroup />
+      <Rule />
+      {/* First visit: Choose Profile is the profile picker; the Segmented comes back once a profile is chosen. */}
       {!firstRun && (
         <>
-          <Rule />
           <ProfileSwitch />
+          <Rule />
         </>
       )}
+      <InventoryGroup />
+      <Rule />
+      <SettingsGroup open={open} onOpen={setOpen} />
+      <Rule />
+      <FooterGroup />
     </div>
   );
 };
