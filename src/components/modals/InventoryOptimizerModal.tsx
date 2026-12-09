@@ -721,7 +721,7 @@ const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Dat
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
         onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
-        onCopySkyHanni={(options) => void copyToClipboard(skyHanniTreeString(tree, data, options), "SkyHanni")}
+        onCopySkyHanni={() => void copyToClipboard(skyHanniTreeString(tree, data), "SkyHanni")}
         inventoryMode
       />
     </div>

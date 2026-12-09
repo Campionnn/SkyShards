@@ -122,8 +122,8 @@ type Fixtures = Awaited<ReturnType<typeof buildFixtures>>;
 let fixturesPromise: Promise<Fixtures> | undefined;
 const fixtures = () => (fixturesPromise ??= buildFixtures());
 
-/** Options as the Copy Tree dialog passes them: everything off unless the case turns it on. */
-const opts = (overrides: Partial<TreeExportOptions> = {}): TreeExportOptions => ({ countOwned: false, includeFused: false, allTrees: false, ...overrides });
+/** Options as the Copy Tree dialog passes them: off unless the case turns them on. */
+const opts = (overrides: Partial<TreeExportOptions> = {}): TreeExportOptions => ({ noFrillsReadsBox: false, ...overrides });
 
 /**
  * Prefix, then canonical base64 of a gzip stream whose content is exactly JSON.stringify of
@@ -188,100 +188,38 @@ const CASES: Case[] = [
   { fn: "skyOceanInventoryTreeString", format: "skyOcean", name: "inventory tree, C67 x10 maxed", run: (f) => skyOceanInventoryTreeString(f.inventory) },
   { fn: "skyOceanInventoryTreeString", format: "skyOcean", name: "inventory cycle tree", run: (f) => skyOceanInventoryTreeString(f.inventoryCycle) },
 
-  // NoFrills, one tree. includeFused never applies (NoFrills always lists fused shards).
+  // NoFrills, one tree. Owned shards are left out unless the player's NoFrills reads the Hunting Box.
   { fn: "noFrillsTreeString", format: "noFrills", name: "single tree", run: (f) => noFrillsTreeString(f.single, f.data, opts()) },
   { fn: "noFrillsTreeString", format: "noFrills", name: "cycle tree", run: (f) => noFrillsTreeString(f.cycle, f.cycleData, opts()) },
-  { fn: "noFrillsTreeString", format: "noFrills", name: "inventory tree, countOwned off", run: (f) => noFrillsTreeString(f.inventory, f.data, opts()) },
+  { fn: "noFrillsTreeString", format: "noFrills", name: "inventory tree", run: (f) => noFrillsTreeString(f.inventory, f.data, opts()) },
   {
     fn: "noFrillsTreeString",
     format: "noFrills",
-    name: "inventory tree, countOwned on",
-    run: (f) => noFrillsTreeString(f.inventory, f.data, opts({ countOwned: true })),
+    name: "inventory tree, NoFrills reads the Hunting Box",
+    run: (f) => noFrillsTreeString(f.inventory, f.data, opts({ noFrillsReadsBox: true })),
   },
+  { fn: "noFrillsTreeString", format: "noFrills", name: "inventory cycle tree", run: (f) => noFrillsTreeString(f.inventoryCycle, f.cycleData, opts()) },
   {
     fn: "noFrillsTreeString",
     format: "noFrills",
-    name: "inventory cycle tree, countOwned off",
-    run: (f) => noFrillsTreeString(f.inventoryCycle, f.cycleData, opts()),
-  },
-  {
-    fn: "noFrillsTreeString",
-    format: "noFrills",
-    name: "inventory cycle tree, countOwned on",
-    run: (f) => noFrillsTreeString(f.inventoryCycle, f.cycleData, opts({ countOwned: true })),
+    name: "inventory cycle tree, NoFrills reads the Hunting Box",
+    run: (f) => noFrillsTreeString(f.inventoryCycle, f.cycleData, opts({ noFrillsReadsBox: true })),
   },
 
-  // SkyHanni, one tree.
-  { fn: "skyHanniTreeString", format: "skyHanni", name: "single tree, includeFused off", run: (f) => skyHanniTreeString(f.single, f.data, opts()) },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "single tree, includeFused on",
-    run: (f) => skyHanniTreeString(f.single, f.data, opts({ includeFused: true })),
-  },
-  { fn: "skyHanniTreeString", format: "skyHanni", name: "cycle tree, includeFused off", run: (f) => skyHanniTreeString(f.cycle, f.cycleData, opts()) },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "cycle tree, includeFused on",
-    run: (f) => skyHanniTreeString(f.cycle, f.cycleData, opts({ includeFused: true })),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory tree, countOwned off, includeFused off",
-    run: (f) => skyHanniTreeString(f.inventory, f.data, opts()),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory tree, countOwned on, includeFused off",
-    run: (f) => skyHanniTreeString(f.inventory, f.data, opts({ countOwned: true })),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory tree, countOwned off, includeFused on",
-    run: (f) => skyHanniTreeString(f.inventory, f.data, opts({ includeFused: true })),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory tree, countOwned on, includeFused on",
-    run: (f) => skyHanniTreeString(f.inventory, f.data, opts({ countOwned: true, includeFused: true })),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory cycle tree, countOwned off, includeFused off",
-    run: (f) => skyHanniTreeString(f.inventoryCycle, f.cycleData, opts()),
-  },
-  {
-    fn: "skyHanniTreeString",
-    format: "skyHanni",
-    name: "inventory cycle tree, countOwned on, includeFused on",
-    run: (f) => skyHanniTreeString(f.inventoryCycle, f.cycleData, opts({ countOwned: true, includeFused: true })),
-  },
+  // SkyHanni, one tree: the direct shards, the whole amounts (SkyHanni shows Hunting Box / needed).
+  { fn: "skyHanniTreeString", format: "skyHanni", name: "single tree", run: (f) => skyHanniTreeString(f.single, f.data) },
+  { fn: "skyHanniTreeString", format: "skyHanni", name: "cycle tree", run: (f) => skyHanniTreeString(f.cycle, f.cycleData) },
+  { fn: "skyHanniTreeString", format: "skyHanni", name: "inventory tree", run: (f) => skyHanniTreeString(f.inventory, f.data) },
+  { fn: "skyHanniTreeString", format: "skyHanni", name: "inventory cycle tree", run: (f) => skyHanniTreeString(f.inventoryCycle, f.cycleData) },
 
-  // Multi-shard mode: every selected tree as one export ("Export all selected fusion trees")...
+  // Multi-shard mode: every selected tree as one export, whenever every shard has a tree...
   {
     fn: "noFrillsTreesString",
     format: "noFrills",
     name: "all trees, C67 x10 + U57 x6 + U8 x4",
-    run: (f) => noFrillsTreesString(f.multi.trees, f.data, opts({ allTrees: true })),
+    run: (f) => noFrillsTreesString(f.multi.trees, f.data, opts()),
   },
-  {
-    fn: "skyHanniTreesString",
-    format: "skyHanni",
-    name: "all trees, includeFused off",
-    run: (f) => skyHanniTreesString(f.multi.trees, f.data, opts({ allTrees: true })),
-  },
-  {
-    fn: "skyHanniTreesString",
-    format: "skyHanni",
-    name: "all trees, includeFused on",
-    run: (f) => skyHanniTreesString(f.multi.trees, f.data, opts({ allTrees: true, includeFused: true })),
-  },
+  { fn: "skyHanniTreesString", format: "skyHanni", name: "all trees", run: (f) => skyHanniTreesString(f.multi.trees, f.data) },
 
   // ...or the combined materials list.
   { fn: "noFrillsMaterialsString", format: "noFrills", name: "multi materials", run: (f) => noFrillsMaterialsString(f.multi.totals, f.data) },
@@ -324,23 +262,17 @@ describe("export goldens", () => {
 describe("export options", () => {
   it("default to DEFAULT_TREE_EXPORT_OPTIONS when left out", async () => {
     const f = await fixtures();
-    expect(DEFAULT_TREE_EXPORT_OPTIONS).toEqual({ countOwned: true, includeFused: false, allTrees: false });
+    expect(DEFAULT_TREE_EXPORT_OPTIONS).toEqual({ noFrillsReadsBox: false });
     expect(noFrillsTreeString(f.inventory, f.data)).toBe(noFrillsTreeString(f.inventory, f.data, DEFAULT_TREE_EXPORT_OPTIONS));
-    expect(skyHanniTreeString(f.inventory, f.data)).toBe(skyHanniTreeString(f.inventory, f.data, DEFAULT_TREE_EXPORT_OPTIONS));
     expect(noFrillsTreesString(f.multi.trees, f.data)).toBe(noFrillsTreesString(f.multi.trees, f.data, DEFAULT_TREE_EXPORT_OPTIONS));
-    expect(skyHanniTreesString(f.multi.trees, f.data)).toBe(skyHanniTreesString(f.multi.trees, f.data, DEFAULT_TREE_EXPORT_OPTIONS));
   });
 
-  it("only change the output where they apply", async () => {
+  it("only change the NoFrills output where there are owned shards", async () => {
     const f = await fixtures();
-    for (const tree of [f.single, f.inventory]) {
-      // NoFrills always lists fused shards; allTrees only picks which function the dialog calls.
-      expect(noFrillsTreeString(tree, f.data, opts({ includeFused: true, allTrees: true }))).toBe(noFrillsTreeString(tree, f.data, opts()));
-      expect(skyHanniTreeString(tree, f.data, opts({ allTrees: true }))).toBe(skyHanniTreeString(tree, f.data, opts()));
+    for (const tree of [f.single, f.cycle]) {
+      expect(noFrillsTreeString(tree, f.data, opts({ noFrillsReadsBox: true }))).toBe(noFrillsTreeString(tree, f.data, opts()));
     }
-    // countOwned is a no-op on a tree without inventory leaves.
-    expect(noFrillsTreeString(f.single, f.data, opts({ countOwned: true }))).toBe(noFrillsTreeString(f.single, f.data, opts()));
-    expect(skyHanniTreeString(f.single, f.data, opts({ countOwned: true }))).toBe(skyHanniTreeString(f.single, f.data, opts()));
+    expect(noFrillsTreeString(f.inventory, f.data, opts({ noFrillsReadsBox: true }))).not.toBe(noFrillsTreeString(f.inventory, f.data, opts()));
   });
 
   it("export a tree without inventory parts the same for SkyOcean either way", async () => {
@@ -350,9 +282,7 @@ describe("export options", () => {
 
   it("export a one-tree list exactly like that tree", async () => {
     const f = await fixtures();
-    for (const includeFused of [false, true]) {
-      expect(noFrillsTreesString([f.single], f.data, opts({ includeFused }))).toBe(noFrillsTreeString(f.single, f.data, opts({ includeFused })));
-      expect(skyHanniTreesString([f.single], f.data, opts({ includeFused }))).toBe(skyHanniTreeString(f.single, f.data, opts({ includeFused })));
-    }
+    expect(noFrillsTreesString([f.single], f.data, opts())).toBe(noFrillsTreeString(f.single, f.data, opts()));
+    expect(skyHanniTreesString([f.single], f.data)).toBe(skyHanniTreeString(f.single, f.data));
   });
 });

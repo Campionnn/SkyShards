@@ -1,6 +1,6 @@
 {
   "key": "tree_export_options",
   "build": "00c646b (2026-11-20) Inventory and multi-tree Copy Tree export (#68)",
-  "notes": "The Copy Tree dialog's switches.",
+  "notes": "The Copy Tree dialog's switches until 2026-12-09. Each export now follows its mod, so these are dropped and the default loads.",
   "value": { "countOwned": false, "includeFused": true, "allTrees": true }
 }

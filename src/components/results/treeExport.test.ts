@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { CalculationService } from "../../services/calculationService";
 import { InvCalculationService } from "../../services/invCalculationService";
 import { makeParams } from "../../test/fixtures";
-import type { Data, InventoryRecipeTree, RecipeTree, TreeExportOptions } from "../../types/types";
+import type { Data, InventoryRecipeTree, RecipeTree } from "../../types/types";
 import { noFrillsTreeString, noFrillsTreesString, skyHanniMaterialsString, skyHanniTreeString, skyHanniTreesString } from "./treeExport";
 
 /**
  * The Copy Tree exports, decoded back to JSON. Trees come from the real calculator
  * (see src/test/setup.ts), so the tests follow the shipped recipes rather than a
- * hand-built tree.
+ * hand-built tree. How each mod then reads them is in trackerExport.test.ts.
  */
 
 type Entry = { name: string; needed: number; source?: string };
@@ -22,8 +22,6 @@ const decode = (exported: string): Entry[] => {
 /** name (plus NoFrills source) -> amount, so a test doesn't depend on entry order. */
 const amounts = (exported: string): Record<string, number> =>
   Object.fromEntries(decode(exported).map((entry) => [entry.source ? `${entry.name}|${entry.source}` : entry.name, entry.needed]));
-
-const options = (overrides: Partial<TreeExportOptions> = {}): TreeExportOptions => ({ countOwned: false, includeFused: false, allTrees: false, ...overrides });
 
 const PARAMS = makeParams({ hunterFortune: 300 });
 const inv = InvCalculationService.getInstance();
@@ -41,49 +39,47 @@ const withHalfOwned = async (target: string, quantity: number) => {
 const sum = (values: Record<string, number>) => Object.values(values).reduce((total, value) => total + value, 0);
 
 describe("inventory tree export", () => {
-  it("leaves owned shards out unless countOwned is on", async () => {
+  it("gives SkyHanni the whole amounts, owned shards included", async () => {
     const data = await loadData();
     const { plain, withInventory, owned } = await withHalfOwned("C67", 40);
     expect(owned.size).toBeGreaterThan(0);
+    expect(amounts(skyHanniTreeString(withInventory, data))).toEqual(amounts(skyHanniTreeString(plain, data)));
+  });
 
-    const remaining = amounts(skyHanniTreeString(withInventory, data, options()));
-    const full = amounts(skyHanniTreeString(plain, data, options()));
-    expect(sum(remaining)).toBeLessThan(sum(full));
-
-    // Counting owned shards brings every amount back to what the tree needs in total.
-    expect(amounts(skyHanniTreeString(withInventory, data, options({ countOwned: true })))).toEqual(full);
-    expect(amounts(noFrillsTreeString(withInventory, data, options({ countOwned: true })))).toEqual(amounts(noFrillsTreeString(plain, data, options())));
+  it("leaves owned shards out for NoFrills unless it reads the Hunting Box", async () => {
+    const data = await loadData();
+    const { plain, withInventory } = await withHalfOwned("C67", 40);
+    expect(sum(amounts(noFrillsTreeString(withInventory, data)))).toBeLessThan(sum(amounts(noFrillsTreeString(plain, data))));
+    expect(amounts(noFrillsTreeString(withInventory, data, { noFrillsReadsBox: true }))).toEqual(amounts(noFrillsTreeString(plain, data)));
   });
 
   it("exports whole shard amounts only", async () => {
     const data = await loadData();
     const { withInventory } = await withHalfOwned("R94", 5);
-    for (const countOwned of [false, true]) {
-      for (const entry of decode(skyHanniTreeString(withInventory, data, options({ countOwned })))) {
-        expect(Number.isInteger(entry.needed), `${entry.name} ${entry.needed}`).toBe(true);
-      }
+    for (const exported of [
+      skyHanniTreeString(withInventory, data),
+      noFrillsTreeString(withInventory, data),
+      noFrillsTreeString(withInventory, data, { noFrillsReadsBox: true }),
+    ]) {
+      for (const entry of decode(exported)) expect(Number.isInteger(entry.needed), `${entry.name} ${entry.needed}`).toBe(true);
     }
   });
 
-  it("lists fused shards for SkyHanni only with includeFused", async () => {
+  it("lists only the direct shards for SkyHanni", async () => {
     const data = await loadData();
     const { plain } = await withHalfOwned("C67", 40);
-    const directOnly = amounts(skyHanniTreeString(plain, data, options()));
-    const withFused = amounts(skyHanniTreeString(plain, data, options({ includeFused: true })));
-
-    // NoFrills always tags fused shards, so its fused entries are exactly what SkyHanni adds.
-    const fused = Object.fromEntries(
-      Object.entries(amounts(noFrillsTreeString(plain, data, options())))
-        .filter(([key]) => !key.endsWith("|Direct"))
+    const direct = Object.fromEntries(
+      Object.entries(amounts(noFrillsTreeString(plain, data)))
+        .filter(([key]) => key.endsWith("|Direct"))
         .map(([key, needed]) => [key.slice(0, key.lastIndexOf("|")), needed]),
     );
-    expect(Object.keys(fused).length).toBeGreaterThan(0);
-    expect(withFused).toEqual({ ...directOnly, ...fused });
+    expect(Object.keys(direct).length).toBeGreaterThan(0);
+    expect(amounts(skyHanniTreeString(plain, data))).toEqual(direct);
   });
 });
 
 describe("multi-tree export", () => {
-  it("adds up the trees to the same totals as the materials list", async () => {
+  it("gives SkyHanni the same list for the trees as for the materials", async () => {
     const data = await loadData();
     const first = await inv.calculateOptimalPath("C67", 10, PARAMS, new Map());
     const second = await inv.calculateOptimalPath("U57", 6, PARAMS, new Map());
@@ -94,15 +90,31 @@ describe("multi-tree export", () => {
       for (const [shardId, needed] of quantities) totals.set(shardId, (totals.get(shardId) || 0) + needed);
     }
 
-    expect(amounts(skyHanniTreesString(trees, data, options({ allTrees: true })))).toEqual(amounts(skyHanniMaterialsString(totals, data)));
+    expect(amounts(skyHanniTreesString(trees, data))).toEqual(amounts(skyHanniMaterialsString(totals, data)));
   });
 
   it("keeps each shard's source in the NoFrills export", async () => {
     const data = await loadData();
     const tree = (await inv.calculateOptimalPath("C67", 10, PARAMS, new Map())).tree as RecipeTree;
     // The same tree twice: every amount doubles, nothing gets merged across sources.
-    const single = amounts(noFrillsTreeString(tree, data, options()));
-    const doubled = amounts(noFrillsTreesString([tree, tree], data, options({ allTrees: true })));
+    const single = amounts(noFrillsTreeString(tree, data));
+    const doubled = amounts(noFrillsTreesString([tree, tree], data));
     expect(doubled).toEqual(Object.fromEntries(Object.entries(single).map(([key, needed]) => [key, needed * 2])));
+  });
+});
+
+describe("SkyHanni shard names", () => {
+  it("spell a shard whose Bazaar id doesn't follow its name from the id", async () => {
+    const data = await loadData();
+    const id = (name: string) => Object.keys(data.shards).find((shardId) => data.shards[shardId].name === name)!;
+    expect(data.shards[id("Packrat")].internal_id).toBe("SHARD_PACKRAT_SKULL");
+    const exported = skyHanniMaterialsString(
+      new Map([
+        [id("Packrat"), 3],
+        [id("Glacite Walker"), 5],
+      ]),
+      data,
+    );
+    expect(amounts(exported)).toEqual({ "Packrat Skull": 3, "Glacite Walker": 5 });
   });
 });

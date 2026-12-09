@@ -8,15 +8,15 @@ import { OPTION_ROW } from "./styles";
 interface CopyTreeModalProps {
   open: boolean;
   onClose: () => void;
-  /** Leave out to hide the SkyOcean option (its tree format has no way to express inventory shards). */
+  /** Leave out to hide the SkyOcean option (its format holds one tree, not a materials list). */
   onCopySkyOcean?: () => void;
   onCopyNoFrills: (options: TreeExportOptions) => void;
-  onCopySkyHanni: (options: TreeExportOptions) => void;
+  onCopySkyHanni: () => void;
   materialsOnly?: boolean;
-  /** Inventory results: offer the "count shards you already own" switch. */
+  /** Multi-shard mode: the export is the selected trees, not only the materials list (NoFrills lists fusions too). */
+  exportsTrees?: boolean;
+  /** Inventory results: ask whether the player's NoFrills reads their Hunting Box. */
   inventoryMode?: boolean;
-  /** Multi-shard mode with per-shard trees: offer exporting all of them instead of the materials list. */
-  canExportAllTrees?: boolean;
 }
 
 /** One export format: name and mod link on the left, what the mod does with it on the right. */
@@ -40,6 +40,11 @@ const FormatOption = ({ name, mod, url, badge, onClick }: { name: string; mod: s
   </button>
 );
 
+/**
+ * Each export is made the way its mod reads it, so there is nothing to set: SkyOcean and SkyHanni
+ * count the player's Hunting Box themselves. The one thing the site can't know is a NoFrills setting
+ * ("Apply From Box"), which decides whether NoFrills amounts include the shards already owned.
+ */
 export const CopyTreeModal = ({
   open,
   onClose,
@@ -47,26 +52,17 @@ export const CopyTreeModal = ({
   onCopyNoFrills,
   onCopySkyHanni,
   materialsOnly = false,
+  exportsTrees = false,
   inventoryMode = false,
-  canExportAllTrees = false,
 }: CopyTreeModalProps) => {
   const [options, setOptions] = useState<TreeExportOptions>(loadTreeExportOptions);
 
   if (!open) return null;
 
-  const setOption = (key: keyof TreeExportOptions, value: boolean) => {
-    const next = { ...options, [key]: value };
+  const setNoFrillsReadsBox = (noFrillsReadsBox: boolean) => {
+    const next = { ...options, noFrillsReadsBox };
     setOptions(next);
     saveTreeExportOptions(next);
-  };
-
-  // Options that don't apply here are passed as off, so they can't change the output unseen.
-  const allTrees = materialsOnly && canExportAllTrees && options.allTrees;
-  const exportsTrees = !materialsOnly || allTrees;
-  const effectiveOptions: TreeExportOptions = {
-    countOwned: inventoryMode && options.countOwned,
-    includeFused: exportsTrees && options.includeFused,
-    allTrees,
   };
 
   const handleCopySkyOcean = () => {
@@ -75,12 +71,12 @@ export const CopyTreeModal = ({
   };
 
   const handleCopyNoFrills = () => {
-    onCopyNoFrills(effectiveOptions);
+    onCopyNoFrills({ noFrillsReadsBox: inventoryMode && options.noFrillsReadsBox });
     onClose();
   };
 
   const handleCopySkyHanni = () => {
-    onCopySkyHanni(effectiveOptions);
+    onCopySkyHanni();
     onClose();
   };
 
@@ -105,35 +101,6 @@ export const CopyTreeModal = ({
           <div className="text-secondary text-fg-meta">JSONs are Gzipped + base64 encoded strings</div>
         </div>
 
-        {(inventoryMode || exportsTrees || (materialsOnly && canExportAllTrees)) && (
-          <div className={cn(surface.card, "px-3 py-1.5")}>
-            {materialsOnly && canExportAllTrees && (
-              <SwitchRow
-                label="Export all selected fusion trees"
-                checked={options.allTrees}
-                onChange={(value) => setOption("allTrees", value)}
-                hint="On: the fusion trees of every selected shard as one export, so fused shards and targets can be tracked too. Amounts of the same shard are added up. Off: only the materials list."
-              />
-            )}
-            {inventoryMode && (
-              <SwitchRow
-                label="Count shards you already own"
-                checked={options.countOwned}
-                onChange={(value) => setOption("countOwned", value)}
-                hint="On: amounts include the shards from your inventory, so a mod that counts what you own shows owned / total. Off: only what you still need to get."
-              />
-            )}
-            {exportsTrees && (
-              <SwitchRow
-                label="Include fused shards (SkyHanni)"
-                checked={options.includeFused}
-                onChange={(value) => setOption("includeFused", value)}
-                hint="Also list the shards you fuse, including the target, so the tracker shows when you have fused enough. NoFrills always lists them."
-              />
-            )}
-          </div>
-        )}
-
         <div className="space-y-3">
           {!materialsOnly && onCopySkyOcean && (
             <FormatOption
@@ -148,9 +115,19 @@ export const CopyTreeModal = ({
             name="NoFrills format"
             mod="NoFrills"
             url="https://modrinth.com/mod/nofrills"
-            badge={materialsOnly && !allTrees ? "Shard Tracker (Only Direct)" : "Shard Tracker"}
+            badge={materialsOnly && !exportsTrees ? "Shard Tracker (Only Direct)" : "Shard Tracker"}
             onClick={handleCopyNoFrills}
           />
+          {inventoryMode && (
+            <div className={cn(surface.card, "-mt-1 px-3 py-1.5")}>
+              <SwitchRow
+                label="My NoFrills reads my Hunting Box"
+                checked={options.noFrillsReadsBox}
+                onChange={setNoFrillsReadsBox}
+                hint={`Only for NoFrills. Its Shard Tracker counts the shards you get after importing, so the amounts are only what you still need. If you turned on its "Apply From Box" setting, it counts your Hunting Box instead: turn this on too, so the amounts include the shards you already own. SkyOcean and SkyHanni always count your Hunting Box.`}
+              />
+            </div>
+          )}
           <FormatOption
             name="SkyHanni format"
             mod="SkyHanni"

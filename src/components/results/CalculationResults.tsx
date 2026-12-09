@@ -89,11 +89,13 @@ export const CalculationResults = ({
 
   const selectedTreeResult = materialTreeShardKey ? materialShardResults?.get(materialTreeShardKey) : undefined;
 
-  // Multi-shard mode: every selected shard's tree, for the "all fusion trees" export.
-  const allTrees = useMemo(
-    () => Array.from(materialShardResults?.values() ?? []).flatMap((shardResult) => (shardResult.tree ? [shardResult.tree] : [])),
-    [materialShardResults],
-  );
+  // Multi-shard mode: every selected shard's tree. Exported instead of the materials list when every
+  // shard has one: the same direct shards, plus the fusions for NoFrills' tracker.
+  const allTrees = useMemo(() => {
+    const results = Array.from(materialShardResults?.values() ?? []);
+    const trees = results.flatMap((shardResult) => (shardResult.tree ? [shardResult.tree] : []));
+    return trees.length > 0 && trees.length === results.length ? trees : [];
+  }, [materialShardResults]);
 
   // Multi-shard mode: each selected shard's produced value at its own price, summed (what its own card shows), minus the total cost.
   const coinsSaved = useMemo(() => {
@@ -183,17 +185,17 @@ export const CalculationResults = ({
         onClose={() => setCopyModalOpen(false)}
         onCopySkyOcean={() => void copyToClipboard("", "SkyOcean", "list")}
         onCopyNoFrills={(options) =>
-          void (options.allTrees
+          void (allTrees.length > 0
             ? copyToClipboard(noFrillsTreesString(allTrees, data, options), "NoFrills", "trees")
             : copyToClipboard(noFrillsMaterialsString(result.totalQuantities, data), "NoFrills", "list"))
         }
-        onCopySkyHanni={(options) =>
-          void (options.allTrees
-            ? copyToClipboard(skyHanniTreesString(allTrees, data, options), "SkyHanni", "trees")
+        onCopySkyHanni={() =>
+          void (allTrees.length > 0
+            ? copyToClipboard(skyHanniTreesString(allTrees, data), "SkyHanni", "trees")
             : copyToClipboard(skyHanniMaterialsString(result.totalQuantities, data), "SkyHanni", "list"))
         }
         materialsOnly
-        canExportAllTrees={allTrees.length > 0}
+        exportsTrees={allTrees.length > 0}
         inventoryMode={!!remainingInventory}
       />
     </div>

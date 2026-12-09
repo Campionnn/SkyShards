@@ -1,0 +1,6 @@
+{
+  "key": "tree_export_options",
+  "build": "2026-12-09: each export follows its mod",
+  "notes": "The one switch left: the player's NoFrills reads their Hunting Box ('Apply From Box').",
+  "value": { "noFrillsReadsBox": true }
+}

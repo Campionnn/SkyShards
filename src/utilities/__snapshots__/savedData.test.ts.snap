@@ -680,16 +680,18 @@ exports[`saved data fixtures > ss_ads_blocked.v2026-10-14-blocked.json > survive
 
 exports[`saved data fixtures > tree_export_options.partial-and-wrong-types.json > survives the startup prune and loads without writing 1`] = `
 {
-  "allTrees": false,
-  "countOwned": true,
-  "includeFused": true,
+  "noFrillsReadsBox": false,
 }
 `;
 
 exports[`saved data fixtures > tree_export_options.v2026-11-20.json > survives the startup prune and loads without writing 1`] = `
 {
-  "allTrees": true,
-  "countOwned": false,
-  "includeFused": true,
+  "noFrillsReadsBox": false,
+}
+`;
+
+exports[`saved data fixtures > tree_export_options.v2026-12-09.json > survives the startup prune and loads without writing 1`] = `
+{
+  "noFrillsReadsBox": true,
 }
 `;

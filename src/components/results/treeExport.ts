@@ -1,4 +1,7 @@
-import type { Data, InventoryRecipeTree, RecipeTree, TreeExportOptions } from "../../types/types";
+import type { Data, InventoryRecipeTree, RecipeTree, Shard, TreeExportOptions } from "../../types/types";
+
+/** What the NoFrills export needs to know: only whether the player's NoFrills reads their Hunting Box. */
+type NoFrillsExportOptions = Pick<TreeExportOptions, "noFrillsReadsBox">;
 import { DEFAULT_TREE_EXPORT_OPTIONS } from "../../constants";
 import { gzipBase64 } from "../../utilities";
 
@@ -200,8 +203,25 @@ const NO_FRILLS_SOURCE: Record<RecipeTree["method"], NoFrillsSource> = { direct:
 
 const encode = (prefix: string, payload: unknown) => prefix + gzipBase64(JSON.stringify(payload));
 
-const toMaterialList = (quantities: Map<string, number>, data: Data): MaterialList =>
-  Array.from(quantities, ([shardId, needed]) => ({ name: data.shards[shardId].name, needed }));
+/**
+ * The name SkyHanni finds this shard by. SkyHanni (ItemResolutionQuery.attributeNameToInternalName) looks
+ * a shard up as "SHARD_" + its name in capitals with underscores, the Bazaar id, plus a few renames of its
+ * own. Some Bazaar ids don't follow the shard's name, and SkyHanni skips a shard it can't find: Packrat's
+ * id is SHARD_PACKRAT_SKULL, which its renames don't cover. For those the name is spelled from the Bazaar
+ * id ("Packrat Skull"), which SkyHanni always finds; it shows its own name for the shard either way.
+ */
+const skyHanniName = (shard: Shard): string => {
+  const id = shard.internal_id;
+  if (!id?.startsWith("SHARD_") || id === `SHARD_${shard.name.toUpperCase().split(" ").join("_")}`) return shard.name;
+  return id
+    .slice("SHARD_".length)
+    .split("_")
+    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
+    .join(" ");
+};
+
+const toMaterialList = (quantities: Map<string, number>, data: Data, nameOf: (shard: Shard) => string = (shard) => shard.name): MaterialList =>
+  Array.from(quantities, ([shardId, needed]) => ({ name: nameOf(data.shards[shardId]), needed }));
 
 export const skyOceanTreeString = (tree: RecipeTree): string => encode("<SkyOceanRecipe>(V2):", toSkyOcean(tree));
 
@@ -209,13 +229,22 @@ export const skyOceanTreeString = (tree: RecipeTree): string => encode("<SkyOcea
 export const skyOceanInventoryTreeString = (tree: InventoryRecipeTree): string => encode("<SkyOceanRecipe>(V2):", inventoryToSkyOcean(flattenParts(tree)));
 
 /**
- * Every node, tagged with how it is obtained. With `countOwned`, shards taken from the inventory
- * are added to the entry of the same shard; without it they are left out, so only the remaining
- * work is listed.
+ * Every node, tagged with how it is obtained (Direct, Fuse, Cycle), for NoFrills' Shard Tracker.
+ *
+ * NoFrills (ShardTracker.importTreeData) imports each entry with 0 obtained and counts the shards the
+ * player gets from then on, so by default the shards taken from the inventory are left out: only the
+ * remaining work is listed. With its "Apply From Box" setting on it reads the Hunting Box instead, and
+ * then `readsHuntingBox` adds them to the entry of the same shard, for owned / total.
  */
-export const noFrillsTreeString = (tree: InventoryRecipeTree, data: Data, options: TreeExportOptions = DEFAULT_TREE_EXPORT_OPTIONS): string => {
+export const noFrillsTreeString = (tree: InventoryRecipeTree, data: Data, options: NoFrillsExportOptions = DEFAULT_TREE_EXPORT_OPTIONS): string => {
   const totals = sumNodes(tree, (node) => (node.method === "inventory" ? null : `${node.shard}|${NO_FRILLS_SOURCE[node.method]}`));
-  if (options.countOwned) addOwned(totals, tree, (shardId) => Array.from(totals.keys()).find((key) => key.startsWith(`${shardId}|`)));
+  // NoFrills applies the Hunting Box to one entry per shard, the last one listed: the owned shards go there.
+  if (options.noFrillsReadsBox)
+    addOwned(totals, tree, (shardId) =>
+      Array.from(totals.keys())
+        .reverse()
+        .find((key) => key.startsWith(`${shardId}|`)),
+    );
   const list = Array.from(totals, ([key, needed]) => {
     const [shardId, source] = key.split("|");
     return { name: data.shards[shardId].name, needed, source: source as NoFrillsSource };
@@ -224,31 +253,28 @@ export const noFrillsTreeString = (tree: InventoryRecipeTree, data: Data, option
 };
 
 /**
- * Directly-gathered shards, plus:
- * - `includeFused`: fused (and cycled) shards, so the tracker also shows when enough are fused.
- * - `countOwned`: shards taken from the inventory, added to the listed shard they belong to.
- *   SkyHanni's tracker compares `needed` with the shards the player owns, so it needs the full
- *   amount; without them it shows owned / missing instead of owned / total.
+ * The directly gathered shards, for SkyHanni's Shard Tracker, which shows "in your Hunting Box / needed"
+ * (ShardTrackerDisplay). So `needed` is the whole amount, shards taken from the inventory included:
+ * without them a shard would show as done while the player still has to get the rest. Only direct
+ * shards, as SkyHanni imports from NoFrills strings too: fused shards are used up by the next fusion,
+ * so their Hunting Box count wouldn't show progress.
  */
-export const skyHanniTreeString = (tree: InventoryRecipeTree, data: Data, options: TreeExportOptions = DEFAULT_TREE_EXPORT_OPTIONS): string => {
-  const totals = sumNodes(tree, (node) => {
-    if (node.method === "direct") return node.shard;
-    if (node.method === "inventory") return null;
-    return options.includeFused ? node.shard : null;
-  });
-  if (options.countOwned) addOwned(totals, tree, (shardId) => (totals.has(shardId) ? shardId : undefined));
-  return encode("<SkyHanniRecipe>(V1):", toMaterialList(totals, data));
+export const skyHanniTreeString = (tree: InventoryRecipeTree, data: Data): string => {
+  const totals = sumNodes(tree, (node) => (node.method === "direct" ? node.shard : null));
+  addOwned(totals, tree, (shardId) => (totals.has(shardId) ? shardId : undefined));
+  return encode("<SkyHanniRecipe>(V1):", toMaterialList(totals, data, skyHanniName));
 };
 
 /**
  * Several trees as one export (multi-shard mode). A list of trees is walked like a split node,
  * so amounts of the same shard are added up across trees.
  */
-export const noFrillsTreesString = (trees: InventoryRecipeTree[], data: Data, options?: TreeExportOptions): string => noFrillsTreeString(trees, data, options);
+export const noFrillsTreesString = (trees: InventoryRecipeTree[], data: Data, options?: NoFrillsExportOptions): string =>
+  noFrillsTreeString(trees, data, options);
 
-export const skyHanniTreesString = (trees: InventoryRecipeTree[], data: Data, options?: TreeExportOptions): string => skyHanniTreeString(trees, data, options);
+export const skyHanniTreesString = (trees: InventoryRecipeTree[], data: Data): string => skyHanniTreeString(trees, data);
 
-/** A flat material total (multi-shard mode), every entry treated as directly gathered. */
+/** A flat material total (multi-shard mode without trees), every entry treated as directly gathered. */
 export const noFrillsMaterialsString = (totalQuantities: Map<string, number>, data: Data): string =>
   encode(
     "<NoFrillsRecipe>(V1):",
@@ -256,4 +282,4 @@ export const noFrillsMaterialsString = (totalQuantities: Map<string, number>, da
   );
 
 export const skyHanniMaterialsString = (totalQuantities: Map<string, number>, data: Data): string =>
-  encode("<SkyHanniRecipe>(V1):", toMaterialList(totalQuantities, data));
+  encode("<SkyHanniRecipe>(V1):", toMaterialList(totalQuantities, data, skyHanniName));

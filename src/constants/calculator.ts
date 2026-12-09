@@ -75,8 +75,5 @@ export const DEFAULT_CALCULATION_PARAMS: CalculationParams = {
   craftPenalty: 0,
 };
 
-/**
- * countOwned: SkyHanni's tracker compares the exported amount with the shards you own,
- * so it needs the full total. includeFused and allTrees off keep the original exports.
- */
-export const DEFAULT_TREE_EXPORT_OPTIONS: TreeExportOptions = { countOwned: true, includeFused: false, allTrees: false };
+/** NoFrills' "Apply From Box" is off by default, so its tracker counts shards from 0. */
+export const DEFAULT_TREE_EXPORT_OPTIONS: TreeExportOptions = { noFrillsReadsBox: false };

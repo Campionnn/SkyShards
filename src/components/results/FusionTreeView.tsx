@@ -82,7 +82,7 @@ export const FusionTreeView = ({
         onClose={() => setCopyModalOpen(false)}
         onCopySkyOcean={() => void copyToClipboard(standardTree ? skyOceanTreeString(standardTree) : skyOceanInventoryTreeString(tree), "SkyOcean")}
         onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
-        onCopySkyHanni={(options) => void copyToClipboard(skyHanniTreeString(tree, data, options), "SkyHanni")}
+        onCopySkyHanni={() => void copyToClipboard(skyHanniTreeString(tree, data), "SkyHanni")}
         inventoryMode={!!inventoryResult}
       />
     </>

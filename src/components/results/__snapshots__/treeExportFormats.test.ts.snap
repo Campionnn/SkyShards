@@ -28,7 +28,7 @@ exports[`export goldens > noFrillsTreeString: cycle tree 1`] = `
 ]"
 `;
 
-exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned off 1`] = `
+exports[`export goldens > noFrillsTreeString: inventory cycle tree 1`] = `
 "<NoFrillsRecipe>(V1):H4sIAAAAAAAAA32OMQvCQAxG/0vmG2yxVbtWdFIEwUUcwl3Awl1Ocq1SxP+uDkocvDnvvS/HOzAGggbWEq8EBpjIkYNmMTGQ4iD2fWxH6wke5kvvzsiXUbRQKX7ZCdleC5su9Qouy1rhqyH91PfoQ2TdrvP1l4AB2ZEoqZjnNg4kDln/NJvmR7Z003hR5fJtFPTxP//Jn54tYszPggEAAA==
 
 [
@@ -43,7 +43,7 @@ exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned o
 ]"
 `;
 
-exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned on 1`] = `
+exports[`export goldens > noFrillsTreeString: inventory cycle tree, NoFrills reads the Hunting Box 1`] = `
 "<NoFrillsRecipe>(V1):H4sIAAAAAAAAA42OMQvCQAxG/0vmG9pqO3St6KQIgos4hLuAhWuu5FqliP9dHZR08HDOe+/L6Q6MHUENGwlXAgNM5MhBnWeZgRhGse9rM1lP8DBffH9B7ifRRqn4VStkBy1s2zgouCgqha/HOKsf0HeBdbtK118CdsiO5O+NI4lD1j/li2V6ZUe3GV+m+k0Q9OE3/8mfn54jkbmEAQAA
 
 [
@@ -58,7 +58,7 @@ exports[`export goldens > noFrillsTreeString: inventory cycle tree, countOwned o
 ]"
 `;
 
-exports[`export goldens > noFrillsTreeString: inventory tree, countOwned off 1`] = `
+exports[`export goldens > noFrillsTreeString: inventory tree 1`] = `
 "<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNNBRKs4vLUoGqXArLU5VqtWB6/DIz0utTCqtqkLSYGyKR4NTaV5SaR6SanNk1S6ZRanJJcjqQ1LLSzJzkJ1jjEV9LADKgDayxAAAAA==
 
 [
@@ -69,7 +69,7 @@ exports[`export goldens > noFrillsTreeString: inventory tree, countOwned off 1`]
 ]"
 `;
 
-exports[`export goldens > noFrillsTreeString: inventory tree, countOwned on 1`] = `
+exports[`export goldens > noFrillsTreeString: inventory tree, NoFrills reads the Hunting Box 1`] = `
 "<NoFrillsRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNNBRKs4vLUoGqXArLU5VqtWB6/DIz0utTCqtqkLSYGKKR4NTaV5SaR6y8ebIyl0yi1KTS5A1hKSWl2TmIGuwwKI+FgCUm1pNxQAAAA==
 
 [
@@ -122,7 +122,7 @@ exports[`export goldens > skyHanniMaterialsString: multi materials 1`] = `
 ]"
 `;
 
-exports[`export goldens > skyHanniTreeString: cycle tree, includeFused off 1`] = `
+exports[`export goldens > skyHanniTreeString: cycle tree 1`] = `
 "<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyEjMK6gsSlXSUcpLTU1JTVGyMq3VgUuHpRalJOaVIMkampkjKwhOzMnNz0OSNzNClnbOL0rMyUfWb2RoUBsLAJc1NsqAAAAA
 
 [
@@ -133,68 +133,18 @@ exports[`export goldens > skyHanniTreeString: cycle tree, includeFused off 1`] =
 ]"
 `;
 
-exports[`export goldens > skyHanniTreeString: cycle tree, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA3XNwQpAUBCF4XeZtYWrULYWVqSUjSym7hTlztUQSd7dTkNZf+f0dycwOoIMCvEbQQBMZMlCZsLwCh6tB+T5ED2IFZfjsiqKYv1tSSyydpOk+t3g5DwrT6IPo0O2JL+JivZX32jMveDkv97f/rA8q/sAAAA=
-
-[
-  {"name":"Grove","needed":100},
-  {"name":"Phanpyre","needed":5},
-  {"name":"Mist","needed":250},
-  {"name":"Verdant","needed":1675},
-  {"name":"Salmon","needed":625},
-  {"name":"Salamander","needed":250},
-  {"name":"Newt","needed":210},
-  {"name":"Coralot","needed":210}
-]"
-`;
-
-exports[`export goldens > skyHanniTreeString: inventory cycle tree, countOwned off, includeFused off 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyEjMK6gsSlXSUcpLTU1JTVGyMq3VgUsHJ+bk5uchS5ohS4elFqUk5pUgyZubIMs75xcl5uQjyxuamtXGAgCVmJu3fwAAAA==
+exports[`export goldens > skyHanniTreeString: inventory cycle tree 1`] = `
+"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyEjMK6gsSlXSUcpLTU1JTVGyMq3VgUsHJ+bk5uchS5ohS4elFqUk5pUgyRsamyArcM4vSszJR1FgalYbCwDbV+JLgAAAAA==
 
 [
   {"name":"Phanpyre","needed":5},
   {"name":"Salmon","needed":565},
-  {"name":"Verdant","needed":745},
-  {"name":"Coralot","needed":156}
-]"
-`;
-
-exports[`export goldens > skyHanniTreeString: inventory cycle tree, countOwned on, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyL8ovS1XSUcpLTU1JTVGyMjQwqNWBywZkJOYVVBYhKzBFkvbNLC5BkjIyMkOSDE7Myc3PQ9ZpZooqnZibmJeSWoTThLDUopTEPGQbDI1NkM3wSy1HkTVF1u2cX5SYk48uHwsAyWnRd/sAAAA=
-
-[
-  {"name":"Grove","needed":100},
-  {"name":"Phanpyre","needed":5},
-  {"name":"Mist","needed":226},
-  {"name":"Salmon","needed":565},
-  {"name":"Salamander","needed":226},
   {"name":"Verdant","needed":1345},
-  {"name":"Newt","needed":156},
   {"name":"Coralot","needed":156}
 ]"
 `;
 
-exports[`export goldens > skyHanniTreeString: inventory tree, countOwned off, includeFused off 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjI3rdWBy4aklpdk5iDJGhrXxgIAkE2aBj0AAAA=
-
-[
-  {"name":"Bunbun","needed":75},
-  {"name":"Tewtil","needed":13}
-]"
-`;
-
-exports[`export goldens > skyHanniTreeString: inventory tree, countOwned off, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBsiqTAqTQvqTQPSdYcWTYktbwkMwfZcOPaWAA9NxhKgAAAAA==
-
-[
-  {"name":"Pollendart","needed":10},
-  {"name":"Honeybuzz","needed":35},
-  {"name":"Bunbun","needed":75},
-  {"name":"Tewtil","needed":13}
-]"
-`;
-
-exports[`export goldens > skyHanniTreeString: inventory tree, countOwned on, includeFused off 1`] = `
+exports[`export goldens > skyHanniTreeString: inventory tree 1`] = `
 "<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjI0N63VgUuHpJaXZOYgS1vUxgIAenaTXD4AAAA=
 
 [
@@ -203,18 +153,7 @@ exports[`export goldens > skyHanniTreeString: inventory tree, countOwned on, inc
 ]"
 `;
 
-exports[`export goldens > skyHanniTreeString: inventory tree, countOwned on, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBiiqTAqTQvqTQPWbs5snRIanlJZg6ytEVtLABlm83AgQAAAA==
-
-[
-  {"name":"Pollendart","needed":10},
-  {"name":"Honeybuzz","needed":45},
-  {"name":"Bunbun","needed":175},
-  {"name":"Tewtil","needed":18}
-]"
-`;
-
-exports[`export goldens > skyHanniTreeString: single tree, includeFused off 1`] = `
+exports[`export goldens > skyHanniTreeString: single tree 1`] = `
 "<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMq3VgUu75yQmZ5akKoQn5mSnFuFUFpJaXpKZgyRtaFEbCwCDyFhaZQAAAA==
 
 [
@@ -224,19 +163,7 @@ exports[`export goldens > skyHanniTreeString: single tree, includeFused off 1`] 
 ]"
 `;
 
-exports[`export goldens > skyHanniTreeString: single tree, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslIKyM/JSc1LSSwqUdJRyktNTUlNUbIyNKjVgavwyM9LrUwqrapCUmBiiqTAqTQvqTQPSdbICFnaPScxObMkVSE8MSc7tQinspDU8pLMHGRHWNTGAgDLKogSqAAAAA==
-
-[
-  {"name":"Pollendart","needed":10},
-  {"name":"Honeybuzz","needed":45},
-  {"name":"Bunbun","needed":225},
-  {"name":"Glacite Walker","needed":225},
-  {"name":"Tewtil","needed":18}
-]"
-`;
-
-exports[`export goldens > skyHanniTreesString: all trees, includeFused off 1`] = `
+exports[`export goldens > skyHanniTreesString: all trees 1`] = `
 "<SkyHanniRecipe>(V1):H4sIAAAAAAAAA4uuVspLzE1VslJyKs1LKs1T0lHKS01NSU1RsjIyMq3VgUu75yQmZ5akKoQn5mSnFuFUFpJaXpKZgyKNJOuRn5daqeCUmJKOYoQZkpKw1KKUxLwSJFlDAyRp5/yixJx8ZGmT2lgAYMDHFcUAAAA=
 
 [
@@ -245,23 +172,6 @@ exports[`export goldens > skyHanniTreesString: all trees, includeFused off 1`] =
   {"name":"Tewtil","needed":22},
   {"name":"Honey Badger","needed":6},
   {"name":"Verdant","needed":10},
-  {"name":"Coralot","needed":4}
-]"
-`;
-
-exports[`export goldens > skyHanniTreesString: all trees, includeFused on 1`] = `
-"<SkyHanniRecipe>(V1):H4sIAAAAAAAAA3XPsQrCQAyA4VcpmTtoqQ4d66CTCIoO4pCaIMU0B8cdYsV3t1PJCTf/X0Jy/YDiwNDAwYmwEvoAJSgzMUGzXHzLWeyc8ruL42hAvTKgjdpFNbWqbN4K3vvAxQXlyT7LTvwKvST5/4iiRXokK9aGHFFwQKUE1Aac2RNq9s/9dEBmcuM8ikvr7QfUibEjRAEAAA==
-
-[
-  {"name":"Pollendart","needed":10},
-  {"name":"Honeybuzz","needed":45},
-  {"name":"Bunbun","needed":225},
-  {"name":"Glacite Walker","needed":225},
-  {"name":"Tewtil","needed":22},
-  {"name":"Honey Badger","needed":6},
-  {"name":"Salamander","needed":4},
-  {"name":"Verdant","needed":10},
-  {"name":"Newt","needed":4},
   {"name":"Coralot","needed":4}
 ]"
 `;

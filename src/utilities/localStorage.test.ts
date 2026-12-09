@@ -348,20 +348,19 @@ describe("tree export options", () => {
   });
 
   it("round-trips a saved choice", () => {
-    const options = { countOwned: false, includeFused: true, allTrees: true };
-    saveTreeExportOptions(options);
-    expect(loadTreeExportOptions()).toEqual(options);
+    saveTreeExportOptions({ noFrillsReadsBox: true });
+    expect(loadTreeExportOptions()).toEqual({ noFrillsReadsBox: true });
   });
 
-  it("fills missing fields from the defaults and ignores non-boolean ones", () => {
-    storage.seed("tree_export_options", JSON.stringify({ includeFused: true, allTrees: "yes", stale: 1 }));
-    expect(loadTreeExportOptions()).toEqual({ ...DEFAULT_TREE_EXPORT_OPTIONS, includeFused: true });
+  it("ignores non-boolean fields and the old toggles", () => {
+    storage.seed("tree_export_options", JSON.stringify({ noFrillsReadsBox: "yes", countOwned: true, includeFused: true, allTrees: true }));
+    expect(loadTreeExportOptions()).toEqual(DEFAULT_TREE_EXPORT_OPTIONS);
   });
 
   it("survives the startup prune", () => {
-    saveTreeExportOptions({ countOwned: false, includeFused: true, allTrees: false });
+    saveTreeExportOptions({ noFrillsReadsBox: true });
     pruneUnknownStorageKeys();
-    expect(loadTreeExportOptions()).toEqual({ countOwned: false, includeFused: true, allTrees: false });
+    expect(loadTreeExportOptions()).toEqual({ noFrillsReadsBox: true });
   });
 });
 
