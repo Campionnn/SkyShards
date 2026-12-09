@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ToolLayout, useToolLayoutMode } from "../../components/ui";
-import { ActiveAlternativesModal, InventoryManagementModal, InventoryOptimizerModal } from "../../components/modals";
+import { ActiveAlternativesModal } from "../../components/modals/ActiveAlternativesModal";
+import { InventoryManagementModal } from "../../components/modals/InventoryManagementModal";
+import { InventoryOptimizerModal } from "../../components/modals/InventoryOptimizerModal";
 import { maxQuantityForRarity, remainingToMax } from "../../constants";
 import { useCalculatorState, useCustomRates, useShards } from "../../hooks";
 import { hasTarget, isTargetChange } from "../../pages/calculator/calculations";

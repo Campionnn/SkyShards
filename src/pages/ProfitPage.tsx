@@ -5,7 +5,7 @@ import { useCalculatorState, useCustomRates, useShards } from "../hooks";
 import { ToggleSwitch, useToast } from "../components/ui";
 import { describeUnknownShards, parseProfitsParams, withSearchParams } from "../features/links";
 import { setDisabledShards, setInventory, setOwnedAttributes, useYou } from "../features/profile";
-import { InventoryManagementModal } from "../components/modals";
+import { InventoryManagementModal } from "../components/modals/InventoryManagementModal";
 import { ActiveTable } from "../components/profit/ActiveTable";
 import { NumberSetting, Segmented } from "../components/profit/controls";
 import { isStale, pricesAge, useNow } from "../components/profit/freshness";
