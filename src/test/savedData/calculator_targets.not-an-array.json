@@ -1,0 +1,6 @@
+{
+  "key": "calculator_targets",
+  "build": "hand-edited (any build)",
+  "notes": "An object instead of the list: loads as an empty list.",
+  "value": { "L6": 24 }
+}

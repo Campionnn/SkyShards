@@ -1,7 +1,7 @@
 import { calculationSchema, type CalculationFormData } from "../schemas";
 import { DEFAULT_TREE_EXPORT_OPTIONS, LEVELED_SHARDS } from "../constants";
 import type { Recipe, RecipeOverride, Shard, TreeExportOptions } from "../types/types";
-import { SHARD_DATA_VERSION, currentShardIdMap, idTranslator, type ShardIdMap } from "./idMap";
+import { SHARD_DATA_VERSION, currentShardIdMap, idTranslator, internalIdOf, type ShardIdMap } from "./idMap";
 
 /**
  * One persisted value. Every slot needs the same three things — a key, a way in and
@@ -482,6 +482,72 @@ export const saveRecipeOverrides = (overrides: RecipeOverride[]): void => {
   if (clean.length === 0) recipeOverridesSlot.clear();
   else recipeOverridesSlot.write(clean);
 };
+// ─── Calculator target list (P5, session S4) ───
+
+/** One target of the calculator's list: a shard id and how many to make. */
+export interface SavedTarget {
+  shard: string;
+  quantity: number;
+}
+
+export const MAX_TARGET_QUANTITY = 100_000;
+
+/**
+ * The target list as saved: entries with an id this build's data knows (after the renumbering translation) and a whole
+ * quantity clamped to 1…100,000; the first entry per shard wins. Anything else is dropped, never thrown.
+ */
+export const sanitizeTargets = (value: unknown): SavedTarget[] => {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const targets: SavedTarget[] = [];
+  for (const entry of value) {
+    if (!isPlainObject(entry) || typeof entry.shard !== "string" || seen.has(entry.shard) || internalIdOf(entry.shard) === undefined) continue;
+    const quantity = typeof entry.quantity === "number" ? entry.quantity : Number.NaN;
+    if (!Number.isFinite(quantity)) continue;
+    seen.add(entry.shard);
+    targets.push({ shard: entry.shard, quantity: Math.min(MAX_TARGET_QUANTITY, Math.max(1, Math.round(quantity))) });
+  }
+  return targets;
+};
+
+/**
+ * The targets a saved form held before the list existed: Multi-Shard Mode's selection (`materialsOnly` with
+ * `selectedShardKeys` + `shardQuantities`, a missing quantity counting as 1 as the calculation does). A single target was
+ * never saved (`calculator_data` drops `shard` / `quantity`), so anything else gives an empty list.
+ */
+export const targetsFromSavedForm = (form: Partial<CalculationFormData> | null): SavedTarget[] => {
+  if (!form?.materialsOnly || !form.selectedShardKeys?.length) return [];
+  const quantities = new Map((form.shardQuantities ?? []).map(({ shard, quantity }) => [shard.id, quantity]));
+  return sanitizeTargets(form.selectedShardKeys.map((shard) => ({ shard, quantity: quantities.get(shard) || 1 })));
+};
+
+const targetsSlot = createStorageSlot<SavedTarget[] | null>("calculator_targets", {
+  label: "calculator targets",
+  shardKeyed: true,
+  fallback: () => null,
+  deserialize: (raw) => sanitizeTargets(JSON.parse(raw)),
+});
+
+/** The remembered target list, or null when none was saved (a first visit, Auto Save off, or a build from before the list). */
+export const loadCalculatorTargets = (): SavedTarget[] | null => targetsSlot.read();
+export const saveCalculatorTargets = (targets: SavedTarget[]): void => targetsSlot.write(sanitizeTargets(targets));
+export const clearCalculatorTargets = (): void => targetsSlot.clear();
+
+// ─── Fusion Tree view (P5, session S4) ───
+
+export type TreeView = "tree" | "steps";
+
+/** "Tree | Steps" on the Fusion Tree card: remembered across visits (not tied to Auto Save, like the Copy Tree options). */
+const treeViewSlot = createStorageSlot<TreeView>("calculator_tree_view", {
+  label: "fusion tree view",
+  fallback: () => "tree",
+  serialize: (view) => view,
+  deserialize: (raw) => (raw === "steps" ? "steps" : "tree"),
+});
+
+export const loadTreeView = (): TreeView => treeViewSlot.read();
+export const saveTreeView = (view: TreeView): void => treeViewSlot.write(view);
+
 // ─── Copy Tree dialog ───
 
 /**
@@ -589,6 +655,15 @@ const SHARD_KEYED: Record<string, (value: unknown, translate: Translate, drop: (
   custom_prices_instant_buy: translateKeys,
   customRates: translateKeys,
   inventory_disabled_shards: translateList,
+  calculator_targets: (value, translate, drop) =>
+    Array.isArray(value)
+      ? value.flatMap((entry) => {
+          if (!isPlainObject(entry) || typeof entry.shard !== "string") return [entry];
+          const shard = translate(entry.shard);
+          if (shard === undefined) drop(entry.shard);
+          return shard === undefined ? [] : [{ ...entry, shard }];
+        })
+      : value,
   recipe_overrides: (value, translate, drop) =>
     Array.isArray(value)
       ? value.flatMap((entry) => {

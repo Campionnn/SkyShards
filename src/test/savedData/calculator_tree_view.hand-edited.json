@@ -1,0 +1,6 @@
+{
+  "key": "calculator_tree_view",
+  "build": "hand-edited (any build)",
+  "notes": "A view this build doesn't have (e.g. a future \"graph\"): falls back to the tree.",
+  "raw": "graph"
+}

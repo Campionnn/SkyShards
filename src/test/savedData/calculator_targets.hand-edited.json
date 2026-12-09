@@ -1,0 +1,15 @@
+{
+  "key": "calculator_targets",
+  "build": "hand-edited (any build)",
+  "notes": "A string quantity (dropped), a duplicate (the first usable one wins), an id the data doesn't have, 0 / 250000 / 2.6 (clamped and rounded), junk entries.",
+  "value": [
+    { "shard": "L6", "quantity": "24" },
+    { "shard": "L6", "quantity": 3 },
+    { "shard": "ZZ99", "quantity": 1 },
+    { "shard": "C1", "quantity": 0 },
+    { "shard": "C2", "quantity": 250000 },
+    { "shard": "C3", "quantity": 2.6 },
+    "junk",
+    null
+  ]
+}

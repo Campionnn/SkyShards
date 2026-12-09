@@ -239,6 +239,50 @@ exports[`saved data fixtures > calculator_save_enabled.v2025-07-11-enabled.json 
 }
 `;
 
+exports[`saved data fixtures > calculator_targets.hand-edited.json > loads without writing 1`] = `
+[
+  {
+    "quantity": 3,
+    "shard": "L6",
+  },
+  {
+    "quantity": 1,
+    "shard": "C1",
+  },
+  {
+    "quantity": 100000,
+    "shard": "C2",
+  },
+  {
+    "quantity": 3,
+    "shard": "C3",
+  },
+]
+`;
+
+exports[`saved data fixtures > calculator_targets.not-an-array.json > loads without writing 1`] = `[]`;
+
+exports[`saved data fixtures > calculator_targets.v2026-12-09.json > loads without writing 1`] = `
+[
+  {
+    "quantity": 24,
+    "shard": "L6",
+  },
+  {
+    "quantity": 8,
+    "shard": "E13",
+  },
+  {
+    "quantity": 5,
+    "shard": "L23",
+  },
+]
+`;
+
+exports[`saved data fixtures > calculator_tree_view.hand-edited.json > loads without writing 1`] = `"tree"`;
+
+exports[`saved data fixtures > calculator_tree_view.v2026-12-09-steps.json > loads without writing 1`] = `"steps"`;
+
 exports[`saved data fixtures > custom_prices_buy_order.v2026-10-15.json > loads without writing 1`] = `
 Map {
   "C4" => 1520.5,

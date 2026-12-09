@@ -10,6 +10,7 @@ import {
   getSaveEnabled,
   isFirstVisit,
   isGreenhousePromoDismissed,
+  loadCalculatorTargets,
   loadCustomPrices,
   loadCustomRates,
   loadDisabledShards,
@@ -24,7 +25,9 @@ import {
   loadShardIdMap,
   loadSpareValuePercent,
   loadTreeExportOptions,
+  loadTreeView,
   loadUseInventory,
+  saveCalculatorTargets,
   saveCustomPrices,
   saveCustomRates,
   saveDisabledShards,
@@ -39,11 +42,15 @@ import {
   saveShardIdMap,
   saveSpareValuePercent,
   saveTreeExportOptions,
+  saveTreeView,
   saveUseInventory,
   setSaveEnabled,
+  targetsFromSavedForm,
   type HypixelProfileMeta,
   type ManualSourceChoices,
   type OptimizerSettings,
+  type SavedTarget,
+  type TreeView,
 } from "./localStorage";
 
 /**
@@ -154,6 +161,14 @@ const ADAPTERS: Record<string, Adapter> = {
     load: () => ({ saveEnabled: getSaveEnabled(), firstVisit: isFirstVisit() }),
     save: (state) => setSaveEnabled((state as { saveEnabled: boolean }).saveEnabled),
   },
+  // The target list (P5); null = nothing saved (the context then migrates an old Multi-Shard selection from calculator_data).
+  calculator_targets: {
+    load: loadCalculatorTargets,
+    save: (targets) => {
+      if (targets !== null) saveCalculatorTargets(targets as SavedTarget[]);
+    },
+  },
+  calculator_tree_view: { load: loadTreeView, save: (view) => saveTreeView(view as TreeView) },
   customRates: { load: loadCustomRates, save: (rates) => saveCustomRates(rates as Record<string, number>) },
   // Write-only: the welcome modal stores it and nothing reads it back, so "loaded" is the stored string.
   skyshards_profile_type: {
@@ -302,6 +317,16 @@ describe("old calculator forms", () => {
       expect(quantities.length, file).toBeGreaterThan(0);
       for (const item of quantities) expect(Object.keys(item.shard), file).toEqual(["id"]);
     }
+  });
+
+  it("seeds the target list from an old Multi-Shard selection, in its order", () => {
+    // Before the list (P5), only Multi-Shard Mode saved its targets; a single target was never saved.
+    expect(targetsFromSavedForm(load("calculator_data.v2026-07-27-shard-ids.json"))).toEqual([
+      { shard: "U8", quantity: 64 },
+      { shard: "C4", quantity: 10 },
+    ]);
+    expect(targetsFromSavedForm(load("calculator_data.v2026-12-05-current.json"))).toEqual([]);
+    expect(targetsFromSavedForm(load("calculator_data.v2025-07-11-first-autosave.json"))).toEqual([]);
   });
 
   it("leaves fields a build didn't have to the defaults", () => {

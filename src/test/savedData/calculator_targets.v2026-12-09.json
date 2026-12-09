@@ -1,0 +1,10 @@
+{
+  "key": "calculator_targets",
+  "build": "P5 S4 (2026-12-09) the calculator's target list",
+  "notes": "Three targets in the order picked (Tiamat x24, Lunar Moth x8, Shinyfish x5), written while Auto Save is on.",
+  "value": [
+    { "shard": "L6", "quantity": 24 },
+    { "shard": "E13", "quantity": 8 },
+    { "shard": "L23", "quantity": 5 }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "key": "calculator_tree_view",
+  "build": "P5 S4 (2026-12-09) Fusion Tree card's Tree | Steps",
+  "notes": "Steps picked: a bare string, not JSON.",
+  "raw": "steps"
+}

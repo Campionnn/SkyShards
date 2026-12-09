@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadFusionJson } from "../test/fixtures";
 import { SHARD_DATA_VERSION, currentShardIdMap, idOfInternal, idTranslator, internalIdOf } from "./idMap";
 import {
+  loadCalculatorTargets,
   loadCustomRates,
   loadDisabledShards,
   loadFormData,
@@ -162,6 +163,14 @@ describe("saved shard ids across a renumbering", () => {
       ]),
     );
     store.set(
+      "calculator_targets",
+      JSON.stringify([
+        { shard: "C9", quantity: 30 },
+        { shard: "C4", quantity: 5 },
+        { shard: "C12", quantity: 2 },
+      ]),
+    );
+    store.set(
       "calculator_data",
       JSON.stringify({
         ironManView: true,
@@ -193,6 +202,10 @@ describe("saved shard ids across a renumbering", () => {
       { shardId: "C11", recipe: null },
     ]);
     expect(loadFormData()).toMatchObject({ selectedShardKeys: ["C1"], shardQuantities: [{ shard: { id: "C1" }, quantity: 30 }] });
+    expect(loadCalculatorTargets()).toEqual([
+      { shard: "C1", quantity: 30 },
+      { shard: "C11", quantity: 2 },
+    ]);
     expect(loadShardIdMap()?.version).toBe(SHARD_DATA_VERSION);
     expect(info).toHaveBeenCalledTimes(1);
     expect(String(info.mock.calls[0][0])).toContain("inventory:C4");
