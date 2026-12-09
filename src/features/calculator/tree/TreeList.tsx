@@ -1,14 +1,16 @@
 import { useId, useMemo, useState, type MouseEvent } from "react";
 import { ChevronRight } from "lucide-react";
-import { cn, KitTooltip, Pill, useRovingFocus, type RovingItemProps } from "../../../components/ui";
+import { cn, KitTooltip, Pill, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useMediaQuery } from "../../shard/sheetHooks";
 import { useShardSheet } from "../../shard/sheetContext";
 import { useCalculator } from "../context";
 import { coinsText, plural, rateText } from "../format";
+import { RowPanel } from "./Inspector";
 import { Equation, Label, UnpinShortcut, WaysChip } from "./RowParts";
 import { firstRowOf, isMade, opensInspector, visibleRows, type TreeRow } from "./rows";
 import { isPinnedRow, madeWord, rowFacts, rowLabel } from "./rowText";
 import { useTreeState } from "./treeState";
+import { useRowMenu } from "./useRowMenu";
 import { chipOf, chipWords, type ChipInfo } from "./ways";
 
 // The Fusion Tree's rows (mockup-spec §3): flat, indent guides, no nested cards. A `role=tree` of treeitems (aria-level,
@@ -19,6 +21,7 @@ import { chipOf, chipWords, type ChipInfo } from "./ways";
 
 /** Left padding of a row and the guides' offset (px); the indent per level is `--tree-indent` (14 px, 10 in a narrow card). */
 const PAD = 6;
+const INDENT = 14;
 
 /** The row's right-hand number: fusions (made), the rate (farmed) or what a bought leaf costs (total + each, as today's tree). */
 const RowNumbers = ({ row, rate }: { row: TreeRow; rate: number }) => {
@@ -189,10 +192,12 @@ const TreeRowView = ({ row, order, expanded, active, selected, inspecting, item,
   );
 };
 
-/** The rows (collapsed branches hidden), one Tab stop. */
+/** The rows (collapsed branches hidden), one Tab stop, with the row panel (the inspector below 69 rem) under the row it was opened from. */
 export const TreeList = () => {
   const { layout } = useCalculator();
   const { rows, collapsed, toggle, sel, selFrom, select, inspected } = useTreeState();
+  const openMenu = useContextMenu();
+  const rowMenu = useRowMenu();
   const shownRows = useMemo(() => visibleRows(rows, collapsed), [rows, collapsed]);
   const byRowId = useMemo(() => new Map(shownRows.map((row) => [row.id, row])), [shownRows]);
   const [active, setActive] = useState<string | null>(null);
@@ -241,7 +246,13 @@ export const TreeList = () => {
     },
   });
 
+  const closePanel = (rowId: string) => {
+    select(null);
+    requestAnimationFrame(() => roving.focusItem(rowId));
+  };
+
   if (shownRows.length === 0) return null;
+  const panelIndex = panelRow ? shownRows.indexOf(panelRow) : -1;
   return (
     <div className="@container/tree -mx-1.5 flex flex-col gap-px">
       <div role="tree" aria-label="Fusion Tree" className="contents">
@@ -260,9 +271,34 @@ export const TreeList = () => {
               setActive(row.id);
               toggle(row.id);
             }}
+            onMenu={(e) => {
+              // A loop's steps and the fodder heading have no row menu (the browser's shows).
+              if (!opensInspector(row)) return;
+              setActive(row.id);
+              openMenu(
+                e,
+                rowMenu({
+                  shard: row.shard,
+                  made: row.kind === "recipe" || row.kind === "cycle",
+                  onWays: () => {
+                    setActive(row.id);
+                    select(row.shard, "tree");
+                  },
+                }),
+              );
+            }}
           />
         ))}
       </div>
+      {panelRow && (
+        <RowPanel
+          key={panelRow.id}
+          shard={panelRow.shard}
+          order={panelIndex * 2 + 1}
+          indent={PAD + (panelRow.depth + 1) * INDENT}
+          onClose={() => closePanel(panelRow.id)}
+        />
+      )}
     </div>
   );
 };

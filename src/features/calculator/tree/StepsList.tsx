@@ -1,12 +1,14 @@
 import { useId, useMemo, useState, type MouseEvent } from "react";
-import { cn, LinkButton, ListRowButton, Pill, useRovingFocus, type RovingItemProps } from "../../../components/ui";
+import { cn, LinkButton, ListRowButton, Pill, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useCalculator } from "../context";
 import { costText, plural } from "../format";
+import { RowPanel } from "./Inspector";
 import { Equation, WaysChip } from "./RowParts";
 import { farmCost, type FuseStep } from "./steps";
 import { stepLabel } from "./rowText";
 import { RowName } from "./TreeList";
 import { useTreeState } from "./treeState";
+import { useRowMenu } from "./useRowMenu";
 import { chipOf, chipWords } from "./ways";
 
 // "Fuse in this order" (the Fusion Tree card's Steps view, mockup-spec §3): 1. Farm (Normal: Buy) the Materials Needed in
@@ -101,6 +103,8 @@ export const StepsList = () => {
   const { layout, ironManView } = useCalculator();
   const { steps, shown, sel, selFrom, select, inspected } = useTreeState();
   const [active, setActive] = useState<string | null>(null);
+  const openMenu = useContextMenu();
+  const rowMenu = useRowMenu();
   const marked = layout === "three" ? inspected : sel;
   const byKey = useMemo(() => new Map(steps.map((step) => [step.key, step])), [steps]);
   const preferred = (active !== null && byKey.has(active) ? active : null) ?? (sel ? steps.find((s) => s.shard === sel)?.key : undefined) ?? null;
@@ -145,7 +149,31 @@ export const StepsList = () => {
             inspecting={panelKey === step.key || (layout === "three" && marked === step.shard)}
             item={roving.getItemProps(step.key)}
             onOpen={() => open(step)}
+            onMenu={(e) => {
+              setActive(step.key);
+              openMenu(
+                e,
+                rowMenu({
+                  shard: step.shard,
+                  made: true,
+                  onWays: () => {
+                    setActive(step.key);
+                    select(step.shard, "steps");
+                  },
+                }),
+              );
+            }}
           />
+          {panelKey === step.key && (
+            <RowPanel
+              shard={step.shard}
+              indent={40}
+              onClose={() => {
+                select(null);
+                requestAnimationFrame(() => roving.focusItem(step.key));
+              }}
+            />
+          )}
         </li>
       ))}
     </ol>
