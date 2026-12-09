@@ -24,27 +24,44 @@ export interface CardProps {
   bodyClassName?: string;
   /** Accessible name when the title is not plain text. */
   label?: string;
+  /** The title's heading level (default 3; 2 for a page's main result cards under its h1). */
+  headingLevel?: 2 | 3;
   children?: React.ReactNode;
 }
 
 const hasMeta = (meta: React.ReactNode) => meta !== undefined && meta !== null && meta !== false;
 
-export const Card: React.FC<CardProps> = ({ title, hint, hintTitle, hintWidth = 300, meta, actions, className, bodyClassName, label, children }) => (
-  <section className={cn(surface.card, "min-w-0 p-4", className)} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
-    <header className={cn("flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5", children ? "mb-3" : null)}>
-      <h3 className="text-body font-semibold text-fg">{title}</h3>
-      {hint && (
-        <InfoHint title={hintTitle ?? (typeof title === "string" ? title : undefined)} width={hintWidth}>
-          {hint}
-        </InfoHint>
-      )}
-      {hasMeta(meta) && <span className="min-w-0 text-secondary tabular-nums text-fg-meta">{meta}</span>}
-      {/* max-w-full: on a narrow card the actions wrap onto their own line(s) instead of running past the card's edge. */}
-      {actions && <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">{actions}</div>}
-    </header>
-    {children !== undefined && <div className={cn("min-w-0", bodyClassName)}>{children}</div>}
-  </section>
-);
+export const Card: React.FC<CardProps> = ({
+  title,
+  hint,
+  hintTitle,
+  hintWidth = 300,
+  meta,
+  actions,
+  className,
+  bodyClassName,
+  label,
+  headingLevel = 3,
+  children,
+}) => {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
+  return (
+    <section className={cn(surface.card, "min-w-0 p-4", className)} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
+      <header className={cn("flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1.5", children ? "mb-3" : null)}>
+        <Heading className="text-body font-semibold text-fg">{title}</Heading>
+        {hint && (
+          <InfoHint title={hintTitle ?? (typeof title === "string" ? title : undefined)} width={hintWidth}>
+            {hint}
+          </InfoHint>
+        )}
+        {hasMeta(meta) && <span className="min-w-0 text-secondary tabular-nums text-fg-meta">{meta}</span>}
+        {/* max-w-full: on a narrow card the actions wrap onto their own line(s) instead of running past the card's edge. */}
+        {actions && <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">{actions}</div>}
+      </header>
+      {children !== undefined && <div className={cn("min-w-0", bodyClassName)}>{children}</div>}
+    </section>
+  );
+};
 
 /**
  * A card that opens and closes (a native <details>, collapsed by default): the whole header is

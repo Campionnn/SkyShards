@@ -49,6 +49,8 @@ export { NumberField, type NumberFieldProps } from "./NumberField";
 export { clampNumber, formatNumberText, parseNumberText, readNumberText, type NumberFormat, type NumberRules, type NumberTextRead } from "./numberText";
 export { Combobox, type ComboboxProps } from "./Combobox";
 export { PillButton, type PillButtonProps } from "./PillButton";
+// Results.
+export { KpiStrip, type KpiItem, type KpiStripProps, type KpiTone } from "./KpiStrip";
 
 export { ToastProvider } from "./Toast";
 export { useToast, type ToastAction } from "./toastContext";
