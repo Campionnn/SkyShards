@@ -1,4 +1,4 @@
-import type { Data, InventoryRecipeTree, RecipeTree, Shard, TreeExportOptions } from "../../types/types";
+import type { Data, InventoryRecipeTree, RecipeTree, TreeExportOptions } from "../../types/types";
 
 /** What the NoFrills export needs to know: only whether the player's NoFrills reads their Hunting Box. */
 type NoFrillsExportOptions = Pick<TreeExportOptions, "noFrillsReadsBox">;
@@ -203,25 +203,8 @@ const NO_FRILLS_SOURCE: Record<RecipeTree["method"], NoFrillsSource> = { direct:
 
 const encode = (prefix: string, payload: unknown) => prefix + gzipBase64(JSON.stringify(payload));
 
-/**
- * The name SkyHanni finds this shard by. SkyHanni (ItemResolutionQuery.attributeNameToInternalName) looks
- * a shard up as "SHARD_" + its name in capitals with underscores, the Bazaar id, plus a few renames of its
- * own. Some Bazaar ids don't follow the shard's name, and SkyHanni skips a shard it can't find: Packrat's
- * id is SHARD_PACKRAT_SKULL, which its renames don't cover. For those the name is spelled from the Bazaar
- * id ("Packrat Skull"), which SkyHanni always finds; it shows its own name for the shard either way.
- */
-const skyHanniName = (shard: Shard): string => {
-  const id = shard.internal_id;
-  if (!id?.startsWith("SHARD_") || id === `SHARD_${shard.name.toUpperCase().split(" ").join("_")}`) return shard.name;
-  return id
-    .slice("SHARD_".length)
-    .split("_")
-    .map((word) => word.charAt(0) + word.slice(1).toLowerCase())
-    .join(" ");
-};
-
-const toMaterialList = (quantities: Map<string, number>, data: Data, nameOf: (shard: Shard) => string = (shard) => shard.name): MaterialList =>
-  Array.from(quantities, ([shardId, needed]) => ({ name: nameOf(data.shards[shardId]), needed }));
+const toMaterialList = (quantities: Map<string, number>, data: Data): MaterialList =>
+  Array.from(quantities, ([shardId, needed]) => ({ name: data.shards[shardId].name, needed }));
 
 export const skyOceanTreeString = (tree: RecipeTree): string => encode("<SkyOceanRecipe>(V2):", toSkyOcean(tree));
 
@@ -234,7 +217,7 @@ export const skyOceanInventoryTreeString = (tree: InventoryRecipeTree): string =
  * NoFrills (ShardTracker.importTreeData) imports each entry with 0 obtained and counts the shards the
  * player gets from then on, so by default the shards taken from the inventory are left out: only the
  * remaining work is listed. With its "Apply From Box" setting on it reads the Hunting Box instead, and
- * then `readsHuntingBox` adds them to the entry of the same shard, for owned / total.
+ * then `noFrillsReadsBox` adds them to the entry of the same shard, for owned / total.
  */
 export const noFrillsTreeString = (tree: InventoryRecipeTree, data: Data, options: NoFrillsExportOptions = DEFAULT_TREE_EXPORT_OPTIONS): string => {
   const totals = sumNodes(tree, (node) => (node.method === "inventory" ? null : `${node.shard}|${NO_FRILLS_SOURCE[node.method]}`));
@@ -262,7 +245,7 @@ export const noFrillsTreeString = (tree: InventoryRecipeTree, data: Data, option
 export const skyHanniTreeString = (tree: InventoryRecipeTree, data: Data): string => {
   const totals = sumNodes(tree, (node) => (node.method === "direct" ? node.shard : null));
   addOwned(totals, tree, (shardId) => (totals.has(shardId) ? shardId : undefined));
-  return encode("<SkyHanniRecipe>(V1):", toMaterialList(totals, data, skyHanniName));
+  return encode("<SkyHanniRecipe>(V1):", toMaterialList(totals, data));
 };
 
 /**
@@ -282,4 +265,4 @@ export const noFrillsMaterialsString = (totalQuantities: Map<string, number>, da
   );
 
 export const skyHanniMaterialsString = (totalQuantities: Map<string, number>, data: Data): string =>
-  encode("<SkyHanniRecipe>(V1):", toMaterialList(totalQuantities, data, skyHanniName));
+  encode("<SkyHanniRecipe>(V1):", toMaterialList(totalQuantities, data));

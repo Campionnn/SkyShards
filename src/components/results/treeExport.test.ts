@@ -102,19 +102,3 @@ describe("multi-tree export", () => {
     expect(doubled).toEqual(Object.fromEntries(Object.entries(single).map(([key, needed]) => [key, needed * 2])));
   });
 });
-
-describe("SkyHanni shard names", () => {
-  it("spell a shard whose Bazaar id doesn't follow its name from the id", async () => {
-    const data = await loadData();
-    const id = (name: string) => Object.keys(data.shards).find((shardId) => data.shards[shardId].name === name)!;
-    expect(data.shards[id("Packrat")].internal_id).toBe("SHARD_PACKRAT_SKULL");
-    const exported = skyHanniMaterialsString(
-      new Map([
-        [id("Packrat"), 3],
-        [id("Glacite Walker"), 5],
-      ]),
-      data,
-    );
-    expect(amounts(exported)).toEqual({ "Packrat Skull": 3, "Glacite Walker": 5 });
-  });
-});
