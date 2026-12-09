@@ -5,6 +5,7 @@ import { inventoryUsedByOutcome } from "../outcome";
 import { kpiOf, statusText } from "./derive";
 import { InventoryUsedCard } from "./InventoryUsedCard";
 import { MaterialsCard } from "./MaterialsCard";
+import { ResultKpis } from "./ResultKpis";
 import { EmptyResults, ErrorResults, ResultsSkeleton } from "./States";
 import { Suggestion } from "./Suggestion";
 
@@ -34,6 +35,7 @@ export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
           {busy && <ProgressLine className="absolute inset-x-0 -top-2.5" />}
           {/* No transition: a recalculation lands in milliseconds; the dim only shows for slow runs. */}
           <div data-results-body className={cn("space-y-4", busy && "opacity-90")}>
+            <ResultKpis />
             <Suggestion used={used} />
             <MaterialsCard used={used} />
             <InventoryUsedCard used={used} />

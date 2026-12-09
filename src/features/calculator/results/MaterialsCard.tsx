@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Copy } from "lucide-react";
 import { Card, cn, IconButton, InfoHint, KitButton } from "../../../components/ui";
 import { CopyTreeModal } from "../../../components/modals";
@@ -27,11 +27,14 @@ const UNIT_TONE = { time: "text-time", coin: "text-coin" } as const;
 const Phrases = ({ phrases }: { phrases: string[] }) => (
   <span className="text-meta tabular-nums text-fg-meta">
     {phrases.map((phrase, i) => (
-      <span key={i} className="whitespace-nowrap">
-        {phrase}
-        {i < phrases.length - 1 && " ·"}
-        {i < phrases.length - 1 && " "}
-      </span>
+      <Fragment key={i}>
+        {/* The space between phrases sits outside the nowrap span: that is where the line may break. */}
+        {i > 0 && " "}
+        <span className="whitespace-nowrap">
+          {phrase}
+          {i < phrases.length - 1 && " ·"}
+        </span>
+      </Fragment>
     ))}
   </span>
 );
@@ -77,12 +80,15 @@ const CopyMaterials = ({ outcome }: { outcome: Extract<CalculationOutcome, { mod
 const MaterialItem = ({
   row,
   multi,
+  gutter,
   expanded,
   onToggle,
   ironManView,
 }: {
   row: MaterialRow;
   multi: boolean;
+  /** Some row has a split: rows without one keep its chevron's room, so the quantities line up. */
+  gutter: boolean;
   expanded: boolean;
   onToggle: () => void;
   ironManView: boolean;
@@ -111,7 +117,7 @@ const MaterialItem = ({
           >
             <ChevronRight aria-hidden className={cn("transition-transform duration-(--duration-ink) ease-snappy", expanded && "rotate-90")} />
           </IconButton>
-        ) : multi ? (
+        ) : gutter ? (
           <span aria-hidden className="-ml-1 w-6 shrink-0 pointer-coarse:w-11" />
         ) : null}
         <span className="w-12 shrink-0 text-right text-body font-medium tabular-nums text-fg">{row.quantity.toLocaleString("en-US")}x</span>
@@ -145,6 +151,7 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
   // The inventory covers everything: nothing to farm or buy (F65).
   if (!outcome || rows.length === 0) return null;
   const multi = outcomeTargets.length > 1;
+  const gutter = multi && rows.some((row) => row.byTarget.length > 1);
   const essence = forestEssenceOf(outcome.result.totalQuantities, outcome.data, outcome.params);
   const toggle = (id: string) =>
     setOpen((current) => {
@@ -169,7 +176,15 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
       >
         <ul className={cn("-mx-1.5", COLS)}>
           {rows.map((row) => (
-            <MaterialItem key={row.shard} row={row} multi={multi} expanded={open.has(row.shard)} onToggle={() => toggle(row.shard)} ironManView={ironManView} />
+            <MaterialItem
+              key={row.shard}
+              row={row}
+              multi={multi}
+              gutter={gutter}
+              expanded={open.has(row.shard)}
+              onToggle={() => toggle(row.shard)}
+              ironManView={ironManView}
+            />
           ))}
         </ul>
         {essence !== null && (
