@@ -25,7 +25,6 @@ import {
   loadSpareValuePercent,
   loadTreeExportOptions,
   loadUseInventory,
-  pruneUnknownStorageKeys,
   saveCustomPrices,
   saveCustomRates,
   saveDisabledShards,
@@ -53,7 +52,7 @@ import {
  * it comes from), then read through the app's real load helpers. Players never clear their
  * storage, so a blob from the first auto-save build (July 2025) still has to load today.
  *
- * For each fixture: the startup prune keeps it untouched, loading doesn't write, the loaded
+ * For each fixture: loading doesn't write or touch other keys, the loaded
  * state is pinned in a snapshot, and save -> load -> save is a fixpoint.
  */
 
@@ -121,14 +120,15 @@ const FIXTURES: SavedDataFixture[] = readdirSync(FIXTURE_DIR)
   });
 
 /**
- * KNOWN_KEYS, read from the source: it isn't exported, and a key added there without a
- * fixture and an adapter below should fail this suite. The prune test checks the parse.
+ * Every key the app keeps, found in the source (there is no allow-list any more: the startup cleanup went in S4): the
+ * slots in localStorage.ts (createStorageSlot, countMapSlot and booleanSlot calls with a literal key, the shard id
+ * map's constant) plus index.html's ad-block cache. A slot added without a fixture and an adapter below fails this suite.
  */
-const KNOWN_KEYS: string[] = (() => {
+const STORED_KEYS: string[] = (() => {
   const source = readFileSync(fileURLToPath(new URL("./localStorage.ts", import.meta.url)), "utf8");
-  const block = /const KNOWN_KEYS[^=]*=\s*new Set\(\[([\s\S]*?)\]\)/.exec(source);
-  if (!block) throw new Error("KNOWN_KEYS not found in localStorage.ts");
-  return [...block[1].matchAll(/"([^"]+)"/g)].map((match) => match[1]);
+  const slots = [...source.matchAll(/(?:createStorageSlot(?:<[^(]*>)?|countMapSlot|booleanSlot)\("([^"]+)"/g)].map((match) => match[1]);
+  const constants = [...source.matchAll(/const \w+_KEY = "([^"]+)"/g)].map((match) => match[1]);
+  return [...new Set([...slots, ...constants, "ss_ads_blocked"])];
 })();
 
 // ─── How the app reads and writes each key ───
@@ -208,17 +208,17 @@ const afterSave = (key: string, loaded: unknown): unknown => {
 };
 
 describe("saved data fixtures", () => {
-  it("cover every key in KNOWN_KEYS, and only those", () => {
-    expect(KNOWN_KEYS.length).toBeGreaterThan(10);
-    expect(Object.keys(ADAPTERS).sort()).toEqual([...KNOWN_KEYS].sort());
-    for (const key of KNOWN_KEYS) {
+  it("cover every key the app stores, and only those", () => {
+    expect(STORED_KEYS.length).toBeGreaterThan(10);
+    expect(Object.keys(ADAPTERS).sort()).toEqual([...STORED_KEYS].sort());
+    for (const key of STORED_KEYS) {
       expect(
         FIXTURES.some((fixture) => fixture.key === key),
         `no fixture for ${key}`,
       ).toBe(true);
     }
     for (const fixture of FIXTURES) {
-      expect(KNOWN_KEYS, fixture.file).toContain(fixture.key);
+      expect(STORED_KEYS, fixture.file).toContain(fixture.key);
       expect(fixture.file.startsWith(`${fixture.key}.`), `${fixture.file} should be named <key>.<scenario>.json`).toBe(true);
       expect(fixture.build, fixture.file).toBeTruthy();
       expect(fixture.notes, fixture.file).toBeTruthy();
@@ -236,11 +236,8 @@ describe("saved data fixtures", () => {
     describe(fixture.file, () => {
       const adapter = ADAPTERS[fixture.key];
 
-      it("survives the startup prune and loads without writing", () => {
+      it("loads without writing", () => {
         storage.setItem(fixture.key, fixture.raw);
-        pruneUnknownStorageKeys();
-        expect(storage.getItem(fixture.key)).toBe(fixture.raw);
-
         const loaded = adapter.load();
         expect(storage.keys()).toEqual([fixture.key]);
         expect(storage.getItem(fixture.key)).toBe(fixture.raw);
@@ -312,50 +309,5 @@ describe("old calculator forms", () => {
     for (const field of ["ironManView", "instantBuyPrices", "craftPenalty", "materialsOnly", "selectedShardKeys", "shardQuantities"]) {
       expect(loaded, field).not.toHaveProperty(field);
     }
-  });
-});
-
-describe("pruneUnknownStorageKeys", () => {
-  /** Keys older builds wrote that are no longer used. */
-  const LEFTOVERS: Record<string, string> = {
-    // 08b6973 (2025-11-07) .. 81191cf (2026-02-28): the inventory "k" values.
-    k_values: JSON.stringify({ C35: 1.2, U8: 0.8 }),
-    // b7bbbfe (2026-10-14): one day before the split into buy order / instant buy.
-    custom_prices: JSON.stringify({ C4: 1500 }),
-    // Not app keys at all: case and prefix look-alikes, something hand-added.
-    CustomRates: JSON.stringify({ C4: 1 }),
-    calculator_data_backup: "{}",
-    theme: "dark",
-  };
-
-  /** One blob per known key: the newest fixture for it. */
-  const seedKnown = () => {
-    const latest = new Map<string, string>();
-    for (const fixture of FIXTURES) latest.set(fixture.key, fixture.raw);
-    for (const [key, raw] of latest) storage.setItem(key, raw);
-    return latest;
-  };
-
-  it("keeps every known key byte for byte and drops the rest", () => {
-    for (const [key, raw] of Object.entries(LEFTOVERS)) storage.setItem(key, raw);
-    const known = seedKnown();
-    expect(known.size).toBe(KNOWN_KEYS.length);
-
-    pruneUnknownStorageKeys();
-
-    for (const [key, raw] of known) expect(storage.getItem(key), key).toBe(raw);
-    for (const key of Object.keys(LEFTOVERS)) expect(storage.getItem(key), key).toBeNull();
-    expect(storage.keys().sort()).toEqual([...KNOWN_KEYS].sort());
-  });
-
-  it("is idempotent and harmless on an empty store", () => {
-    pruneUnknownStorageKeys();
-    expect(storage.length).toBe(0);
-
-    const known = seedKnown();
-    pruneUnknownStorageKeys();
-    pruneUnknownStorageKeys();
-    expect(storage.length).toBe(known.size);
-    expect(warn).not.toHaveBeenCalled();
   });
 });

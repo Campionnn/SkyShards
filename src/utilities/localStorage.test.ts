@@ -12,7 +12,6 @@ import {
   loadCustomPrices,
   loadTreeExportOptions,
   saveTreeExportOptions,
-  pruneUnknownStorageKeys,
   saveHypixelProfileMeta,
   sanitizeImportedFields,
   IMPORTED_FORM_KEYS,
@@ -355,26 +354,5 @@ describe("tree export options", () => {
   it("ignores non-boolean fields and the old toggles", () => {
     storage.seed("tree_export_options", JSON.stringify({ noFrillsReadsBox: "yes", countOwned: true, includeFused: true, allTrees: true }));
     expect(loadTreeExportOptions()).toEqual(DEFAULT_TREE_EXPORT_OPTIONS);
-  });
-
-  it("survives the startup prune", () => {
-    saveTreeExportOptions({ noFrillsReadsBox: true });
-    pruneUnknownStorageKeys();
-    expect(loadTreeExportOptions()).toEqual({ noFrillsReadsBox: true });
-  });
-});
-
-describe("pruneUnknownStorageKeys", () => {
-  it("keeps known keys and drops unknown ones", () => {
-    const known = ["calculator_data", "inventory", "skyshards_use_inventory", "ss_ads_blocked"];
-    for (const key of known) storage.seed(key, "x");
-    storage.seed("old_build_leftover", "x");
-    storage.seed("theme", "x");
-
-    pruneUnknownStorageKeys();
-
-    for (const key of known) expect(storage.getItem(key)).toBe("x");
-    expect(storage.getItem("old_build_leftover")).toBeNull();
-    expect(storage.getItem("theme")).toBeNull();
   });
 });

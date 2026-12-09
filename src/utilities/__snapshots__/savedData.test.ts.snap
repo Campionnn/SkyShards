@@ -1,8 +1,8 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`saved data fixtures > calculator_data.corrupt-truncated.json > survives the startup prune and loads without writing 1`] = `null`;
+exports[`saved data fixtures > calculator_data.corrupt-truncated.json > loads without writing 1`] = `null`;
 
-exports[`saved data fixtures > calculator_data.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.hand-edited-wrong-types.json > loads without writing 1`] = `
 {
   "crocodileLevel": 10,
   "customKuudraTime": true,
@@ -18,7 +18,7 @@ exports[`saved data fixtures > calculator_data.hand-edited-wrong-types.json > su
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2025-07-11-first-autosave.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2025-07-11-first-autosave.json > loads without writing 1`] = `
 {
   "crocodileLevel": 4,
   "excludeChameleon": false,
@@ -39,7 +39,7 @@ exports[`saved data fixtures > calculator_data.v2025-07-11-first-autosave.json >
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2025-07-22-kuudra-time.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2025-07-22-kuudra-time.json > loads without writing 1`] = `
 {
   "crocodileLevel": 7,
   "customKuudraTime": true,
@@ -61,7 +61,7 @@ exports[`saved data fixtures > calculator_data.v2025-07-22-kuudra-time.json > su
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2025-07-29-coins-craft-penalty.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2025-07-29-coins-craft-penalty.json > loads without writing 1`] = `
 {
   "craftPenalty": 2.5,
   "crocodileLevel": 0,
@@ -86,7 +86,7 @@ exports[`saved data fixtures > calculator_data.v2025-07-29-coins-craft-penalty.j
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2025-10-12-materials-only-shard-objects.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2025-10-12-materials-only-shard-objects.json > loads without writing 1`] = `
 {
   "craftPenalty": 0.8,
   "crocodileLevel": 5,
@@ -137,7 +137,7 @@ exports[`saved data fixtures > calculator_data.v2025-10-12-materials-only-shard-
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2026-07-27-shard-ids.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2026-07-27-shard-ids.json > loads without writing 1`] = `
 {
   "craftPenalty": 0.8,
   "crocodileLevel": 10,
@@ -181,7 +181,7 @@ exports[`saved data fixtures > calculator_data.v2026-07-27-shard-ids.json > surv
 }
 `;
 
-exports[`saved data fixtures > calculator_data.v2026-12-05-current.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_data.v2026-12-05-current.json > loads without writing 1`] = `
 {
   "craftPenalty": 1000,
   "crocodileLevel": 10,
@@ -218,28 +218,28 @@ exports[`saved data fixtures > calculator_data.v2026-12-05-current.json > surviv
 }
 `;
 
-exports[`saved data fixtures > calculator_save_enabled.disabled.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_save_enabled.disabled.json > loads without writing 1`] = `
 {
   "firstVisit": false,
   "saveEnabled": false,
 }
 `;
 
-exports[`saved data fixtures > calculator_save_enabled.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_save_enabled.hand-edited.json > loads without writing 1`] = `
 {
   "firstVisit": false,
   "saveEnabled": false,
 }
 `;
 
-exports[`saved data fixtures > calculator_save_enabled.v2025-07-11-enabled.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > calculator_save_enabled.v2025-07-11-enabled.json > loads without writing 1`] = `
 {
   "firstVisit": false,
   "saveEnabled": true,
 }
 `;
 
-exports[`saved data fixtures > custom_prices_buy_order.v2026-10-15.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > custom_prices_buy_order.v2026-10-15.json > loads without writing 1`] = `
 Map {
   "C4" => 1520.5,
   "L6" => 2500000,
@@ -247,16 +247,16 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > custom_prices_buy_order.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > custom_prices_buy_order.wrong-types.json > loads without writing 1`] = `
 Map {
   "U8" => 12,
   "L6" => 2500000,
 }
 `;
 
-exports[`saved data fixtures > custom_prices_instant_buy.corrupt.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+exports[`saved data fixtures > custom_prices_instant_buy.corrupt.json > loads without writing 1`] = `Map {}`;
 
-exports[`saved data fixtures > custom_prices_instant_buy.v2026-10-15.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > custom_prices_instant_buy.v2026-10-15.json > loads without writing 1`] = `
 Map {
   "C4" => 1800,
   "C67" => 950.25,
@@ -264,16 +264,16 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > customRates.corrupt.json > survives the startup prune and loads without writing 1`] = `{}`;
+exports[`saved data fixtures > customRates.corrupt.json > loads without writing 1`] = `{}`;
 
-exports[`saved data fixtures > customRates.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > customRates.hand-edited-wrong-types.json > loads without writing 1`] = `
 {
   "C61": 300,
   "L6": 1.5,
 }
 `;
 
-exports[`saved data fixtures > customRates.v2025-07-04-init.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > customRates.v2025-07-04-init.json > loads without writing 1`] = `
 {
   "C4": 250,
   "C61": 288,
@@ -282,7 +282,7 @@ exports[`saved data fixtures > customRates.v2025-07-04-init.json > survives the 
 }
 `;
 
-exports[`saved data fixtures > customRates.v2026-10-21-current.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > customRates.v2026-10-21-current.json > loads without writing 1`] = `
 {
   "C4": 300,
   "L6": 0.25,
@@ -291,28 +291,28 @@ exports[`saved data fixtures > customRates.v2026-10-21-current.json > survives t
 }
 `;
 
-exports[`saved data fixtures > greenhouse_modal_seen.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > greenhouse_modal_seen.hand-edited.json > loads without writing 1`] = `
 {
   "dismissed": false,
   "seen": "1",
 }
 `;
 
-exports[`saved data fixtures > greenhouse_modal_seen.v2026-02-01.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > greenhouse_modal_seen.v2026-02-01.json > loads without writing 1`] = `
 {
   "dismissed": false,
   "seen": "true",
 }
 `;
 
-exports[`saved data fixtures > greenhouse_modal_seen.v2026-12-06-promo-version.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > greenhouse_modal_seen.v2026-12-06-promo-version.json > loads without writing 1`] = `
 {
   "dismissed": true,
   "seen": "2026-12",
 }
 `;
 
-exports[`saved data fixtures > hunting_manual_sources.v2026-12-07.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hunting_manual_sources.v2026-12-07.json > loads without writing 1`] = `
 {
   "centuryCake": 0,
   "eaglePets": 2,
@@ -320,14 +320,14 @@ exports[`saved data fixtures > hunting_manual_sources.v2026-12-07.json > survive
 }
 `;
 
-exports[`saved data fixtures > hunting_manual_sources.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hunting_manual_sources.wrong-types.json > loads without writing 1`] = `
 {
   "centuryCake": "on",
   "eaglePets": 2.5,
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.extended-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hypixel_profile_meta.extended-wrong-types.json > loads without writing 1`] = `
 {
   "breakdown": {
     "huntingFortune": {
@@ -345,7 +345,7 @@ exports[`saved data fixtures > hypixel_profile_meta.extended-wrong-types.json > 
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > loads without writing 1`] = `
 {
   "gameMode": "ironman",
   "lastImportTime": 1781000000000,
@@ -354,9 +354,9 @@ exports[`saved data fixtures > hypixel_profile_meta.extra-fields.json > survives
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.missing-profile-name.json > survives the startup prune and loads without writing 1`] = `null`;
+exports[`saved data fixtures > hypixel_profile_meta.missing-profile-name.json > loads without writing 1`] = `null`;
 
-exports[`saved data fixtures > hypixel_profile_meta.v2026-02-22-import.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hypixel_profile_meta.v2026-02-22-import.json > loads without writing 1`] = `
 {
   "lastImportTime": 1771804800000,
   "profileName": "Mango",
@@ -364,7 +364,7 @@ exports[`saved data fixtures > hypixel_profile_meta.v2026-02-22-import.json > su
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-hunting-import.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-hunting-import.json > loads without writing 1`] = `
 {
   "breakdown": {
     "huntingFortune": {
@@ -404,7 +404,7 @@ exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-hunting-import.j
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-import-levels.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-import-levels.json > loads without writing 1`] = `
 {
   "fields": {
     "crocodileLevel": 5,
@@ -425,11 +425,11 @@ exports[`saved data fixtures > hypixel_profile_meta.v2026-12-07-import-levels.js
 }
 `;
 
-exports[`saved data fixtures > hypixel_profile_meta.wrong-types.json > survives the startup prune and loads without writing 1`] = `null`;
+exports[`saved data fixtures > hypixel_profile_meta.wrong-types.json > loads without writing 1`] = `null`;
 
-exports[`saved data fixtures > inventory.corrupt.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+exports[`saved data fixtures > inventory.corrupt.json > loads without writing 1`] = `Map {}`;
 
-exports[`saved data fixtures > inventory.hand-edited-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > inventory.hand-edited-wrong-types.json > loads without writing 1`] = `
 Map {
   "C35" => 40,
   "R8" => 0,
@@ -439,7 +439,7 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > inventory.v2025-11-07-manual.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > inventory.v2025-11-07-manual.json > loads without writing 1`] = `
 Map {
   "C4" => 120,
   "C61" => 64,
@@ -449,7 +449,7 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > inventory.v2026-02-22-hypixel-import.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > inventory.v2026-02-22-hypixel-import.json > loads without writing 1`] = `
 Map {
   "C35" => 64,
   "U8" => 18,
@@ -463,9 +463,9 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > inventory_disabled_shards.not-an-array.json > survives the startup prune and loads without writing 1`] = `Set {}`;
+exports[`saved data fixtures > inventory_disabled_shards.not-an-array.json > loads without writing 1`] = `Set {}`;
 
-exports[`saved data fixtures > inventory_disabled_shards.v2026-03-02.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > inventory_disabled_shards.v2026-03-02.json > loads without writing 1`] = `
 Set {
   "C67",
   "L6",
@@ -473,20 +473,20 @@ Set {
 }
 `;
 
-exports[`saved data fixtures > inventory_disabled_shards.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > inventory_disabled_shards.wrong-types.json > loads without writing 1`] = `
 Set {
   "C67",
   "U57",
 }
 `;
 
-exports[`saved data fixtures > inventory_spare_value_percent.hand-edited.json > survives the startup prune and loads without writing 1`] = `100`;
+exports[`saved data fixtures > inventory_spare_value_percent.hand-edited.json > loads without writing 1`] = `100`;
 
-exports[`saved data fixtures > inventory_spare_value_percent.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `40`;
+exports[`saved data fixtures > inventory_spare_value_percent.v2026-12-05.json > loads without writing 1`] = `40`;
 
-exports[`saved data fixtures > inventory_spare_value_percent.wrong-types.json > survives the startup prune and loads without writing 1`] = `25`;
+exports[`saved data fixtures > inventory_spare_value_percent.wrong-types.json > loads without writing 1`] = `25`;
 
-exports[`saved data fixtures > optimizer_settings.empty-order.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > optimizer_settings.empty-order.json > loads without writing 1`] = `
 {
   "minSavingsPercent": 25,
   "rarityOrder": [
@@ -499,7 +499,7 @@ exports[`saved data fixtures > optimizer_settings.empty-order.json > survives th
 }
 `;
 
-exports[`saved data fixtures > optimizer_settings.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > optimizer_settings.hand-edited.json > loads without writing 1`] = `
 {
   "minSavingsPercent": 100,
   "rarityOrder": [
@@ -509,7 +509,7 @@ exports[`saved data fixtures > optimizer_settings.hand-edited.json > survives th
 }
 `;
 
-exports[`saved data fixtures > optimizer_settings.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > optimizer_settings.v2026-12-05.json > loads without writing 1`] = `
 {
   "minSavingsPercent": 40,
   "rarityOrder": [
@@ -520,9 +520,9 @@ exports[`saved data fixtures > optimizer_settings.v2026-12-05.json > survives th
 }
 `;
 
-exports[`saved data fixtures > owned_attributes.not-an-object.json > survives the startup prune and loads without writing 1`] = `Map {}`;
+exports[`saved data fixtures > owned_attributes.not-an-object.json > loads without writing 1`] = `Map {}`;
 
-exports[`saved data fixtures > owned_attributes.v2026-02-22-hypixel-import.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > owned_attributes.v2026-02-22-hypixel-import.json > loads without writing 1`] = `
 Map {
   "C35" => 96,
   "U8" => 64,
@@ -533,7 +533,7 @@ Map {
 }
 `;
 
-exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax.json > loads without writing 1`] = `
 {
   "activeTab": "chains",
   "applyMayorTax": false,
@@ -550,7 +550,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax
 }
 `;
 
-exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.json > loads without writing 1`] = `
 {
   "activeTab": "flips",
   "applyMayorTax": true,
@@ -570,7 +570,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.js
 }
 `;
 
-exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.json > loads without writing 1`] = `
 {
   "activeTab": "inventory",
   "applyMayorTax": true,
@@ -599,7 +599,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.jso
 }
 `;
 
-exports[`saved data fixtures > profit_page_settings.wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > profit_page_settings.wrong-types.json > loads without writing 1`] = `
 {
   "activeTab": "farming",
   "applyMayorTax": true,
@@ -616,7 +616,7 @@ exports[`saved data fixtures > profit_page_settings.wrong-types.json > survives 
 }
 `;
 
-exports[`saved data fixtures > recipe_overrides.hand-edited.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > recipe_overrides.hand-edited.json > loads without writing 1`] = `
 [
   {
     "recipe": {
@@ -632,9 +632,9 @@ exports[`saved data fixtures > recipe_overrides.hand-edited.json > survives the 
 ]
 `;
 
-exports[`saved data fixtures > recipe_overrides.not-an-array.json > survives the startup prune and loads without writing 1`] = `[]`;
+exports[`saved data fixtures > recipe_overrides.not-an-array.json > loads without writing 1`] = `[]`;
 
-exports[`saved data fixtures > recipe_overrides.v2026-12-05.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > recipe_overrides.v2026-12-05.json > loads without writing 1`] = `
 [
   {
     "recipe": {
@@ -654,7 +654,7 @@ exports[`saved data fixtures > recipe_overrides.v2026-12-05.json > survives the 
 ]
 `;
 
-exports[`saved data fixtures > shard_id_map.v2026-12-06.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > shard_id_map.v2026-12-06.json > loads without writing 1`] = `
 {
   "ids": {
     "C1": "SHARD_GROVE",
@@ -666,31 +666,31 @@ exports[`saved data fixtures > shard_id_map.v2026-12-06.json > survives the star
 }
 `;
 
-exports[`saved data fixtures > shard_id_map.wrong-types.json > survives the startup prune and loads without writing 1`] = `null`;
+exports[`saved data fixtures > shard_id_map.wrong-types.json > loads without writing 1`] = `null`;
 
-exports[`saved data fixtures > skyshards_profile_type.normal.json > survives the startup prune and loads without writing 1`] = `"normal"`;
+exports[`saved data fixtures > skyshards_profile_type.normal.json > loads without writing 1`] = `"normal"`;
 
-exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > survives the startup prune and loads without writing 1`] = `"ironman"`;
+exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > loads without writing 1`] = `"ironman"`;
 
-exports[`saved data fixtures > skyshards_use_inventory.disabled.json > survives the startup prune and loads without writing 1`] = `false`;
+exports[`saved data fixtures > skyshards_use_inventory.disabled.json > loads without writing 1`] = `false`;
 
-exports[`saved data fixtures > skyshards_use_inventory.v2026-03-07-enabled.json > survives the startup prune and loads without writing 1`] = `true`;
+exports[`saved data fixtures > skyshards_use_inventory.v2026-03-07-enabled.json > loads without writing 1`] = `true`;
 
-exports[`saved data fixtures > ss_ads_blocked.v2026-10-14-blocked.json > survives the startup prune and loads without writing 1`] = `true`;
+exports[`saved data fixtures > ss_ads_blocked.v2026-10-14-blocked.json > loads without writing 1`] = `true`;
 
-exports[`saved data fixtures > tree_export_options.partial-and-wrong-types.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > tree_export_options.partial-and-wrong-types.json > loads without writing 1`] = `
 {
   "noFrillsReadsBox": false,
 }
 `;
 
-exports[`saved data fixtures > tree_export_options.v2026-11-20.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > tree_export_options.v2026-11-20.json > loads without writing 1`] = `
 {
   "noFrillsReadsBox": false,
 }
 `;
 
-exports[`saved data fixtures > tree_export_options.v2026-12-09.json > survives the startup prune and loads without writing 1`] = `
+exports[`saved data fixtures > tree_export_options.v2026-12-09.json > loads without writing 1`] = `
 {
   "noFrillsReadsBox": true,
 }

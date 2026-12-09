@@ -686,34 +686,9 @@ export const rememberShardNumberingIfUnset = (): void => {
   }
 };
 // ─── Housekeeping ───
-
-/**
- * Every key this app writes. Anything else is left over from an older build and is
- * removed on startup by `pruneUnknownStorageKeys` — so a new slot must be listed here.
- */
-const KNOWN_KEYS: ReadonlySet<string> = new Set([
-  "calculator_data",
-  "calculator_save_enabled",
-  "customRates",
-  "skyshards_profile_type",
-  "skyshards_use_inventory",
-  "inventory",
-  "owned_attributes",
-  "hypixel_profile_meta",
-  "hunting_manual_sources",
-  "inventory_disabled_shards",
-  "inventory_spare_value_percent",
-  "recipe_overrides",
-  "shard_id_map",
-  "custom_prices_buy_order",
-  "custom_prices_instant_buy",
-  "greenhouse_modal_seen",
-  "tree_export_options",
-  "profit_page_settings",
-  "optimizer_settings",
-  // Owned by the inline ad-block detector in index.html (first-paint cache), not by a slot here.
-  "ss_ads_blocked",
-]);
+// Keys are not allow-listed and nothing is deleted at startup any more (owner, 2026-12-08/09: the storage cleaner and
+// its key list go): a key an older build left behind just sits there. Every slot here still gets saved-data fixtures
+// (src/test/savedData, checked by savedData.test.ts, which finds the keys in this file).
 
 /** Wipes every key for this origin ("Reset Everything"). */
 export const clearAllStorage = (): void => {
@@ -721,17 +696,6 @@ export const clearAllStorage = (): void => {
     localStorage.clear();
   } catch (error) {
     console.warn("Failed to clear localStorage:", error);
-  }
-};
-
-export const pruneUnknownStorageKeys = (): void => {
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key !== null && !KNOWN_KEYS.has(key)) localStorage.removeItem(key);
-    }
-  } catch (error) {
-    console.warn("Failed to prune localStorage:", error);
   }
 };
 
