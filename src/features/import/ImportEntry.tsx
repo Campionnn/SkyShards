@@ -127,9 +127,15 @@ export const ImportEntry = ({ variant, onOpen, meta: metaProp, className }: Impo
     );
 
   // "settings", 17 rem wide: the button alone, or the summary with its actions under it (nothing truncates to "Import from Hypi…").
+  // The "?" ends at the column's edge: its 44 px touch area would stick out past a phone's screen (393 px at 390), so the
+  // entry clips sideways 4 px outside its box (room for the focus ring), like ToolLayout's columns.
   if (!meta)
     return (
-      <section aria-label="Import from Hypixel" data-import-entry="settings" className={cn("flex min-w-0 items-center gap-1.5", className)}>
+      <section
+        aria-label="Import from Hypixel"
+        data-import-entry="settings"
+        className={cn("-mx-1 flex min-w-0 items-center gap-1.5 overflow-x-clip px-1", className)}
+      >
         <KitButton size="md" onClick={open} aria-haspopup="dialog" className="min-w-0 flex-1 pointer-coarse:h-11">
           <Download /> Import from Hypixel
         </KitButton>

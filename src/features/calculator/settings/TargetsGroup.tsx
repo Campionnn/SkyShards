@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Layers, Pencil, Plus, Search, X } from "lucide-react";
-import { cn, IconButton, InfoHint, KitButton, KitLabel, KitTooltip, LinkButton, NumberField, Pill } from "../../../components/ui";
+import { Layers, Plus, Search, X } from "lucide-react";
+import { cn, EditableValueButton, IconButton, InfoHint, KitButton, KitLabel, KitTooltip, LinkButton, NumberField, Pill } from "../../../components/ui";
 import { MultiSelectShardModal } from "../../../components/modals/MultiSelectShardModal";
 import type { Shard } from "../../../types/types";
 import { MAX_TARGET_QUANTITY } from "../../../utilities";
@@ -58,25 +58,17 @@ const TargetRow = ({ target, shard, listed }: { target: Target; shard: Shard; li
   return (
     <li data-target-row={shard.id} className="flex min-w-0 items-center gap-1">
       {/* Not a field (so it doesn't read as a second "Add a shard"): the name with a visible pencil; activated, it becomes the search. */}
-      <KitTooltip label={`Change ${shard.name}`} hint="Pick another shard for this row" className="min-w-0 flex-1">
-        <KitButton
-          variant="ghost"
-          data-target-change={shard.id}
-          aria-label={`Change ${shard.name}`}
-          aria-haspopup="listbox"
-          onClick={() => setEditing({ initial: "" })}
-          onKeyDown={(e) => {
-            // Typing on the name starts the search with that letter, as in today's box.
-            if (e.key.length !== 1 || e.key === " " || e.ctrlKey || e.metaKey || e.altKey) return;
-            e.preventDefault();
-            setEditing({ initial: e.key });
-          }}
-          className="group/change -ml-1 h-8 w-full min-w-0 shrink justify-start gap-1.5 px-1 pointer-coarse:h-11"
-        >
-          <ShardLabel shard={shard} interactive={false} truncate />
-          <Pencil aria-hidden className="size-3 shrink-0 text-fg-meta transition-colors duration-(--duration-hover) group-hover/change:text-fg-body" />
-        </KitButton>
-      </KitTooltip>
+      <EditableValueButton
+        data-target-change={shard.id}
+        label={`Change ${shard.name}`}
+        hint="Pick another shard for this row"
+        onClick={() => setEditing({ initial: "" })}
+        // Typing on the name starts the search with that letter, as in today's box.
+        onTypeKey={(key) => setEditing({ initial: key })}
+        className="flex-1"
+      >
+        <ShardLabel shard={shard} interactive={false} truncate />
+      </EditableValueButton>
       <NumberField
         label={`${shard.name} quantity`}
         value={target.quantity}
