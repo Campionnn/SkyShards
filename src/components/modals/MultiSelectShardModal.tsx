@@ -208,7 +208,7 @@ export const MultiSelectShardModal = ({
                     aria-label={`${shard.name} quantity`}
                     onChange={(e) => updateQuantity(shard.id, parseInt(e.target.value) || 1)}
                     onFocus={(e) => e.target.select()}
-                    className="mr-2 w-14 shrink-0 px-1.5 text-center tabular-nums"
+                    className="mr-2 w-14 shrink-0 px-1.5 text-center tabular-nums pointer-coarse:h-11"
                   />
                 )}
               </div>

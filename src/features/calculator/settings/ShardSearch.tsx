@@ -96,7 +96,7 @@ export const ShardSearch = ({
             <span className="min-w-0 flex-1">
               <ShardLabel shard={shard} interactive={false} truncate />
               <span className="block truncate pl-6.5 text-meta text-fg-meta">
-                {shard.family} · {shard.type}
+                {shard.family && shard.family !== "Unknown Family" ? `${shard.family} · ${shard.type}` : shard.type}
               </span>
             </span>
             {rate && <span className="shrink-0 self-start pt-0.5 text-meta text-fg-muted tabular-nums">{rate}</span>}
