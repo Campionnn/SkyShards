@@ -10,6 +10,15 @@ export const MAX_QUANTITIES = {
 /** `MAX_QUANTITIES` for any rarity string (case-insensitive); unknown rarities use the common cap. */
 export const maxQuantityForRarity = (rarity: string): number => MAX_QUANTITIES[rarity.toLowerCase() as keyof typeof MAX_QUANTITIES] ?? MAX_QUANTITIES.common;
 
+/**
+ * Default quantity when picking a target shard: what is still needed to max its
+ * attribute, or a full max again once it is already maxed.
+ */
+export const remainingToMax = (rarity: string, owned = 0): number => {
+  const max = maxQuantityForRarity(rarity);
+  return owned >= max ? max : Math.max(1, max - owned);
+};
+
 /** Shards consumed by each attribute level-up (index 0 = level 1 … index 9 = level 10). Each row sums to `MAX_QUANTITIES`. */
 const SHARDS_PER_LEVEL: Record<keyof typeof MAX_QUANTITIES, readonly number[]> = {
   common: [1, 3, 5, 6, 7, 8, 10, 14, 18, 24],

@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { remainingToMax } from "../../components/calculator/targetQuantity";
+import { remainingToMax } from "../../constants";
 // The file, not the modals barrel.
 import { InventoryManagementModal } from "../../components/modals/InventoryManagementModal";
 import { DataService } from "../../services";

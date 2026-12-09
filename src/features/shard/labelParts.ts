@@ -1,9 +1,8 @@
 import { createElement, useCallback, useContext } from "react";
 import { Calculator, ChartCandlestick, Copy, FlaskConical, Link2, PanelRightOpen, Waypoints, type LucideIcon } from "lucide-react";
-import { remainingToMax } from "../../components/calculator/targetQuantity";
+import { maxQuantityForRarity, remainingToMax } from "../../constants";
 import type { ContextMenuEntry } from "../../components/ui/contextMenuContext";
 import { ToastContext } from "../../components/ui/toastContext";
-import { maxQuantityForRarity } from "../../constants";
 import { SITE_URL } from "../../seo/routes";
 import type { Shard } from "../../types/types";
 import { copyText } from "../../utilities/clipboard";

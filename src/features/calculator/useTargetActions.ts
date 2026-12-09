@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import { useToast } from "../../components/ui";
-import { remainingToMax } from "../../components/calculator/targetQuantity";
-import { maxQuantityForRarity } from "../../constants";
+import { maxQuantityForRarity, remainingToMax } from "../../constants";
 import type { Shard } from "../../types/types";
 import { addTarget, attributeClickTargets, changeTarget, clampQuantity, replaceTargets, type Target, type TargetChange } from "./targets";
 

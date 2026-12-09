@@ -28,7 +28,6 @@ export const GUARDED: string[] = ["src/components/ui", "src/components/layout", 
 export const PENDING: Record<string, string> = {
   "src/components/ui/BrandIcons.tsx": "brand marks (Ko-fi fills); design-guard-ignore each with a reason in the chrome phase",
   "src/components/ui/RecipeCountBadge.tsx": "legacy (gradients), @deprecated; replaced by Pill",
-  "src/components/ui/SummaryCard.tsx": "legacy, @deprecated; replaced by Fact / KpiStrip (Calculator revamp)",
   "src/components/ui/ToggleSwitch.tsx": "legacy, @deprecated; callers move to Switch (P2 modal layer pass)",
   "src/components/ui/Tooltip.tsx": "legacy, @deprecated; callers move to InfoHint / KitTooltip (P2 modal layer pass)",
 };

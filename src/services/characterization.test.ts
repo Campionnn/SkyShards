@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { calculateInventory, calculateStandard, hasTarget, isTargetChange, type RunCallbacks, type StandardOutcome } from "../pages/calculator/calculations";
-import { remainingToMax } from "../components/calculator/targetQuantity";
-import { maxQuantityForRarity } from "../constants";
+import { maxQuantityForRarity, remainingToMax } from "../constants";
 import { DataService } from "./dataService";
 import { calculateMultipliers, getEffectiveOutputQuantity } from "./fusionMath";
 import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm, roundSig } from "../test/fixtures";

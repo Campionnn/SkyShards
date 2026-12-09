@@ -77,5 +77,3 @@ export { Tooltip } from "./Tooltip";
 export { ToggleSwitch } from "./ToggleSwitch";
 /** @deprecated use `Pill`. */
 export { RecipeCountBadge } from "./RecipeCountBadge";
-/** @deprecated use `Fact` / the planned `KpiStrip`. */
-export { SummaryCard } from "./SummaryCard";
