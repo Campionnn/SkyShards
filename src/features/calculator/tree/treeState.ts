@@ -1,0 +1,79 @@
+import { createContext, useContext } from "react";
+import type { RecipeOptionCost } from "../../../engine/recipeOptions";
+import type { Data, InventoryRecipeTree, Recipe } from "../../../types/types";
+import type { TreeView } from "../../../utilities";
+import type { AnyResult } from "../outcome";
+import type { TreeRow } from "./rows";
+import type { FuseStep } from "./steps";
+
+// What the Fusion Tree card and the inspector rail share (TreeStateProvider; the shell wraps the whole layout in it): the
+// shown target, its tree as rows and steps, the selected shard, the collapsed rows, Tree | Steps, the shown tree's other
+// ways (priced shard by shard on the engine's alternatives channel) and pinning with the "pinned · +40 min total" toast.
+
+/** The shown target's tree. */
+export interface ShownTree {
+  /** The target ("tab") it belongs to. */
+  shard: string;
+  /** That target's own result (Copy Tree, the tab's numbers). */
+  result: AnyResult;
+  tree: InventoryRecipeTree;
+  /** Shards it yields, floored (the root row's quantity). */
+  produced: number;
+  /** An inventory tree (the inventory exports of Copy Tree). */
+  inventoryMode: boolean;
+  /** The outcome's shard table (rates are the effective ones: shards / hour, or coins). */
+  data: Data;
+}
+
+export type SelectedFrom = "tree" | "steps";
+
+export interface TreeStateApi {
+  /** The target whose tree / steps are shown (the first by default); null without a result. */
+  tab: string | null;
+  setTab: (shard: string) => void;
+  shown: ShownTree | null;
+  /** The shown tree as rows (collapsed ones included) and its fusion order. */
+  rows: TreeRow[];
+  steps: FuseStep[];
+
+  /** The selected shard (the inspector: the row panel or the rail); cleared when the targets or the tab change. */
+  sel: string | null;
+  /** Which list the selection was made in (the row panel opens there). */
+  selFrom: SelectedFrom;
+  select: (shard: string | null, from?: SelectedFrom) => void;
+  /** What the rail inspects (layout "three"): the selection, else the shown tree's target. */
+  inspected: string | null;
+  /** The inspector's "All N recipes" open for this shard. */
+  all: string | null;
+  setAll: (shard: string | null) => void;
+
+  /** Collapsed rows (ids) of the shown tree. */
+  collapsed: ReadonlySet<string>;
+  toggle: (rowId: string) => void;
+  expandAll: () => void;
+  collapseAll: () => void;
+
+  /** Tree | Steps (saved in `calculator_tree_view`). */
+  view: TreeView;
+  setView: (view: TreeView) => void;
+
+  /** The shown tree's ways to make each shard, as they are priced (kept while re-pricing). */
+  options: ReadonlyMap<string, RecipeOptionCost[]>;
+  /** Shards of the shown tree still being priced. */
+  optionsPending: boolean;
+
+  /** Use this / Farm instead (recipe null): pins it, recalculates, then toasts what it did to the whole plan (with Undo). */
+  pin: (shard: string, recipe: Recipe | null) => void;
+  unpin: (shard: string) => void;
+  unpinAll: () => void;
+  /** The inspector that pinned should focus its "Use the cheapest again" once (true once per pin). */
+  takeFocusAfterPin: (shard: string) => boolean;
+}
+
+export const TreeStateContext = createContext<TreeStateApi | null>(null);
+
+export const useTreeState = (): TreeStateApi => {
+  const api = useContext(TreeStateContext);
+  if (!api) throw new Error("useTreeState outside TreeStateProvider");
+  return api;
+};
