@@ -1,2 +1,203 @@
-// STUB (lead, S4): lane `tree` owns this file: the Fusion Tree card (mockup-spec §3).
-export const FusionTreeCard = () => <section aria-label="Fusion Tree" />;
+import { useState } from "react";
+import { ChevronsDownUp, ChevronsUpDown, Copy, Ellipsis, ListChecks } from "lucide-react";
+import { Card, cn, Dropdown, IconButton, KitButton, MenuItem, Segmented, TabPanel, Tabs, type SegmentOption } from "../../../components/ui";
+import { CopyTreeModal } from "../../../components/modals/CopyTreeModal";
+import { noFrillsTreeString, skyHanniTreeString, skyOceanInventoryTreeString, skyOceanTreeString } from "../../../components/results/treeExport";
+import { useCopyToClipboard } from "../../../hooks/useCopyToClipboard";
+import type { CalculationResult } from "../../../types/types";
+import type { TreeView } from "../../../utilities";
+import { useCalculator } from "../context";
+import { costText, plural } from "../format";
+import { ownResults, type AnyResult } from "../outcome";
+import { PinnedBar } from "./PinnedBar";
+import { StepsList } from "./StepsList";
+import { TreeList } from "./TreeList";
+import { useTreeState } from "./treeState";
+
+// The Fusion Tree card (P5 build, mockup-spec §3): with 2+ targets one tab per target ("Tiamat 20 min", scrolling when
+// many) and the shown target's own numbers above it; the card: title + Tree | Steps, Copy Tree (today's dialog, exports
+// unchanged) · Alternatives (N) (today's Active Alternatives) · Expand All / Collapse All (a "More" menu when the card is
+// narrow), the pinned bar, then the rows or the steps.
+
+const VIEWS: SegmentOption<TreeView>[] = [
+  { value: "tree", label: "Tree" },
+  { value: "steps", label: "Steps" },
+];
+
+/** Standard results carry no `remainingInventory`; inventory ones (Use Inventory, one or several targets) do. */
+const isStandardResult = (result: AnyResult): result is CalculationResult => !("remainingInventory" in result);
+
+/** Copy Tree: today's dialog with exactly the exports FusionTreeView / InventoryCalculationResults gave it (F57, F68, F106–F108). */
+const CopyTree = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
+  const { shown } = useTreeState();
+  const copyToClipboard = useCopyToClipboard();
+  if (!shown) return null;
+  const { result, tree, data, inventoryMode } = shown;
+  const standardTree = !inventoryMode && isStandardResult(result) ? result.tree : null;
+  return (
+    <CopyTreeModal
+      open={open}
+      onClose={onClose}
+      onCopySkyOcean={() => void copyToClipboard(standardTree ? skyOceanTreeString(standardTree) : skyOceanInventoryTreeString(tree), "SkyOcean")}
+      onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
+      onCopySkyHanni={() => void copyToClipboard(skyHanniTreeString(tree, data), "SkyHanni")}
+      inventoryMode={inventoryMode}
+    />
+  );
+};
+
+/** 2+ targets: one tab per target ("Tiamat 20 min"; the tabs add up to the total). */
+const TargetTabs = () => {
+  const { outcome, outcomeTargets, labels, ironManView } = useCalculator();
+  const { tab, setTab } = useTreeState();
+  if (outcomeTargets.length < 2 || !tab) return null;
+  const own = ownResults(outcome, outcomeTargets);
+  return (
+    <Tabs
+      label="Target shown in the Fusion Tree"
+      idPrefix="calc-target"
+      scroll
+      value={tab}
+      onChange={setTab}
+      items={outcomeTargets.map((t) => ({
+        value: t.shard,
+        label: (
+          <>
+            {labels[t.shard]?.name ?? t.shard}
+            <span className={cn("text-secondary font-normal tabular-nums", ironManView ? "text-time" : "text-coin")}>
+              {costText(own.get(t.shard)?.totalTime ?? 0, ironManView)}
+            </span>
+          </>
+        ),
+      }))}
+      className="pointer-coarse:[&>button]:min-h-11"
+    />
+  );
+};
+
+/** The shown tab's own numbers (F63): "24x Tiamat · 49 sec per shard · 24 produced · 10 fusions". */
+const TabFacts = () => {
+  const { outcomeTargets, labels, ironManView } = useCalculator();
+  const { shown } = useTreeState();
+  const target = outcomeTargets.find((t) => t.shard === shown?.shard);
+  if (outcomeTargets.length < 2 || !shown || !target) return null;
+  const { result } = shown;
+  const perShard = result.totalShardsProduced > 0 ? result.totalTime / result.totalShardsProduced : null;
+  return (
+    <p className="mt-2 mb-3 flex flex-wrap gap-x-1.5 px-1 text-secondary tabular-nums text-fg-muted">
+      <span className="text-fg-body">
+        {target.quantity.toLocaleString("en-US")}x {labels[target.shard]?.name ?? target.shard}
+      </span>
+      {perShard !== null && (
+        <span>
+          · <span className={ironManView ? "text-time" : "text-coin"}>{costText(perShard, ironManView)}</span> per shard
+        </span>
+      )}
+      <span>· {shown.produced.toLocaleString("en-US")} produced</span>
+      <span>· {result.craftsNeeded > 0 ? plural(result.craftsNeeded, "fusion") : "no fusions"}</span>
+    </p>
+  );
+};
+
+/** Expand All / Collapse All: two named icon buttons, or one "More" menu when the card is narrow. */
+const FoldActions = () => {
+  const { expandAll, collapseAll } = useTreeState();
+  return (
+    <>
+      <span className="flex items-center gap-0.5 @max-[34rem]/card:hidden">
+        <IconButton aria-label="Expand All" onClick={expandAll} className="pointer-coarse:size-11">
+          <ChevronsUpDown />
+        </IconButton>
+        <IconButton aria-label="Collapse All" onClick={collapseAll} className="pointer-coarse:size-11">
+          <ChevronsDownUp />
+        </IconButton>
+      </span>
+      <span className="hidden @max-[34rem]/card:inline-flex">
+        <Dropdown
+          label="More"
+          look="plain"
+          chevron={false}
+          align="end"
+          width={200}
+          title="More"
+          className="hit-area grid size-7 place-items-center rounded-control text-fg-muted hover:bg-surface-hover hover:text-fg pointer-coarse:size-11"
+          button={<Ellipsis className="size-4" />}
+        >
+          {(close) => (
+            <>
+              <MenuItem
+                icon={<ChevronsUpDown />}
+                onSelect={() => {
+                  expandAll();
+                  close();
+                }}
+              >
+                Expand All
+              </MenuItem>
+              <MenuItem
+                icon={<ChevronsDownUp />}
+                onSelect={() => {
+                  collapseAll();
+                  close();
+                }}
+              >
+                Collapse All
+              </MenuItem>
+            </>
+          )}
+        </Dropdown>
+      </span>
+    </>
+  );
+};
+
+/** The card itself. */
+const TreeCard = () => {
+  const { overrides, openActiveAlternatives } = useCalculator();
+  const { view, setView } = useTreeState();
+  const [copyOpen, setCopyOpen] = useState(false);
+  return (
+    <div data-tree-card>
+      <Card
+        title="Fusion Tree"
+        headingLevel={2}
+        className="@container/card @max-[30rem]/card:p-3"
+        meta={<Segmented<TreeView> label="Fusion Tree view" value={view} onChange={setView} options={VIEWS} className="pointer-coarse:[&_button]:min-h-10" />}
+        actions={
+          <>
+            <KitButton className="pointer-coarse:h-11" onClick={() => setCopyOpen(true)}>
+              <Copy />
+              Copy Tree
+            </KitButton>
+            <KitButton className="pointer-coarse:h-11" onClick={openActiveAlternatives}>
+              <ListChecks />
+              {overrides.length > 0 ? `Alternatives (${overrides.length})` : "Alternatives"}
+            </KitButton>
+            {view === "tree" && <FoldActions />}
+          </>
+        }
+      >
+        <PinnedBar />
+        {view === "tree" ? <TreeList /> : <StepsList />}
+      </Card>
+      <CopyTree open={copyOpen} onClose={() => setCopyOpen(false)} />
+    </div>
+  );
+};
+
+/** The Fusion Tree block: target tabs and the tab's numbers (2+ targets), then the card. */
+export const FusionTreeCard = () => {
+  const { outcomeTargets } = useCalculator();
+  const { shown, tab } = useTreeState();
+  if (!shown) return null;
+  if (outcomeTargets.length < 2 || !tab) return <TreeCard />;
+  return (
+    <div>
+      <TargetTabs />
+      <TabFacts />
+      <TabPanel idPrefix="calc-target" value={tab} className="focus-visible:ring-offset-2">
+        <TreeCard />
+      </TabPanel>
+    </div>
+  );
+};

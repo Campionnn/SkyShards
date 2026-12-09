@@ -6,9 +6,10 @@ import { DataService } from "../../../services/dataService";
 import { engineClient } from "../../../services/engineClient";
 import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm, makeParams } from "../../../test/fixtures";
 import type { CalculationFormData } from "../../../schemas";
-import type { Recipe, RecipeOverride } from "../../../types/types";
+import type { Data, InventoryRecipeTree, Recipe, RecipeOverride } from "../../../types/types";
 import { inventoryUsedBy, ownResults, outcomeTargetsOf } from "../outcome";
-import { collapseAllOf, collapsedIn, firstRowOf, flattenTree, pricedShards, usageOf, visibleRows, type TreeRow } from "./rows";
+import { collapseAllOf, collapsedIn, crocodileProcs, firstRowOf, flattenTree, pricedShards, usageOf, visibleRows, type TreeRow } from "./rows";
+import { isPinnedRow, rowFacts, rowLabel, stepLabel } from "./rowText";
 import { buildSteps, farmCost } from "./steps";
 import { chipOf, chipWords, filterWays, optionDelta, pctText, showsChip, totalText, viewWays } from "./ways";
 
@@ -321,6 +322,85 @@ describe("several targets", () => {
       expect(rows[0]).toMatchObject({ shard: id, quantity: produced });
       expect(farmed(rows)).toEqual(nonZero(result.totalQuantities));
     }
+  });
+});
+
+describe("rows in words", () => {
+  const nameOf = (id: string) => fusionJson.shards[id]?.name ?? id;
+  const recipe: Recipe = { inputs: ["E6", "E33"], outputQuantity: 2, isReptile: true };
+  const base: Pick<TreeRow, "depth" | "ancestors" | "hasChildren" | "inputs" | "crafts" | "recipe"> = {
+    depth: 1,
+    ancestors: ["r"],
+    hasChildren: true,
+    inputs: [],
+    crafts: 0,
+    recipe: null,
+  };
+  const caiman: TreeRow = {
+    ...base,
+    id: "r-0",
+    shard: "E30",
+    quantity: 20,
+    kind: "recipe",
+    recipe,
+    inputs: [
+      { shard: "E6", quantity: 20 },
+      { shard: "E33", quantity: 50 },
+    ],
+    crafts: 10,
+    reptileProcs: 2,
+  };
+  const ghost: TreeRow = { ...base, id: "r-1", shard: "E33", quantity: 60, kind: "direct", hasChildren: false, fromInventory: 12, crafted: 48 };
+
+  it("names a row and a step", () => {
+    expect(rowLabel(caiman, nameOf)).toBe("20x Caiman = 20x Alligator + 50x Ghost");
+    expect(rowLabel(ghost, nameOf)).toBe("60x Ghost");
+    expect(rowLabel({ ...caiman, kind: "cycleStep", step: 2 }, nameOf)).toBe("Step 2: 20x Caiman = 20x Alligator + 50x Ghost");
+    expect(rowLabel({ ...caiman, kind: "fodder" }, nameOf)).toBe("Cycle Fodder");
+    const step = { key: "E30:E6+E33", kind: "fuse" as const, shard: "E30", quantity: 20, crafts: 10, inputs: caiman.inputs, recipe, height: 1, order: 0 };
+    expect(stepLabel(step, 3, nameOf)).toBe("Step 3: fuse 20x Caiman = 20x Alligator + 50x Ghost");
+  });
+
+  it("describes a row's facts in the order they show", () => {
+    expect(rowFacts(caiman, { ironManView: true, rate: 0, pinned: true, chip: "68 other ways, +7 sec total" })).toBe(
+      "10 fusions, Pure Reptile ×2, pinned, 68 other ways, +7 sec total",
+    );
+    expect(rowFacts(ghost, { ironManView: true, rate: 3248, pinned: false, chip: null })).toBe("Direct, 3,248/hr, 12 from inventory, 48 farmed");
+    expect(rowFacts(ghost, { ironManView: false, rate: 1000, pinned: false, chip: null })).toBe(
+      "Bazaar, 48K coins, 1,000 coins each, 12 from inventory, 48 bought",
+    );
+  });
+
+  it("marks the rows a pin made", () => {
+    expect(isPinnedRow(caiman, [{ shardId: "E30", recipe: { ...recipe, inputs: ["E33", "E6"] } }])).toBe(true);
+    expect(isPinnedRow(caiman, [{ shardId: "E30", recipe: null }])).toBe(false);
+    expect(isPinnedRow(ghost, [{ shardId: "E33", recipe: null }])).toBe(true);
+  });
+});
+
+describe("Pure Reptile procs", () => {
+  const data = { shards: fusionJson.shards, recipes: {} } as unknown as Data;
+  const caiman = (alligator: InventoryRecipeTree): Parameters<typeof crocodileProcs>[0] => ({
+    shard: "E30",
+    method: "recipe",
+    quantity: 24,
+    recipe: { inputs: ["E6", "E33"], outputQuantity: 2, isReptile: true },
+    inputs: [alligator, { shard: "E33", method: "direct", quantity: 60 }],
+    craftsNeeded: 12,
+  });
+
+  it("counts a split reptile input in full (part owned, part made)", () => {
+    const whole = crocodileProcs(caiman({ shard: "E6", method: "direct", quantity: 24 }), data);
+    const split = crocodileProcs(
+      caiman([
+        { shard: "E6", method: "inventory", quantity: 6 },
+        { shard: "E6", method: "direct", quantity: 18 },
+      ]),
+      data,
+    );
+    expect(whole).toBe(0);
+    expect(split).toBe(whole);
+    expect(crocodileProcs(caiman({ shard: "E6", method: "direct", quantity: 12 }), data)).toBe(6);
   });
 });
 

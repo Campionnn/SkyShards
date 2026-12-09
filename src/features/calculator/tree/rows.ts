@@ -82,11 +82,12 @@ export const crocodileProcs = (node: Made, data: Data): number | null => {
   const [first, second] = node.recipe.inputs.map((id) => data.shards[id]);
   let reptileInput = 0;
   let fuse = 0;
+  // A split input (part owned, part made) counts in full: today's renderer counted it as 0, which overstated the procs.
   if (isReptileFamily(first)) {
-    reptileInput = Array.isArray(node.inputs[0]) ? 0 : node.inputs[0].quantity;
+    reptileInput = totalOf(node.inputs[0]);
     fuse = first.fuse_amount;
   } else if (isReptileFamily(second)) {
-    reptileInput = Array.isArray(node.inputs[1]) ? 0 : node.inputs[1].quantity;
+    reptileInput = totalOf(node.inputs[1]);
     fuse = second.fuse_amount;
   }
   return Math.ceil(node.quantity / node.recipe.outputQuantity - reptileInput / fuse);
