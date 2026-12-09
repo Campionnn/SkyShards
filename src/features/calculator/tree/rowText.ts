@@ -34,9 +34,7 @@ export const isPinnedRow = (row: TreeRow, overrides: readonly RecipeOverride[]):
   overrides.some(
     (o) =>
       o.shardId === row.shard &&
-      (o.recipe === null
-        ? row.kind === "direct"
-        : (row.kind === "recipe" || row.kind === "cycleStep" || row.kind === "cycle") && areRecipesEqual(o.recipe, row.recipe)),
+      (o.recipe === null ? row.kind === "direct" : (row.kind === "recipe" || row.kind === "cycleStep") && areRecipesEqual(o.recipe, row.recipe)),
   );
 
 /**

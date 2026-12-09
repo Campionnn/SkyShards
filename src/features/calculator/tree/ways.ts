@@ -27,8 +27,17 @@ export interface WaysView {
 
 const finite = (option: RecipeOptionCost) => Number.isFinite(option.unitCostWithInventory);
 
+/** One view per options array (an answer is never changed; common shards have thousands of ways and every row reads them). */
+const views = new WeakMap<readonly RecipeOptionCost[], WaysView>();
+
 export const viewWays = (all: readonly RecipeOptionCost[] | null | undefined): WaysView | null => {
   if (!all) return null;
+  let view = views.get(all);
+  if (!view) views.set(all, (view = computeWays(all)));
+  return view;
+};
+
+const computeWays = (all: readonly RecipeOptionCost[]): WaysView => {
   const options = all.filter(finite);
   const current = options.find((option) => option.isCurrent) ?? null;
   const others = options.filter((option) => !option.isCurrent);

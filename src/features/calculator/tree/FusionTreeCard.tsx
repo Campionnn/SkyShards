@@ -185,19 +185,24 @@ const TreeCard = () => {
   );
 };
 
-/** The Fusion Tree block: target tabs and the tab's numbers (2+ targets), then the card. */
+/** The Fusion Tree block (`#calc-tree`, the phone bar's "Fusion Tree ↓"): target tabs and the tab's numbers (2+ targets), then the card. */
 export const FusionTreeCard = () => {
   const { outcomeTargets } = useCalculator();
   const { shown, tab } = useTreeState();
   if (!shown) return null;
-  if (outcomeTargets.length < 2 || !tab) return <TreeCard />;
   return (
-    <div>
-      <TargetTabs />
-      <TabFacts />
-      <TabPanel idPrefix="calc-target" value={tab} className="focus-visible:ring-offset-2">
+    <div id="calc-tree" className="scroll-mt-4">
+      {outcomeTargets.length < 2 || !tab ? (
         <TreeCard />
-      </TabPanel>
+      ) : (
+        <>
+          <TargetTabs />
+          <TabFacts />
+          <TabPanel idPrefix="calc-target" value={tab} className="focus-visible:ring-offset-2">
+            <TreeCard />
+          </TabPanel>
+        </>
+      )}
     </div>
   );
 };

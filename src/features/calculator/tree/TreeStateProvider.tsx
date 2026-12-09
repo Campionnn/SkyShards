@@ -124,7 +124,7 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
   const unpin = useCallback((shard: string) => setOverrides((list) => list.filter((o) => o.shardId !== shard)), [setOverrides]);
 
   const pin = useCallback(
-    (shard: string, recipe: Recipe | null) => {
+    (shard: string, recipe: Recipe | null, { focus = false }: { focus?: boolean } = {}) => {
       if (outcome)
         trail.current = {
           shard,
@@ -133,7 +133,7 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
           outcome,
           previous: overrides.find((o) => o.shardId === shard) ?? null,
         };
-      focusAfterPin.current = shard;
+      focusAfterPin.current = focus ? shard : null;
       setPin(shard, recipe);
     },
     [outcome, labels, overrides, setPin],

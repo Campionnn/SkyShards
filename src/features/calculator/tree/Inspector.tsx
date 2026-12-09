@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { cn, IconButton, InfoHint, KitButton, KitInput, KitLabel, KitTooltip, LinkButton, Pill, RecipeEquation, surface } from "../../../components/ui";
 import type { RecipeOptionCost } from "../../../engine/recipeOptions";
@@ -74,7 +74,7 @@ const OptionRow = ({ option, shard, delta }: { option: RecipeOptionCost; shard: 
             Current
           </Pill>
         ) : (
-          <KitButton className="ml-auto pointer-coarse:h-11 pointer-coarse:px-4" onClick={() => pin(shard, option.recipe)}>
+          <KitButton className="ml-auto pointer-coarse:h-11 pointer-coarse:px-4" onClick={() => pin(shard, option.recipe, { focus: true })}>
             Use this
           </KitButton>
         )}
@@ -83,18 +83,38 @@ const OptionRow = ({ option, shard, delta }: { option: RecipeOptionCost; shard: 
   );
 };
 
-/** Every way, filtered by an input's name (All N recipes, in place). */
+/** Ways rendered at first, and added each time the end of the list comes into view (common shards have thousands). */
+const PAGE = 40;
+
+/** Every way, filtered by an input's name (All N recipes, in place), rendered as the list scrolls. */
 const AllWays = ({ shard, ways, scroll }: { shard: string; ways: WaysView; scroll: boolean }) => {
   const { labels, ironManView } = useCalculator();
   const [query, setQuery] = useState("");
-  const shown = filterWays(ways.options, query, (id) => labels[id]?.name ?? id);
+  const [limit, setLimit] = useState(PAGE);
+  const list = useRef<HTMLUListElement>(null);
+  const end = useRef<HTMLLIElement>(null);
+  const shown = useMemo(() => filterWays(ways.options, query, (id) => labels[id]?.name ?? id), [ways.options, query, labels]);
+  const more = shown.length > limit;
+  useEffect(() => {
+    const el = end.current;
+    if (!more || !el) return;
+    const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setLimit((n) => n + PAGE), {
+      root: scroll ? list.current : null,
+      rootMargin: "200px 0px",
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [more, limit, scroll]);
   const name = labels[shard]?.name ?? shard;
   return (
     <div className="space-y-2">
       <KitInput
         type="search"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setLimit(PAGE);
+        }}
         placeholder="Filter by shard"
         aria-label={`Filter the ways to make ${name}`}
         className="pointer-coarse:h-11"
@@ -102,10 +122,11 @@ const AllWays = ({ shard, ways, scroll }: { shard: string; ways: WaysView; scrol
       {shown.length === 0 ? (
         <p className="text-secondary text-fg-meta">No way uses “{query.trim()}”.</p>
       ) : (
-        <ul className={cn(scroll && "scrollbar-dark max-h-80 overflow-y-auto overscroll-contain pr-1")}>
-          {shown.map((option, index) => (
+        <ul ref={list} className={cn(scroll && "scrollbar-dark max-h-80 overflow-y-auto overscroll-contain pr-1")}>
+          {shown.slice(0, limit).map((option, index) => (
             <OptionRow key={index} option={option} shard={shard} delta={optionDelta(option, ways, ironManView)} />
           ))}
+          {more && <li ref={end} aria-hidden className="h-px" />}
         </ul>
       )}
       {ways.impossible > 0 && <p className="text-meta text-fg-meta">{plural(ways.impossible, "other way")} can’t be made with your settings.</p>}
@@ -209,7 +230,9 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
             <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-(--duration-ink) ease-snappy", allOpen && "rotate-180")} />
           </LinkButton>
         )}
-        {ways?.current?.recipe && ways.direct && <LinkButton onClick={() => pin(shard, null)}>{ironManView ? "Farm instead" : "Buy instead"}</LinkButton>}
+        {ways?.current?.recipe && ways.direct && (
+          <LinkButton onClick={() => pin(shard, null, { focus: true })}>{ironManView ? "Farm instead" : "Buy instead"}</LinkButton>
+        )}
         {useInventory && owned > 0 && !inventory.disabled.has(shard) && (
           <LinkButton onClick={() => inventory.setDisabled(new Set([...inventory.disabled, shard]))}>Don’t use my inventory for this</LinkButton>
         )}

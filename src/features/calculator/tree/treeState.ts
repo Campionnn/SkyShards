@@ -62,8 +62,11 @@ export interface TreeStateApi {
   /** Shards of the shown tree still being priced. */
   optionsPending: boolean;
 
-  /** Use this / Farm instead (recipe null): pins it, recalculates, then toasts what it did to the whole plan (with Undo). */
-  pin: (shard: string, recipe: Recipe | null) => void;
+  /**
+   * Use this / Farm instead (recipe null): pins it, recalculates, then toasts what it did to the whole plan (with Undo).
+   * `focus`: pinned from the inspector, which then keeps focus on its "Use the cheapest again".
+   */
+  pin: (shard: string, recipe: Recipe | null, options?: { focus?: boolean }) => void;
   unpin: (shard: string) => void;
   unpinAll: () => void;
   /** The inspector that pinned should focus its "Use the cheapest again" once (true once per pin). */
