@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { cn, ProgressLine } from "../../../components/ui";
 import { useCalculator } from "../context";
+import { inventoryUsedByOutcome } from "../outcome";
 import { kpiOf, statusText } from "./derive";
+import { MaterialsCard } from "./MaterialsCard";
 import { EmptyResults, ErrorResults, ResultsSkeleton } from "./States";
 
 // The results column (mockup-spec §3, docs/revamp/calculator-revamp.md §4 lane `results`): the states (empty, first run,
@@ -12,6 +14,8 @@ import { EmptyResults, ErrorResults, ResultsSkeleton } from "./States";
 
 export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
   const { status, pending, slow, error, retry, outcome, outcomeTargets, ironManView } = useCalculator();
+  // What the shown plan takes from the inventory (its trees' inventory leaves; empty without Use Inventory).
+  const used = useMemo(() => inventoryUsedByOutcome(outcome, outcomeTargets), [outcome, outcomeTargets]);
   const shown = status === "result" || status === "recalc";
   const busy = status === "recalc" && slow;
   const said = statusText(status, slow, kpiOf(outcome, outcomeTargets, ironManView), ironManView);
@@ -28,6 +32,7 @@ export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
           {busy && <ProgressLine className="absolute inset-x-0 -top-2.5" />}
           {/* No transition: a recalculation lands in milliseconds; the dim only shows for slow runs. */}
           <div data-results-body className={cn("space-y-4", busy && "opacity-90")}>
+            <MaterialsCard used={used} />
             {treeCard}
           </div>
         </>
