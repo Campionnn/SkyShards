@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type Ref } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react";
 import { cn } from "./cn";
 import { useRailHeight, type ToolLayoutMode } from "./toolLayoutMode";
 
@@ -20,6 +20,12 @@ export interface StickyRailProps {
   label: string;
   /** Sticky under the page top with its own scroll; false = a plain block (stacked layout). */
   enabled: boolean;
+  /**
+   * Keep the content's width when the rail scrolls: the scrollbar's gutter is reserved (`scrollbar-gutter: stable`) and the
+   * rail grows into the grid gap by exactly that width (0 with overlay scrollbars: macOS, phones). Without it a classic
+   * (Windows) scrollbar narrows the column by ~10 px only while it scrolls (S4 verifier: names cut, buttons wrapped).
+   */
+  reserveGutter?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -30,14 +36,30 @@ export interface StickyRailProps {
  * the 44 px touch hit areas (`hit-area`) of the last controls: without it they overflow the rail by a few px and real (non-overlay)
  * scrollbars show a permanent one (S4 verifier).
  */
-export const StickyRail = ({ label, enabled, className, children }: StickyRailProps) => {
+export const StickyRail = ({ label, enabled, reserveGutter = false, className, children }: StickyRailProps) => {
   const rail = useRef<HTMLDivElement>(null);
   useRailHeight(rail, enabled);
+  const reserve = enabled && reserveGutter;
+  useLayoutEffect(() => {
+    const el = rail.current;
+    if (!el || !reserve) return;
+    // With a stable gutter this is the gutter's width whether or not the rail scrolls (no borders on the rail).
+    const gutter = el.offsetWidth - el.clientWidth;
+    el.style.marginRight = gutter > 0 ? `-${gutter}px` : "";
+    return () => {
+      el.style.marginRight = "";
+    };
+  }, [reserve]);
   return (
     <div
       ref={rail}
       data-rail={label}
-      className={cn("min-w-0", enabled && "scrollbar-dark sticky top-4 self-start overflow-x-hidden overflow-y-auto overscroll-contain pb-5", className)}
+      className={cn(
+        "min-w-0",
+        enabled && "scrollbar-dark sticky top-4 self-start overflow-x-hidden overflow-y-auto overscroll-contain pb-5",
+        reserve && "[scrollbar-gutter:stable]",
+        className,
+      )}
     >
       {children}
     </div>
@@ -67,8 +89,9 @@ export const ToolLayout = ({ mode, left, main, right, leftLabel, rightLabel = "I
   return (
     <div ref={ref} data-layout={mode} className={cn("min-w-0", className)}>
       <div className={GRID[mode]}>
-        {/* Sticky rails scroll, so they'd clip focus rings: 4 px of room on each side (6 on the right, past the scrollbar). */}
-        <StickyRail label={leftLabel} enabled={!stacked} className={stacked ? undefined : "-ml-1 pr-1.5 pl-1"}>
+        {/* Sticky rails scroll, so they'd clip focus rings: 4 px of room on each side (6 on the right, past the scrollbar). The
+            settings rail reserves its scrollbar's gutter in the grid gap (reserveGutter). */}
+        <StickyRail label={leftLabel} enabled={!stacked} reserveGutter className={stacked ? undefined : "-ml-1 pr-1.5 pl-1"}>
           {left}
         </StickyRail>
         <div data-tool-main className={cn("@container/tool-main min-w-0", mainClassName)}>
