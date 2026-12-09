@@ -3,8 +3,10 @@ import { cn, ProgressLine } from "../../../components/ui";
 import { useCalculator } from "../context";
 import { inventoryUsedByOutcome } from "../outcome";
 import { kpiOf, statusText } from "./derive";
+import { InventoryUsedCard } from "./InventoryUsedCard";
 import { MaterialsCard } from "./MaterialsCard";
 import { EmptyResults, ErrorResults, ResultsSkeleton } from "./States";
+import { Suggestion } from "./Suggestion";
 
 // The results column (mockup-spec §3, docs/revamp/calculator-revamp.md §4 lane `results`): the states (empty, first run,
 // error), then the result — KPI strip, one suggestion, Materials Needed, Inventory Shards Used — and the Fusion Tree card
@@ -32,7 +34,9 @@ export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
           {busy && <ProgressLine className="absolute inset-x-0 -top-2.5" />}
           {/* No transition: a recalculation lands in milliseconds; the dim only shows for slow runs. */}
           <div data-results-body className={cn("space-y-4", busy && "opacity-90")}>
+            <Suggestion used={used} />
             <MaterialsCard used={used} />
+            <InventoryUsedCard used={used} />
             {treeCard}
           </div>
         </>
