@@ -7,7 +7,9 @@ import type { HypixelProfileMeta } from "../../utilities";
 import { IMPORT_TOAST_ID, openHypixelImport, useLastImportUndo } from "./importHost";
 
 // The "Import from Hypixel" entry (IMP-09; approved mockup /mockup/import), one component in four places:
-// - "settings": first in the calculator's settings column (above Inventory; on phones above "Show Configuration").
+// - "settings": in the calculator's settings column, under the "Calculator" heading. Laid out for the 17 rem column (P5,
+//   decision 14): nothing imported = one full-width "Import from Hypixel" + its "?"; imported = the summary card with
+//   Import again (and Undo import after an Apply) under it.
 // - "chip": in the header chip panel's `importCard` slot, under the panel's own "Hypixel import" line (no summary there).
 // - "inventory": Manage Inventory's toolbar, in place of the old username + Import row.
 // - "firstRun": inside the first visit's Choose Profile card (owner decision 3).
@@ -75,72 +77,77 @@ export const ImportEntry = ({ variant, onOpen, meta: metaProp, className }: Impo
       </div>
     );
 
-  const summary = meta && (
-    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-      <Avatar username={meta.username} large />
-      <div className="min-w-0 flex-1">
-        {/* The username truncates alone; the profile name always shows. */}
-        <div className="flex min-w-0 items-baseline gap-1 text-body">
-          <span className="min-w-0 truncate font-semibold text-fg" title={meta.username}>
-            {meta.username}
-          </span>
-          <span className="shrink-0 text-fg-muted">· {meta.profileName}</span>
-        </div>
-        {/* Wraps between the parts, never inside one. */}
-        <div className="flex flex-wrap items-baseline gap-x-2 text-meta text-fg-meta">
-          <span className="whitespace-nowrap">Imported {timeAgo(meta.lastImportTime, Date.now())}</span>
-          {undo && (
-            <LinkButton onClick={undo} className="whitespace-nowrap text-meta">
-              Undo import
-            </LinkButton>
-          )}
+  const hint = (
+    <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300}>
+      {HINT}
+    </InfoHint>
+  );
+
+  /** Avatar, "Ke5o · Banana", "Imported 2 hr ago" (+ "Undo import" on that line when `withUndo`). */
+  const summary = (withUndo: boolean) =>
+    meta && (
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <Avatar username={meta.username} large />
+        <div className="min-w-0 flex-1">
+          {/* The username truncates alone; the profile name always shows. */}
+          <div className="flex min-w-0 items-baseline gap-1 text-body">
+            <span className="min-w-0 truncate font-semibold text-fg" title={meta.username}>
+              {meta.username}
+            </span>
+            <span className="shrink-0 text-fg-muted">· {meta.profileName}</span>
+          </div>
+          {/* Wraps between the parts, never inside one. */}
+          <div className="flex flex-wrap items-baseline gap-x-2 text-meta text-fg-meta">
+            <span className="whitespace-nowrap">Imported {timeAgo(meta.lastImportTime, Date.now())}</span>
+            {withUndo && undo && (
+              <LinkButton onClick={undo} className="whitespace-nowrap text-meta">
+                Undo import
+              </LinkButton>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
 
   if (variant === "inventory")
     return (
       <div className={cn("flex min-w-0 items-center gap-2.5", className)} data-import-entry="inventory">
         {meta ? (
           <>
-            {summary}
+            {summary(true)}
             {againButton(false)}
           </>
         ) : (
           <div className="flex min-w-0 items-center gap-1.5 pr-3">
             {openButton(false)}
-            <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300}>
-              {HINT}
-            </InfoHint>
+            {hint}
           </div>
         )}
       </div>
     );
 
-  return (
-    <section
-      aria-label="Import from Hypixel"
-      data-import-entry="settings"
-      className={cn(surface.card, "flex min-w-0 items-center gap-2.5 px-3 py-2.5", className)}
-    >
-      {meta ? (
-        summary
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <h2 className="truncate text-body font-semibold text-fg">Import from Hypixel</h2>
-          <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300}>
-            {HINT}
-          </InfoHint>
-        </div>
-      )}
-      {meta ? (
-        againButton(false)
-      ) : (
-        <KitButton size="md" onClick={open} aria-haspopup="dialog" className="pointer-coarse:h-11">
-          <Download /> Import
+  // "settings", 17 rem wide: the button alone, or the summary with its actions under it (nothing truncates to "Import from Hypi…").
+  if (!meta)
+    return (
+      <section aria-label="Import from Hypixel" data-import-entry="settings" className={cn("flex min-w-0 items-center gap-1.5", className)}>
+        <KitButton size="md" onClick={open} aria-haspopup="dialog" className="min-w-0 flex-1 pointer-coarse:h-11">
+          <Download /> Import from Hypixel
         </KitButton>
-      )}
+        {hint}
+      </section>
+    );
+
+  return (
+    <section aria-label="Import from Hypixel" data-import-entry="settings" className={cn(surface.card, "min-w-0 space-y-2 px-3 py-2.5", className)}>
+      {summary(false)}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+        {againButton(false)}
+        {undo && (
+          <LinkButton onClick={undo} className="whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center">
+            Undo import
+          </LinkButton>
+        )}
+      </div>
     </section>
   );
 };
