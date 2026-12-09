@@ -404,6 +404,7 @@ export function Tabs<T extends string>({
   idPrefix,
   disabled,
   label,
+  tabClassName,
 }: {
   value: T;
   onChange: (v: T) => void;
@@ -416,6 +417,8 @@ export function Tabs<T extends string>({
   disabled?: boolean;
   /** Accessible name of the tab list. */
   label?: string;
+  /** Extra classes for every tab (`pointer-coarse:min-h-11` in a dialog used on phones). */
+  tabClassName?: string;
 }) {
   const { box, bar, style } = useSlidingIndicator('[aria-selected="true"]', 8, [value, items]);
 
@@ -466,6 +469,7 @@ export function Tabs<T extends string>({
               "focus-ring-inset flex cursor-pointer items-center gap-1.5 rounded-inner px-2.5 pt-2 pb-2.5 text-body font-medium transition-colors duration-(--duration-hover) disabled:cursor-default disabled:opacity-40",
               scroll && "shrink-0 whitespace-nowrap",
               on ? "text-fg" : "text-fg-meta hover:text-fg-body disabled:hover:text-fg-meta",
+              tabClassName,
             )}
           >
             {t.label}

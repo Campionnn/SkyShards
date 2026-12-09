@@ -1,8 +1,8 @@
 import { type KeyboardEvent, useEffect, useMemo, useState, type WheelEvent } from "react";
 import { Check, Eye, EyeOff, Package, Trash2 } from "lucide-react";
-import { cn, DialogFrame, Dropdown, IconButton, KitButton, KitInput, MenuItem, ModalDialog, TabPanel, Tabs } from "../ui";
+import { cn, DialogFrame, Dropdown, IconButton, KitButton, KitInput, MenuItem, ModalDialog, TabPanel, Tabs, useToast } from "../ui";
 import { useShards } from "../../hooks";
-import { setProfileMeta } from "../../features/profile";
+import { getYouSnapshot, plural, setProfileMeta } from "../../features/profile";
 // By file: the import barrel pulls in the session and the mapping (DataService); the entry only opens the dialog.
 import { ImportEntry } from "../../features/import/ImportEntry";
 import { setLastUndo } from "../../features/import/importHost";
@@ -45,7 +45,7 @@ const LockFilterDropdown = ({ value, onChange }: { value: LockFilter; onChange: 
   <Dropdown
     label={`Progress: ${LOCK_FILTER_LABELS[value]}`}
     width={176}
-    className="h-8 shrink-0 gap-2 px-2.5"
+    className="h-8 shrink-0 gap-2 px-2.5 pointer-coarse:h-11"
     button={<span className="whitespace-nowrap">{LOCK_FILTER_LABELS[value]}</span>}
   >
     {(close) =>
@@ -82,6 +82,7 @@ export const InventoryManagementModal = ({
   onShardClick,
 }: InventoryManagementModalProps) => {
   const { shards } = useShards();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<TabType>("shards");
 
   // Shards tab filters
@@ -161,15 +162,35 @@ export const InventoryManagementModal = ({
     }
     onDisabledShardsChange(next);
   };
+  /**
+   * Clears at once, then offers Undo in a toast (principles: Undo instead of confirm()). Undo puts back exactly what was
+   * cleared: the shards, the attribute levels, the excluded shards and the import's summary. The import's own "Undo
+   * import" stays forgotten (it would restore the state from before that import, on top of the cleared one).
+   */
   const handleClearAll = () => {
-    if (confirm("Are you sure you want to clear all inventory data?")) {
-      onInventoryChange(new Map());
-      onOwnedAttributesChange(new Map());
-      onDisabledShardsChange(new Set());
-      setProfileMeta(null);
-      // An "Undo import" would put the cleared import back: forget it.
-      setLastUndo(null);
-    }
+    const before = { inventory, ownedAttributes, disabledShards, profileMeta: getYouSnapshot().profileMeta };
+    onInventoryChange(new Map());
+    onOwnedAttributesChange(new Map());
+    onDisabledShardsChange(new Set());
+    setProfileMeta(null);
+    // An "Undo import" would put the cleared import back: forget it.
+    setLastUndo(null);
+    toast({
+      title: "Cleared your inventory",
+      description: `${plural(before.inventory.size, "shard")} · ${plural(before.ownedAttributes.size, "attribute")}`,
+      variant: "info",
+      action: {
+        label: "Undo",
+        onClick: () => {
+          onInventoryChange(new Map(before.inventory));
+          onOwnedAttributesChange(new Map(before.ownedAttributes));
+          onDisabledShardsChange(new Set(before.disabledShards));
+          setProfileMeta(before.profileMeta);
+        },
+      },
+    });
+    // The trash button goes away with the data: keep focus in the dialog, on the selected tab.
+    requestAnimationFrame(() => document.getElementById(`${TABS_ID}-tab-${activeTab}`)?.focus());
   };
 
   if (!open) return null;
@@ -205,6 +226,7 @@ export const InventoryManagementModal = ({
               label="Inventory"
               // Sits on the toolbar's bottom edge: the toolbar's own line is the tab line.
               className="-mb-3 border-b-0"
+              tabClassName="pointer-coarse:min-h-11"
               items={[
                 { value: "shards", label: "Shards", count: inventory.size },
                 { value: "attributes", label: "Attributes", count: ownedAttributes.size },
@@ -309,7 +331,7 @@ export const InventoryManagementModal = ({
                           onWheel={blurOnWheel}
                           onKeyDown={blockArrowKeys}
                           placeholder="0"
-                          className="h-7 w-full tabular-nums"
+                          className="h-7 w-full tabular-nums pointer-coarse:h-11"
                         />
                       </label>
                     </div>

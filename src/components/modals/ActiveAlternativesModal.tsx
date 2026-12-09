@@ -114,7 +114,7 @@ export const ActiveAlternativesModal = ({ open, onClose, recipeOverrides, rateAs
         {recipeOverrides.length === 0 ? (
           <div className={EMPTY_STATE}>
             <div>No alternatives set.</div>
-            <div className="mt-1 text-secondary text-fg-meta">Click a shard in the fusion tree to pick a different recipe for it.</div>
+            <div className="mt-1 text-secondary text-fg-meta">{"Pin a recipe from a row's 'other ways'."}</div>
           </div>
         ) : (
           <div className="space-y-3">{recipeOverrides.map(renderOverride)}</div>

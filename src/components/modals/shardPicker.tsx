@@ -21,7 +21,7 @@ export const RarityFilter = ({ value, onChange }: RarityFilterProps) => {
       label={`Rarity: ${current.label}`}
       width={192}
       align="end"
-      className="h-8 shrink-0 gap-2 px-2.5"
+      className="h-8 shrink-0 gap-2 px-2.5 pointer-coarse:h-11"
       button={
         <span className="flex items-center gap-2">
           <Filter aria-hidden className="size-3.5 text-fg-meta" />
@@ -48,7 +48,7 @@ export const RarityFilter = ({ value, onChange }: RarityFilterProps) => {
 };
 
 export const ResetFiltersButton = ({ onClick }: { onClick: () => void }) => (
-  <IconButton variant="neutral" size="md" aria-label="Reset filters" onClick={onClick}>
+  <IconButton variant="neutral" size="md" aria-label="Reset filters" onClick={onClick} className="pointer-coarse:size-11">
     <RotateCcw />
   </IconButton>
 );
@@ -72,7 +72,7 @@ export const SearchInput = ({ value, onChange, placeholder, autoFocus }: SearchI
       placeholder={placeholder}
       aria-label={placeholder.replace(/\.+$/, "")}
       data-autofocus={autoFocus || undefined}
-      className="w-full pl-8"
+      className="w-full pl-8 pointer-coarse:h-11"
     />
   </label>
 );
