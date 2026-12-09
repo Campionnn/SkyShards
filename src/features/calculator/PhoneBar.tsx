@@ -22,7 +22,7 @@ const heroOf = (api: ReturnType<typeof useCalculator>) => {
 
 export const PhoneBar = () => {
   const api = useCalculator();
-  const { status, ironManView } = api;
+  const { status, ironManView, slow } = api;
   const [past, setPast] = useState(false);
   useEffect(() => {
     const on = () => {
@@ -59,7 +59,7 @@ export const PhoneBar = () => {
               <span className={cn("text-title font-semibold tabular-nums", ironManView ? "text-time" : "text-coin")}>{hero.main}</span>{" "}
               <span className="text-secondary text-fg-muted">{hero.unit}</span>
             </span>
-            <span className="truncate text-meta tabular-nums text-fg-meta">{hero.second}</span>
+            <span className="truncate text-meta tabular-nums text-fg-meta">{status === "recalc" && slow ? "Recalculating…" : hero.second}</span>
           </>
         ) : (
           <span className={cn("text-body", status === "error" ? "text-problem" : "text-fg-muted")}>
