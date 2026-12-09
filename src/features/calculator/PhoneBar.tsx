@@ -45,7 +45,7 @@ export const PhoneBar = () => {
       search?.scrollIntoView({ block: "center", behavior: "smooth" });
       search?.focus({ preventScroll: true });
     } else {
-      const tree = document.querySelector('[aria-label="Fusion Tree"]') ?? document.getElementById("calc-results");
+      const tree = document.getElementById("calc-tree") ?? document.getElementById("calc-results");
       tree?.scrollIntoView({ block: "start", behavior: "smooth" });
     }
   };
