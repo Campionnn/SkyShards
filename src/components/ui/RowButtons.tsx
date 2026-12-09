@@ -111,7 +111,10 @@ export const RemovableChip = ({ children, onClick, label, onRemove, removeLabel,
     className={cn(
       "inline-flex min-h-7 max-w-full items-center gap-0.5 rounded-control border py-0.5 pr-0.5 pl-2 transition-colors duration-(--duration-hover)",
       selected ? "border-select/40 bg-select/10" : "border-line-strong bg-surface-well",
-      onClick && (selected ? "has-[[data-chip-main]:hover]:border-select/70" : "has-[[data-chip-main]:hover]:border-line-control"),
+      onClick &&
+        (selected
+          ? "has-[[data-chip-main]:hover]:border-select/70 has-[[data-chip-main]:hover]:bg-select/15"
+          : "has-[[data-chip-main]:hover]:border-line-control has-[[data-chip-main]:hover]:bg-surface-hover"),
       className,
     )}
   >
