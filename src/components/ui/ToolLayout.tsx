@@ -26,7 +26,9 @@ export interface StickyRailProps {
 
 /**
  * A side column that stays in view: sticky `top-4`, at most as tall as the viewport below its grid's top (above the bottom
- * ad), and scrolls on its own when its content is taller. Put it directly in a grid (ToolLayout does).
+ * ad), and scrolls on its own when its content is taller. Put it directly in a grid (ToolLayout does). The 20 px bottom padding holds
+ * the 44 px touch hit areas (`hit-area`) of the last controls: without it they overflow the rail by a few px and real (non-overlay)
+ * scrollbars show a permanent one (S4 verifier).
  */
 export const StickyRail = ({ label, enabled, className, children }: StickyRailProps) => {
   const rail = useRef<HTMLDivElement>(null);
@@ -35,7 +37,7 @@ export const StickyRail = ({ label, enabled, className, children }: StickyRailPr
     <div
       ref={rail}
       data-rail={label}
-      className={cn("min-w-0", enabled && "scrollbar-dark sticky top-4 self-start overflow-x-hidden overflow-y-auto overscroll-contain", className)}
+      className={cn("min-w-0", enabled && "scrollbar-dark sticky top-4 self-start overflow-x-hidden overflow-y-auto overscroll-contain pb-5", className)}
     >
       {children}
     </div>
