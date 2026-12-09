@@ -9,7 +9,7 @@ import { IconButton } from "./kit";
 // "About <title>"), one short line under it, actions, and a dismiss button in the corner; an optional body under it
 // (choices). No icon before the title, no explanation paragraph. Tones by role only: info is neutral, warn / problem
 // use their role tints. Narrow: the actions wrap under the text, the dismiss button stays in the corner. The caller
-// remembers a dismissal (a KNOWN_KEYS value).
+// remembers a dismissal (a localStorage slot).
 
 export type CalloutTone = "info" | "warn" | "problem";
 
