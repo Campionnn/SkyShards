@@ -267,6 +267,8 @@
    whole page would jump sideways while they are open. */
 html {
   scrollbar-gutter: stable;
+  /* A phone bottom bar (MobileActionBar) publishes its height + the adhesion ad as --bar-inset: focused controls scroll clear of it (WCAG 2.4.11). */
+  scroll-padding-bottom: var(--bar-inset, 0px);
 }
 
 body {

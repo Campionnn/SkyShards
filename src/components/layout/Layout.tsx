@@ -57,9 +57,10 @@ export const Layout = () => {
   );
 
   return (
-    <div className="min-h-screen bg-surface-page">
+    // `--bar-inset`: while a phone bottom bar (MobileActionBar) is up, the page (footer included) ends above it and the ad.
+    <div className="min-h-screen bg-surface-page pb-[var(--bar-inset,0px)]">
       <Navigation />
-      <main className="px-1 sm:px-2 lg:px-4 py-3">
+      <main className="px-3 sm:px-2 lg:px-4 py-3">
         {isFullBleed ? (
           <>
             {promo}
