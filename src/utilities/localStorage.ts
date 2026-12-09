@@ -283,7 +283,8 @@ export const saveProfileType = (type: ProfileType): void => profileTypeSlot.writ
 
 /**
  * Merged over the defaults so an older or partial entry still loads; a field that isn't a
- * boolean (hand-edited, or from a future build) falls back to its default.
+ * boolean (hand-edited, or from a future build) falls back to its default. The old toggles
+ * (countOwned, includeFused, allTrees) are ignored: each export now follows its mod.
  */
 const treeExportOptionsSlot = createStorageSlot<TreeExportOptions>("tree_export_options", {
   label: "export options",

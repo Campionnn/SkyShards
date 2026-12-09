@@ -172,14 +172,16 @@ export interface InventoryCalculationResult {
   remainingInventory?: Map<string, number>;
 }
 
-/** Choices in the Copy Tree dialog, persisted in localStorage. */
+/**
+ * Choices in the Copy Tree dialog, persisted in localStorage. Everything else follows from the mod:
+ * each export is made the way that mod reads it.
+ */
 export interface TreeExportOptions {
-  /** Inventory results: count shards taken from the inventory towards the exported amounts. */
-  countOwned: boolean;
-  /** SkyHanni: also list fused shards, not only the directly gathered ones. */
-  includeFused: boolean;
-  /** Multi-shard mode: export every selected shard's fusion tree instead of the materials list. */
-  allTrees: boolean;
+  /**
+   * The player's NoFrills Shard Tracker reads the Hunting Box ("Apply From Box", off in NoFrills by
+   * default), so inventory results list the shards already owned in the NoFrills amounts too.
+   */
+  noFrillsReadsBox: boolean;
 }
 
 /**
