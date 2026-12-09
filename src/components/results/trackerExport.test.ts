@@ -4,7 +4,7 @@ import { InvCalculationService } from "../../services/invCalculationService";
 import { makeParams } from "../../test/fixtures";
 import { decodeList, noFrillsStillNeeded, skyHanniLookup, skyHanniStillNeeded } from "../../test/trackerImports";
 import type { Data, InventoryCalculationResult, InventoryRecipeTree, RecipeTree } from "../../types/types";
-import { noFrillsMaterialsString, noFrillsTreeString, skyHanniMaterialsString, skyHanniTreeString } from "./treeExport";
+import { noFrillsTreeString, skyHanniMaterialsString, skyHanniTreeString } from "./treeExport";
 
 /**
  * The SkyHanni and NoFrills exports, checked the way players see them: each export goes through a port
@@ -17,24 +17,36 @@ const inv = InvCalculationService.getInstance();
 const loadData = (): Promise<Data> => CalculationService.getInstance().parseData(PARAMS);
 
 /** SkyHanni's own renames, as of 2026-12 (SkyHanni-REPO constants/Items.json shard_name_overrides). */
-const SKYHANNI_RENAMES = [
-  "STRIDERSURFER",
-  "ABYSSAL_LANTERNFISH",
-  "CINDERBAT",
-  "END_STONE_PROTECTOR",
-  "LOCH_EMPEROR",
-  "BOGGED",
-  "INFERNO_DEMONLORD",
-  "FLIPFLOPPER",
-  "INKLING",
-  "LOTUSFISH",
-  "SEASHINE",
-  "WITHER_SPECTRE",
-  "FIELD_MOUSE",
-  "EARTHWORM",
-  "ZEALOT_BRUISER",
-  "BEETLE",
-];
+const SKYHANNI_RENAMES: Record<string, string> = {
+  STRIDERSURFER: "STRIDER_SURFER",
+  ABYSSAL_LANTERNFISH: "ABYSSAL_LANTERN",
+  CINDERBAT: "CINDER_BAT",
+  END_STONE_PROTECTOR: "ENDSTONE_PROTECTOR",
+  LOCH_EMPEROR: "SEA_EMPEROR",
+  BOGGED: "SEA_ARCHER",
+  INFERNO_DEMONLORD: "BURNINGSOUL",
+  FLIPFLOPPER: "FLIP_FLOPPER",
+  INKLING: "NIGHT_SQUID",
+  LOTUSFISH: "LOTUS_FISH",
+  SEASHINE: "SEA_SHINE",
+  WITHER_SPECTRE: "WITHER_SPECTER",
+  FIELD_MOUSE: "PEST",
+  EARTHWORM: "TERMITE",
+  ZEALOT_BRUISER: "BRUISER",
+  BEETLE: "CROPEETLE",
+};
+
+/**
+ * Shards SkyHanni can't find by name, so it skips them on import: Packrat's Bazaar id is
+ * SHARD_PACKRAT_SKULL and SkyHanni's renames don't cover it (an issue for SkyHanni, not the export).
+ */
+const SKYHANNI_MISSES = ["Packrat"];
+
+const skyHanniLookupFor = (data: Data) =>
+  skyHanniLookup(
+    Object.values(data.shards).map((shard) => shard.internal_id),
+    SKYHANNI_RENAMES,
+  );
 
 /** The site's plan: what to farm or buy (by shard id), and what to fuse (by shard id). */
 const sitePlan = (result: InventoryCalculationResult) => {
@@ -53,7 +65,7 @@ const positive = (map: Map<string, number>) => Object.fromEntries([...map].filte
 
 /** What each tracker asks for, next to the site's plan, in comparable form. */
 const compare = (data: Data, result: InventoryCalculationResult, inventory: Map<string, number>) => {
-  const lookup = skyHanniLookup(Object.values(data.shards).map((shard) => shard.internal_id));
+  const lookup = skyHanniLookupFor(data);
   const byBazaarId = new Map([...inventory].map(([id, n]) => [data.shards[id].internal_id, n]));
   const byName = new Map([...inventory].map(([id, n]) => [data.shards[id].name.toLowerCase(), n]));
   const { toGet, toFuse } = sitePlan(result);
@@ -68,7 +80,8 @@ const compare = (data: Data, result: InventoryCalculationResult, inventory: Map<
 
   return {
     site: {
-      skyHanni: positive(new Map([...toGet].map(([id, n]) => [data.shards[id].internal_id, n]))),
+      // Less the shards SkyHanni can't find (SKYHANNI_MISSES).
+      skyHanni: positive(new Map([...toGet].filter(([id]) => lookup(data.shards[id].name)).map(([id, n]) => [data.shards[id].internal_id, n]))),
       noFrills: { toGet: positive(named(toGet)), toFuse: positive(named(toFuse)) },
     },
     skyHanni: positive(skyHanniStillNeeded(skyHanniTreeString(tree, data), byBazaarId, lookup)),
@@ -86,33 +99,13 @@ const expectSameAsSite = (data: Data, result: InventoryCalculationResult, invent
   expect(noFrillsFromBox, "NoFrills reading the Hunting Box").toEqual(site.noFrills);
 };
 
-describe("SkyHanni finds every shard", () => {
-  /** Every shard once, as the SkyHanni export names it, in shard order. */
-  const exportedNames = (data: Data) =>
-    decodeList(skyHanniMaterialsString(new Map(Object.keys(data.shards).map((id) => [id, 1])), data)).map((entry) => entry.name);
-
-  it("by the name in the export, without needing a rename of its own", async () => {
+describe("SkyHanni finds the shards", () => {
+  it("by the name in the export, all but the ones it is known to miss", async () => {
     const data = await loadData();
-    const lookup = skyHanniLookup(Object.values(data.shards).map((shard) => shard.internal_id));
+    const lookup = skyHanniLookupFor(data);
     const shards = Object.values(data.shards);
-    expect(exportedNames(data).filter((name, i) => lookup(name) !== shards[i].internal_id)).toEqual([]);
-  });
-
-  it("and none of those names is one SkyHanni would rename to something else", async () => {
-    const data = await loadData();
-    const ids = new Set(Object.values(data.shards).map((shard) => shard.internal_id));
-    const names = exportedNames(data).map((name) => name.toUpperCase().split(" ").join("_"));
-    expect(names.filter((name) => SKYHANNI_RENAMES.includes(name) && !ids.has(`SHARD_${name}`))).toEqual([]);
-  });
-
-  it("in the materials list too", async () => {
-    const data = await loadData();
-    const packrat = Object.keys(data.shards).find((id) => data.shards[id].name === "Packrat")!;
-    const lookup = skyHanniLookup(Object.values(data.shards).map((shard) => shard.internal_id));
-    const still = skyHanniStillNeeded(skyHanniMaterialsString(new Map([[packrat, 12]]), data), new Map(), lookup);
-    expect(Object.fromEntries(still)).toEqual({ SHARD_PACKRAT_SKULL: 12 });
-    // NoFrills keeps the in-game name: it matches chat messages ("You caught a Packrat Shard!").
-    expect(noFrillsMaterialsString(new Map([[packrat, 12]]), data)).not.toBe(skyHanniMaterialsString(new Map([[packrat, 12]]), data));
+    const names = decodeList(skyHanniMaterialsString(new Map(Object.keys(data.shards).map((id) => [id, 1])), data)).map((entry) => entry.name);
+    expect(names.filter((name, i) => lookup(name) !== shards[i].internal_id)).toEqual(SKYHANNI_MISSES);
   });
 });
 

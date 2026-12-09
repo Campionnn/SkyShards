@@ -28,11 +28,15 @@ export const decodeList = (exported: string): ExportEntry[] => {
   return JSON.parse(gunzipSync(Buffer.from(payload.trim(), "base64")).toString("utf8")) as ExportEntry[];
 };
 
-/** SkyHanni's lookup without its renames: "SHARD_" + name in capitals with underscores, if that is a Bazaar id. */
-export const skyHanniLookup = (bazaarIds: Iterable<string>) => {
+/**
+ * SkyHanni's lookup: the name in capitals with underscores, renamed by SkyHanni's shard_name_overrides,
+ * then "SHARD_" + that if it is a Bazaar id (bazaarOverrides); null when it isn't.
+ */
+export const skyHanniLookup = (bazaarIds: Iterable<string>, renames: Record<string, string>) => {
   const ids = new Set(bazaarIds);
   return (name: string): string | null => {
-    const id = `SHARD_${name.toUpperCase().split(" ").join("_")}`;
+    const upper = name.toUpperCase().split(" ").join("_");
+    const id = `SHARD_${renames[upper] ?? upper}`;
     return ids.has(id) ? id : null;
   };
 };
