@@ -148,9 +148,10 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
   const { outcome, outcomeTargets, ironManView } = useCalculator();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const rows = useMemo(() => materialsOf(outcome, outcomeTargets, ironManView, used), [outcome, outcomeTargets, ironManView, used]);
-  // The inventory covers everything: nothing to farm or buy (F65).
-  if (!outcome || rows.length === 0) return null;
   const multi = outcomeTargets.length > 1;
+  // The inventory covers everything: nothing to farm or buy (F65). With 2+ targets the card stays (as today), empty, for
+  // Copy Materials: it exports every target's tree.
+  if (!outcome || (rows.length === 0 && !(multi && outcome.mode === "standard"))) return null;
   const gutter = multi && rows.some((row) => row.byTarget.length > 1);
   const essence = forestEssenceOf(outcome.result.totalQuantities, outcome.data, outcome.params);
   const toggle = (id: string) =>
@@ -168,25 +169,33 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
         headingLevel={2}
         meta={
           <>
-            {plural(rows.length, "shard")} · <span className={UNIT_TONE[ironManView ? "time" : "coin"]}>{costText(materialsTotal(rows), ironManView)}</span>
+            {plural(rows.length, "shard")}
+            {rows.length > 0 && (
+              <>
+                {" · "}
+                <span className={UNIT_TONE[ironManView ? "time" : "coin"]}>{costText(materialsTotal(rows), ironManView)}</span>
+              </>
+            )}
           </>
         }
         actions={actions}
         bodyClassName="@container/mat"
       >
-        <ul className={cn("-mx-1.5", COLS)}>
-          {rows.map((row) => (
-            <MaterialItem
-              key={row.shard}
-              row={row}
-              multi={multi}
-              gutter={gutter}
-              expanded={open.has(row.shard)}
-              onToggle={() => toggle(row.shard)}
-              ironManView={ironManView}
-            />
-          ))}
-        </ul>
+        {rows.length > 0 && (
+          <ul className={cn("-mx-1.5", COLS)}>
+            {rows.map((row) => (
+              <MaterialItem
+                key={row.shard}
+                row={row}
+                multi={multi}
+                gutter={gutter}
+                expanded={open.has(row.shard)}
+                onToggle={() => toggle(row.shard)}
+                ironManView={ironManView}
+              />
+            ))}
+          </ul>
+        )}
         {essence !== null && (
           <p className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-meta tabular-nums text-fg-meta">
             About {formatLargeNumber(Math.ceil(essence))} Forest Essence for bait

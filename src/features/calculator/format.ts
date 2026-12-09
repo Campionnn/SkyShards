@@ -22,9 +22,15 @@ export const deltaText = (value: number, ironManView: boolean): string => {
   return `${value < 0 ? "−" : "+"}${costText(Math.abs(value), ironManView)}`;
 };
 
-/** A farmed / bought shard's rate: "3,774/hr" (Ironman) or "1,000 coins each" (Normal). */
-export const rateText = (rate: number, ironManView: boolean): string =>
-  ironManView ? `${rate >= 10 ? Math.round(rate).toLocaleString("en-US") : String(Math.round(rate * 100) / 100)}/hr` : `${coinsText(rate)} each`;
+/**
+ * A farmed / bought shard's rate: "3,774/hr" (Ironman) or its price "32,346 coins each" (Normal: whole coins below 100K, as
+ * the approved mockup's Materials Needed, short form above).
+ */
+export const rateText = (rate: number, ironManView: boolean): string => {
+  if (ironManView) return `${rate >= 10 ? Math.round(rate).toLocaleString("en-US") : String(Math.round(rate * 100) / 100)}/hr`;
+  if (rate >= 10 && rate < 100_000) return `${Math.round(rate).toLocaleString("en-US")} coins each`;
+  return `${coinsText(rate)} each`;
+};
 
 /** "1 fusion", "10 fusions", "1,234 shards". */
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
