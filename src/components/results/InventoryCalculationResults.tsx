@@ -7,7 +7,7 @@ import { ResultSummaryCards } from "./ResultSummaryCards";
 import { MaterialsNeeded } from "./MaterialsNeeded";
 import { FusionTreePanel } from "./FusionTreePanel";
 import { ShardsUsed } from "./ShardsUsed";
-import { noFrillsTreeString, skyHanniTreeString } from "./treeExport";
+import { noFrillsTreeString, skyHanniTreeString, skyOceanInventoryTreeString } from "./treeExport";
 
 interface InventoryCalculationResultsProps {
   result: InventoryCalculationResult;
@@ -108,6 +108,7 @@ export const InventoryCalculationResults = ({
         <CopyTreeModal
           open={copyModalOpen}
           onClose={() => setCopyModalOpen(false)}
+          onCopySkyOcean={() => void copyToClipboard(skyOceanInventoryTreeString(tree), "SkyOcean")}
           onCopyNoFrills={(options) => void copyToClipboard(noFrillsTreeString(tree, data, options), "NoFrills")}
           onCopySkyHanni={(options) => void copyToClipboard(skyHanniTreeString(tree, data, options), "SkyHanni")}
           inventoryMode
