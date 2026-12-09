@@ -267,7 +267,7 @@ exports[`export goldens > skyHanniTreesString: all trees, includeFused on 1`] = 
 `;
 
 exports[`export goldens > skyOceanInventoryTreeString: inventory cycle tree 1`] = `
-"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA52ROw/CMAyE/4vnDElKeGRFDIxUYkIMVQgiEtCQuhKo4r/jUh5pGYqqTrV85/suFRSHLOxAw1wAg5PFQ17/mZs5WhpcyuyMDm+gBecMTMj2WCyu3hq0tCflmEFeoi9x9d1k4MtgU+vRkYmekbBA6wvQm+p7b0T27kzKet6cn0vY3lnVzhTt1JL1lHa2r3FqjfN0omP7wdi5QElbHOrOGrrl2zcSy1gcGvNY/OTtliBE8luC7JTAI5AYUPTFHau4kbXkfwhaJVJhA6Am034moQZCJTPeeuZE9UQUamDEobV3E8qkR0AJqfb6ewDKucTZUwMAAA==
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA52RSw+CMBCE/8uee6DlKVfjwaMmnowHUmtsolLLkkiI/91FfLR4wBBObHZm55u2UB0Lu4cc5hwYnBUey+5PNvKkaHCtiwtqbCDnQcBA2uKA1eJmlERFe0IkDMoaTY2r7yYDU1u1VgY1meQzElaoTAX5tv3ei8heX0jZzfvzcwG7O2v9TM5OJ9lktLN7jddKakMnBrYfjL22lNTjiO+sp1u+fR2xcMW2N3fFT95hCZyHvyWIQQmBA+IC8rG4Sew2shHBHwKvRCpsAlSajTPxeCJUlIbeM4fxSESezaZFnFp7lAovoQhHBJSQau++B4Niso5TAwAA
 
 {
   "shard": "C1",
@@ -329,12 +329,12 @@ exports[`export goldens > skyOceanInventoryTreeString: inventory cycle tree 1`] 
         {
           "shard": "C11",
           "method": "direct",
-          "quantity": 390
+          "quantity": 473
         },
         {
           "shard": "C35",
           "method": "recipe",
-          "quantity": 156,
+          "quantity": 189,
           "craftsExpected": 78,
           "outputQuantity": 2,
           "pureReptile": 0,
@@ -342,12 +342,12 @@ exports[`export goldens > skyOceanInventoryTreeString: inventory cycle tree 1`] 
             {
               "shard": "C11",
               "method": "direct",
-              "quantity": 390
+              "quantity": 472
             },
             {
               "shard": "C23",
               "method": "direct",
-              "quantity": 156
+              "quantity": 189
             }
           ]
         }
@@ -358,7 +358,7 @@ exports[`export goldens > skyOceanInventoryTreeString: inventory cycle tree 1`] 
 `;
 
 exports[`export goldens > skyOceanInventoryTreeString: inventory tree, C67 x10 maxed 1`] = `
-"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA42PQQrCMBBF7zLrLFpsWputeAALrsRFSEca0DYmE1CKd3d004hIXP7hPR4zQxi070HBpm5AwAVpmF7To7EO+XKNeiRLd1BlIcB4faKwvTk0hMy1AqZILtJuwQS46LFDR/aM721HJgKow5zkqkyukt+5lcz3ih+9Mu31lov0+V4jH2IRuvoP/pgae9nmlDUbT2o0tJ9zAQAA
+"<SkyOceanRecipe>(V2):H4sIAAAAAAAAA43NsQrCMBDG8Xe5OUNTm2qzig9gwUkcQnrSgLZpcgGl+O5Gl0ZE4njH9+c3g++V60DCtl4DgytSP75Oh9pYjJ8pqIEM3UHygoF26kx+d7OoCeOuYTAGsoH2y4yBDQ5btGQu+L7NEBce5HFOuCrDVeKbW4m8V/zweOp1Jor04ZWleLAlaOs/9qe0OIgmk/BNLJ6TvHEtcwEAAA==
 
 {
   "shard": "C67",
@@ -379,12 +379,12 @@ exports[`export goldens > skyOceanInventoryTreeString: inventory tree, C67 x10 m
         {
           "shard": "C61",
           "method": "direct",
-          "quantity": 175
+          "quantity": 225
         },
         {
           "shard": "R6",
           "method": "direct",
-          "quantity": 175
+          "quantity": 225
         }
       ]
     },
