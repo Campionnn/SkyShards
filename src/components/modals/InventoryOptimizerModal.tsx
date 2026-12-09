@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, Ban, Calculator, ChevronDown, Check, ChevronRight, GripVertical, RefreshCw, RotateCcw } from "lucide-react";
 import { cn, DialogFrame, IconButton, InfoHint, KitButton, KitInput, ModalDialog, Portal } from "../ui";
-import { InventoryRecipeTreeNode, useTreeExpansion } from "../tree";
 import { CopyTreeModal } from "./CopyTreeModal";
 import { noFrillsTreeString, skyHanniTreeString } from "../results/treeExport";
 import { useCopyToClipboard } from "../../hooks";
 import { ShardLabel } from "../../features/shard";
+import { StaticFusionTree } from "../../features/calculator/tree/StaticFusionTree";
+import { useStaticTree } from "../../features/calculator/tree/useStaticTree";
 import { fusedCountToTierLevel } from "../../constants";
 import { formatLargeNumber, formatQuantity, formatTime, getRarityColor, type OptimizerSettings } from "../../utilities";
 import type { AbsorbStep, AttributeOptimization, CompletionStep, Rarity } from "../../services";
@@ -677,9 +678,9 @@ const CompletionRow = ({ index, step, data, ironManView, expanded, onToggle, for
   );
 };
 
-/** The step's fusion tree, as in the calculator's inventory results, with its own expand state and export. */
+/** The step's fusion tree, as the calculator's inventory tree (read-only: StaticFusionTree), with its own fold state and export. */
 const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Data; ironManView: boolean }) => {
-  const { expandedStates, toggle, expandAll, collapseAll } = useTreeExpansion(step);
+  const fold = useStaticTree(step.tree, step.quantity, data);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const copyToClipboard = useCopyToClipboard();
   const { tree } = step;
@@ -691,24 +692,10 @@ const StepTree = ({ step, data, ironManView }: { step: CompletionStep; data: Dat
         <KitButton onClick={() => setCopyModalOpen(true)} title="Export this step's fusion tree for the NoFrills or SkyHanni shard tracker">
           Copy Tree
         </KitButton>
-        <KitButton onClick={expandAll}>Expand All</KitButton>
-        <KitButton onClick={collapseAll}>Collapse All</KitButton>
+        <KitButton onClick={fold.expandAll}>Expand All</KitButton>
+        <KitButton onClick={fold.collapseAll}>Collapse All</KitButton>
       </div>
-      <div className="overflow-x-auto">
-        <div className="min-w-[760px]">
-          <InventoryRecipeTreeNode
-            tree={tree}
-            data={data}
-            isTopLevel
-            totalShardsProduced={step.quantity}
-            nodeId={`optimizer-${step.shardId}`}
-            expandedStates={expandedStates}
-            onToggle={toggle}
-            ironManView={ironManView}
-            remainingInventory={step.remainingInventory}
-          />
-        </div>
-      </div>
+      <StaticFusionTree fold={fold} data={data} ironManView={ironManView} label={`Fusion Tree: ${data.shards[step.shardId]?.name ?? step.shardId}`} />
 
       {/* Opens over the optimizer (top layer); Escape closes only this one. */}
       <CopyTreeModal

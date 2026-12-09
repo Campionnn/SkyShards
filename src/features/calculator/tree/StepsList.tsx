@@ -6,7 +6,7 @@ import { RowPanel } from "./Inspector";
 import { Equation, WaysChip } from "./RowParts";
 import { farmCost, type FuseStep } from "./steps";
 import { stepLabel } from "./rowText";
-import { RowName } from "./TreeList";
+import { RowName } from "./TreeRowShell";
 import { useTreeState } from "./treeState";
 import { useRowMenu } from "./useRowMenu";
 import { chipOf, chipWords } from "./ways";

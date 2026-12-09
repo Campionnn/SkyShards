@@ -5,6 +5,7 @@ import { ShardLabel } from "../../shard/ShardLabel";
 import type { LabelSize } from "../../shard/labelParts";
 import { useCalculator } from "../context";
 import type { TreeInput } from "./rows";
+import { useShardLabels } from "./shardLabels";
 import type { ChipInfo } from "./ways";
 
 // Small pieces of the Fusion Tree's rows, its steps, the pinned bar and the inspector. Inside a row (a treeitem / a step
@@ -13,7 +14,8 @@ import type { ChipInfo } from "./ways";
 
 /**
  * A shard name by id: `ShardLabel` with a small `shard` object from the visit's one label table (never a result's
- * `data.shards`: a new table per recalculation, which React 19 dev's render log diffs into memory).
+ * `data.shards`: a new table per recalculation, which React 19 dev's render log diffs into memory). Outside the calculator,
+ * the table of the ShardLabelsContext around it.
  */
 export const Label = ({
   id,
@@ -30,8 +32,7 @@ export const Label = ({
   truncate?: boolean;
   className?: string;
 }) => {
-  const { labels } = useCalculator();
-  const s = labels[id];
+  const s = useShardLabels()[id];
   if (!s) return <span className="text-fg-meta">{id}</span>;
   return (
     <ShardLabel
