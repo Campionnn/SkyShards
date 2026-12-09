@@ -75,18 +75,50 @@ const groupByShard = (trees: InventoryRecipeTree[]): TreeNode[][] => {
   return [...groups.values()];
 };
 
+const sumQuantity = (parts: TreeNode[]) => parts.reduce((sum, part) => sum + part.quantity, 0);
+
+/**
+ * What SkyOcean still asks for at a child exported with quantity `quantity`, under a parent exported
+ * with `parentQuantity` of which `parentMissing` isn't in the Hunting Box. SkyOcean (RecipeView,
+ * CraftHelperContext.amountThroughParents) credits a child with the share of the parent already
+ * covered: floor(quantity × covered / parentQuantity), in 32-bit floats like the Kotlin it mirrors.
+ */
+const skyOceanStillNeeded = (quantity: number, parentQuantity: number, parentMissing: number): number => {
+  const covered = Math.fround((parentQuantity - parentMissing) / Math.fround(parentQuantity));
+  return quantity - Math.min(Math.max(Math.floor(Math.fround(quantity * covered)), 0), quantity);
+};
+
+/**
+ * The quantity to export for a child the site needs `needed` of, so that SkyOcean, after crediting it
+ * for the parent's owned share, asks for exactly `needed`. Without an owned share it is `needed`.
+ */
+const scaleForSkyOcean = (needed: number, parentQuantity: number, parentMissing: number): number => {
+  if (parentMissing >= parentQuantity) return needed;
+  const estimate = Math.floor((needed * parentQuantity) / parentMissing);
+  for (const quantity of [estimate, estimate + 1, estimate - 1, estimate + 2]) {
+    if (quantity >= needed && skyOceanStillNeeded(quantity, parentQuantity, parentMissing) === needed) return quantity;
+  }
+  return estimate;
+};
+
 /**
  * The parts of one shard demand (taken from the inventory, farmed, crafted by one or more recipes)
- * as one SkyOcean node for the whole amount. SkyOcean has no "owned" node: it counts the shards in
- * the player's Hunting Box against each node's quantity itself, so an owned shard is a plain direct
- * node, and a crafted node's quantity includes the owned part while its inputs cover only what is
- * crafted. A tree without inventory parts exports exactly like skyOceanTreeString.
+ * as one SkyOcean node, the way SkyOcean reads a tree: each node's quantity is the whole amount, and
+ * SkyOcean takes what the player owns from their Hunting Box itself. When part of a node is owned,
+ * SkyOcean credits the node's inputs with that same share ("amount through parents"), so the inputs
+ * here are scaled up by quantity / missing: after SkyOcean's credit they ask for exactly what the
+ * site plans to craft. An owned shard is a plain direct node. A tree without inventory parts exports
+ * exactly like skyOceanTreeString.
+ *
+ * `quantity` is what this node is exported with (already scaled by its parent); the root's is its demand.
  */
-const inventoryToSkyOcean = (parts: TreeNode[]): SkyOceanTree => {
+const inventoryToSkyOcean = (parts: TreeNode[], quantity: number = sumQuantity(parts)): SkyOceanTree => {
   const shard = parts[0].shard;
-  const quantity = parts.reduce((sum, part) => sum + part.quantity, 0);
   const crafted = parts.filter((part) => part.method === "recipe" || part.method === "cycle");
   if (crafted.length === 0) return { shard, method: "direct", quantity };
+  // Not taken from the inventory: what SkyOcean will find missing in the Hunting Box at this node.
+  const missing = sumQuantity(parts.filter((part) => part.method !== "inventory"));
+  const input = (group: TreeNode[]) => inventoryToSkyOcean(group, scaleForSkyOcean(sumQuantity(group), quantity, missing));
 
   // One node can hold one method: the largest crafted part's. (Several recipes for one shard happen
   // when owned shards make an alternative cheaper for part of the amount; a cycle never shares.)
@@ -111,10 +143,12 @@ const inventoryToSkyOcean = (parts: TreeNode[]): SkyOceanTree => {
   const craftsExpected = recipes.reduce((sum, part) => sum + part.craftsNeeded, 0);
   const { outputQuantity } = main.recipe;
   // One recipe keeps its two inputs as they are (same shape as a plain export); several are merged by shard.
-  const inputs =
-    recipes.length === 1
-      ? main.inputs.map((input) => inventoryToSkyOcean(flattenParts(input)))
-      : groupByShard(recipes.flatMap((part) => part.inputs)).map(inventoryToSkyOcean);
+  // So is a recipe that takes the same shard twice once part of it is owned: SkyOcean hands out the Hunting
+  // Box in its own order, so two nodes of one shard could swap which is owned and which is crafted.
+  const [first, second] = main.inputs.map(flattenParts);
+  const ownedTwins = recipes.length === 1 && first[0].shard === second[0].shard && [...first, ...second].some((part) => part.method === "inventory");
+  const groups = recipes.length > 1 || ownedTwins ? groupByShard(recipes.flatMap((part) => part.inputs)) : [first, second];
+  const inputs = groups.map(input);
   return {
     shard,
     method: "recipe",
