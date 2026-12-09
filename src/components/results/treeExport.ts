@@ -66,6 +66,66 @@ const toSkyOcean = (tree: RecipeTree): SkyOceanTree => {
 /** A single tree node: an inventory tree without its split (array) nodes. A RecipeTree node is one too. */
 type TreeNode = Exclude<InventoryRecipeTree, InventoryRecipeTree[]>;
 
+const flattenParts = (tree: InventoryRecipeTree): TreeNode[] => (Array.isArray(tree) ? tree.flatMap(flattenParts) : [tree]);
+
+/** Input trees grouped by shard, in first-seen order: several crafted parts of one shard share one list of inputs. */
+const groupByShard = (trees: InventoryRecipeTree[]): TreeNode[][] => {
+  const groups = new Map<string, TreeNode[]>();
+  for (const part of trees.flatMap(flattenParts)) groups.set(part.shard, [...(groups.get(part.shard) ?? []), part]);
+  return [...groups.values()];
+};
+
+/**
+ * The parts of one shard demand (taken from the inventory, farmed, crafted by one or more recipes)
+ * as one SkyOcean node for the whole amount. SkyOcean has no "owned" node: it counts the shards in
+ * the player's Hunting Box against each node's quantity itself, so an owned shard is a plain direct
+ * node, and a crafted node's quantity includes the owned part while its inputs cover only what is
+ * crafted. A tree without inventory parts exports exactly like skyOceanTreeString.
+ */
+const inventoryToSkyOcean = (parts: TreeNode[]): SkyOceanTree => {
+  const shard = parts[0].shard;
+  const quantity = parts.reduce((sum, part) => sum + part.quantity, 0);
+  const crafted = parts.filter((part) => part.method === "recipe" || part.method === "cycle");
+  if (crafted.length === 0) return { shard, method: "direct", quantity };
+
+  // One node can hold one method: the largest crafted part's. (Several recipes for one shard happen
+  // when owned shards make an alternative cheaper for part of the amount; a cycle never shares.)
+  const main = crafted.reduce((largest, part) => (part.quantity > largest.quantity ? part : largest));
+  if (main.method === "cycle") {
+    const outputQuantity = main.steps[0].recipe.outputQuantity;
+    return {
+      shard,
+      method: "cycle",
+      quantity,
+      craftsExpected: main.craftsNeeded,
+      outputQuantity,
+      pureReptile: main.quantity / outputQuantity,
+      steps: main.steps.map((step) => ({ shard: step.outputShard, inputs: step.recipe.inputs })),
+      inputRecipe: main.inputRecipe ? inventoryToSkyOcean(flattenParts(main.inputRecipe)) : undefined,
+      cycleInputs: main.cycleInputs.map((input) => inventoryToSkyOcean(flattenParts(input))),
+    };
+  }
+
+  const recipes = crafted.filter((part) => part.method === "recipe");
+  const craftedQuantity = recipes.reduce((sum, part) => sum + part.quantity, 0);
+  const craftsExpected = recipes.reduce((sum, part) => sum + part.craftsNeeded, 0);
+  const { outputQuantity } = main.recipe;
+  // One recipe keeps its two inputs as they are (same shape as a plain export); several are merged by shard.
+  const inputs =
+    recipes.length === 1
+      ? main.inputs.map((input) => inventoryToSkyOcean(flattenParts(input)))
+      : groupByShard(recipes.flatMap((part) => part.inputs)).map(inventoryToSkyOcean);
+  return {
+    shard,
+    method: "recipe",
+    quantity,
+    craftsExpected,
+    outputQuantity,
+    pureReptile: (craftedQuantity - craftsExpected * outputQuantity) / outputQuantity,
+    inputs,
+  };
+};
+
 /**
  * Sum node quantities by `keyOf(node)`, visiting every node (keyOf returns null to skip one).
  * Takes inventory trees too: split nodes are walked into, and inventory leaves have no children.
@@ -110,6 +170,9 @@ const toMaterialList = (quantities: Map<string, number>, data: Data): MaterialLi
   Array.from(quantities, ([shardId, needed]) => ({ name: data.shards[shardId].name, needed }));
 
 export const skyOceanTreeString = (tree: RecipeTree): string => encode("<SkyOceanRecipe>(V2):", toSkyOcean(tree));
+
+/** An inventory result's tree for SkyOcean, which counts the player's owned shards itself (see inventoryToSkyOcean). */
+export const skyOceanInventoryTreeString = (tree: InventoryRecipeTree): string => encode("<SkyOceanRecipe>(V2):", inventoryToSkyOcean(flattenParts(tree)));
 
 /**
  * Every node, tagged with how it is obtained. With `countOwned`, shards taken from the inventory
