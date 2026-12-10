@@ -233,6 +233,8 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
           { value: "amount", label: "Amount" },
           { value: "method", label: "Method" },
         ]}
+        // 44 px on touch, beside Copy Materials (as the Fusion Tree's Tree | Steps).
+        className="pointer-coarse:[&_button]:min-h-10"
       />
     ) : null;
 
