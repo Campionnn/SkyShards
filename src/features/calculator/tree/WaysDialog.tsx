@@ -1,18 +1,20 @@
 import { useId, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { DialogFrame, KitInput, ModalDialog } from "../../../components/ui";
+import { DialogFrame, KitInput, KitLabel, ModalDialog, Pill } from "../../../components/ui";
 import type { RecipeOptionCost } from "../../../engine/recipeOptions";
 import { useCalculator } from "../context";
 import { plural } from "../format";
 import { Label } from "./RowParts";
 import { viewWays } from "./ways";
 import { WaysEntryList } from "./WaysGroupList";
-import { groupWays, waysEntries, type WaysEntry } from "./waysGroups";
+import { groupWays, waysEntries } from "./waysGroups";
+import { EachText, WayEquation } from "./WaysParts";
 
 // Variant B of the grouped ways (owner 2026-12-09: "try both"): the old Alternative Recipes dialog on the kit — title
-// "Alternative Recipes for <Shard>", the search "Search by input shard name or family...", farming / buying first, then
-// every group ("Alligator (67 recipes)") with its way, the whole-plan delta, Use this (pins and closes) and a partner picker;
-// the old footer. Opened from the inspector's "All N groups" (?ways=dialog); Escape and ✕ close it, focus goes back.
+// "Alternative Recipes for <Shard>", the search "Search by input shard name or family...", the way in use, farming / buying,
+// then every group ("Alligator (67 recipes)") with its best other way, the whole-plan delta, Use this (pins and closes) and a
+// partner picker; the old footer. Opened from the inspector's "All N groups" (?ways=dialog); Escape and ✕ close it, focus
+// goes back.
 
 /** The search takes the first focus on a mouse (a phone's keyboard would cover the list). */
 const finePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
@@ -23,11 +25,11 @@ export const WaysDialog = ({ shard, raw, onClose }: { shard: string; raw: readon
   const [query, setQuery] = useState("");
   const grouped = useMemo(() => groupWays(raw, (shardId) => byId.get(shardId), query), [raw, byId, query]);
   const ways = viewWays(raw);
-  // The way in use when it is farming / buying: first, as "Current" (the old dialog listed it too).
-  const currentDirect = !query.trim() && ways?.direct?.isCurrent ? ways.direct : null;
-  const entries: WaysEntry[] = [...(currentDirect ? [{ kind: "direct" as const, option: currentDirect }] : []), ...waysEntries(grouped)];
+  const searching = query.trim() !== "";
+  const entries = waysEntries(grouped);
   const recipes = grouped.groups.reduce((sum, group) => sum + group.options.length, 0);
-  const direct = grouped.direct ?? currentDirect;
+  // Farming / buying counts in the footer also when it is the way in use (shown under "In this plan").
+  const direct = grouped.direct ?? (!searching && ways?.direct?.isCurrent ? ways.direct : null);
   const impossible = ways?.impossible ?? 0;
 
   return (
@@ -64,19 +66,32 @@ export const WaysDialog = ({ shard, raw, onClose }: { shard: string; raw: readon
             <span className="tabular-nums">
               {direct ? "1 direct + " : ""}
               {plural(recipes, "fusion recipe")}
-              {query.trim() && " (filtered)"}
+              {searching && " (filtered)"}
             </span>
           </div>
         }
       >
+        {/* The way in use (each group shows its best other way; the partner lists mark this one "Current"). */}
+        {!searching && ways?.current && (
+          <section className="space-y-1 border-b border-line pb-3">
+            <KitLabel>In this plan</KitLabel>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <WayEquation option={ways.current} shard={shard} />
+              <EachText option={ways.current} className="text-meta" />
+              <Pill tone="select" className="ml-auto">
+                Current
+              </Pill>
+            </div>
+          </section>
+        )}
         {entries.length === 0 ? (
           <p className="py-8 text-center text-secondary text-fg-muted">
-            {query.trim() ? `No alternatives found matching “${query.trim()}”` : "No alternatives found"}
+            {searching ? `No alternatives found matching “${query.trim()}”` : "No alternatives found"}
           </p>
         ) : (
           <WaysEntryList shard={shard} entries={entries} layout="dialog" onUsed={onClose} />
         )}
-        {impossible > 0 && !query.trim() && <p className="text-meta text-fg-meta">{plural(impossible, "other way")} can’t be made with your settings.</p>}
+        {impossible > 0 && !searching && <p className="text-meta text-fg-meta">{plural(impossible, "other way")} can’t be made with your settings.</p>}
       </DialogFrame>
     </ModalDialog>
   );

@@ -10,7 +10,7 @@ import { EachText, PartnerText, PlanDelta, WayEquation } from "./WaysParts";
 import { filterPartners, optionKey, type WaysEntry, type WaysGroup } from "./waysGroups";
 
 // The grouped "other ways" (owner 2026-12-09; the old Alternative Recipes dialog's groups): farming / buying first, then one
-// entry per group of recipes sharing an input — "Caiman (39 recipes)", the way it shows (the current one, else its best) with
+// entry per group of recipes sharing an input — "Caiman (39 recipes)", the way it shows (its best other than the one in use) with
 // a partner picker to switch to another recipe of the group, the whole-plan delta and Use this. The inspector lists the top
 // few (and all of them in place, variant A); the Alternative Recipes dialog (variant B) lists them all, wider.
 
@@ -76,7 +76,7 @@ const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: Re
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="focus-ring flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control border border-line-control bg-surface-well px-2 py-1 text-left transition-colors duration-(--duration-hover) hover:bg-surface-hover pointer-coarse:min-h-11"
+        className="focus-ring flex min-h-8 w-full min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-control border border-line-control bg-surface-well px-2 py-1 text-left transition-colors duration-(--duration-hover) select-none hover:bg-surface-hover pointer-coarse:min-h-11"
       >
         <span className="min-w-0 flex-1">
           <PartnerText option={chosen} groupKey={group.key} tags={false} />
@@ -129,7 +129,7 @@ const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: Re
                       onPick(option);
                       close();
                     }}
-                    className="items-center px-2"
+                    className="touch-manipulation items-center px-2 select-none"
                   >
                     <span className="min-w-0 flex-1">
                       <PartnerText option={option} groupKey={group.key} />

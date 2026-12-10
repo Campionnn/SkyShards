@@ -45,16 +45,16 @@ describe("groupWays (made-up options)", () => {
   const never = option(r("G", "B"), Infinity);
   const all = [kBest, cBest, current, cOther, farm, kOther, kFourth, never];
 
-  it("lists farming first, then the groups by the number they show; the current one shown in its group", () => {
+  it("lists farming first, then the groups by the number they show: each group's best way other than the one in use", () => {
     const { direct, groups } = groupWays(all, infoOf);
     expect(direct).toBe(farm);
     expect(groups.map((g) => g.key)).toEqual(["K", "C"]);
     const [k, c] = groups;
-    // K holds the current recipe: it shows it (and its number) even though B + K is cheaper per shard.
+    // K holds the current recipe ("In this plan" shows it): it shows its best other way, B + K, and its number.
     expect(k.current).toBe(current);
-    expect(k.shown).toBe(current);
+    expect(k.shown).toBe(kBest);
     expect(k.best).toBe(kBest);
-    expect(k.planDelta).toBe(0.01);
+    expect(k.planDelta).toBe(-0.2);
     expect(k.options).toEqual([kBest, current, kOther, kFourth]);
     expect(c.shown).toBe(cBest);
     expect(c.planDelta).toBe(0.5);
@@ -84,10 +84,14 @@ describe("groupWays (made-up options)", () => {
     expect(groupWays([option(null, Infinity), option(r("A", "B"), 6)], infoOf).direct).toBeNull();
   });
 
-  it("keeps one of the current recipe and its mirror", () => {
+  it("keeps one of the current recipe and its mirror; a group of just the current recipe shows it", () => {
     const mirror = option(r("A", "K"), 10, { isCurrent: true });
     const { groups } = groupWays([current, mirror, kBest], infoOf);
     expect(groups[0].options.filter((o) => o.isCurrent)).toHaveLength(1);
+    expect(groups[0].shown).toBe(kBest);
+    const alone = groupWays([current, cBest], infoOf).groups.find((g) => g.current)!;
+    expect(alone.shown).toBe(current);
+    expect(alone.planDelta).toBe(0.01);
   });
 
   it("searches by either input's name or family, farming by its words", () => {
@@ -159,16 +163,19 @@ describe("the engine's grouped answers (planScope groups)", () => {
     expect(groups.length).toBeGreaterThanOrEqual(min);
     expect(groups.length).toBeLessThanOrEqual(max);
     for (const group of groups) {
+      // Every group shows a way the engine re-planned: its best other than the one in use (the runner-up in the current one's group).
       expect(group.planDelta, group.key).not.toBeNull();
-      expect(group.shown).toBe(group.current ?? group.best);
+      const others = group.options.filter((o) => !o.isCurrent);
+      if (others.length) expect(group.shown.unitCostWithInventory).toBe(Math.min(...others.map((o) => o.unitCostWithInventory)));
+      else expect(group.shown).toBe(group.current);
       expect(group.options[0]).toBe(group.best);
     }
     for (let i = 1; i < groups.length; i++) expect(groups[i].planDelta!).toBeGreaterThanOrEqual(groups[i - 1].planDelta!);
     if (direct) expect(direct.planDelta).toBeDefined();
-    // The tree's chip: the best whole-plan delta among the other ways = the best group's (or farming's).
-    const planned = [...groups.map((g) => g.best).filter((best) => !best.isCurrent), ...(direct ? [direct] : [])];
-    if (planned.length) {
-      expect(viewWays(options)!.planDelta).toBeCloseTo(Math.min(...planned.map((o) => o.planDelta!)), 9);
+    // The tree's chip: the best whole-plan delta among the other ways = the top group's number (or farming's).
+    const numbers = [...groups.filter((g) => !g.shown.isCurrent).map((g) => g.planDelta!), ...(direct ? [direct.planDelta!] : [])];
+    if (numbers.length) {
+      expect(viewWays(options)!.planDelta).toBeCloseTo(Math.min(...numbers), 9);
       expect(chipOf(options, false, true)?.delta?.text).toMatch(/ total$/);
     }
   });
@@ -176,7 +183,7 @@ describe("the engine's grouped answers (planScope groups)", () => {
   it("re-plans one picked partner on demand (planScope current)", () => {
     const ctx = engine.context(PARAMS, []).context;
     const { groups } = groupWays(answer("C1", 94), realInfo);
-    const group = groups.find((g) => g.options.length > 2)!;
+    const group = groups.find((g) => !g.current && g.options.length > 2)!;
     const picked = group.options[2];
     expect(picked.planDelta).toBeUndefined();
     const again = recipeOptions(ctx, { shardId: "C1", currentRecipe: picked.recipe, targets: [{ shard: "C1", quantity: 94 }], planScope: "current" });

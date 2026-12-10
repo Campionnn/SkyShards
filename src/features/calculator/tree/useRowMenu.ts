@@ -6,6 +6,7 @@ import { sheetLinks } from "../../shard/sheetLinks";
 import { useCalculator } from "../context";
 import { useTreeState } from "./treeState";
 import { viewWays } from "./ways";
+import { useDontUseInventory } from "./waysActions";
 
 // A tree row's / step's right-click menu (also Shift+F10 on the focused row; mockup-spec §3): Ways to make <Shard>… ·
 // Farm instead / Buy instead · Don't use my inventory for this · Copy name · Open in Recipes. Shortcuts only: every item is
@@ -24,6 +25,7 @@ export const useRowMenu = () => {
   const { labels, ironManView, useInventory, inventory } = useCalculator();
   const { options, pin } = useTreeState();
   const copy = useCopyWithToast();
+  const dontUse = useDontUseInventory();
   return useCallback(
     ({ shard, made, onWays }: RowMenuTarget): ContextMenuEntry[] => {
       const name = labels[shard]?.name;
@@ -43,7 +45,7 @@ export const useRowMenu = () => {
         entries.push({
           label: "Don’t use my inventory for this",
           icon: createElement(PackageX),
-          onSelect: () => inventory.setDisabled(new Set([...inventory.disabled, shard])),
+          onSelect: () => dontUse(shard),
         });
       entries.push(
         { separator: true },
@@ -52,6 +54,6 @@ export const useRowMenu = () => {
       );
       return entries;
     },
-    [labels, ironManView, useInventory, inventory, options, pin, copy],
+    [labels, ironManView, useInventory, inventory, options, pin, copy, dontUse],
   );
 };

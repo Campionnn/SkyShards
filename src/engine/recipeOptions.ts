@@ -23,7 +23,7 @@ export interface RecipeOptionCost {
    * The whole request re-planned with this shard pinned to this option: its objective (cost +
    * keep value of the inventory used) minus the unpinned plan's (which may already have
    * switched recipes for owned shards, so even the current option can be > 0). Only for the
-   * PLAN_DELTA_OPTIONS cheapest options and the current one (`planScope` "groups": the best of each recipe group, farming
+   * PLAN_DELTA_OPTIONS cheapest options and the current one (`planScope` "groups": the best other option of each recipe group, farming
    * and the current one instead). The shards that use this one keep their recipes
    * (an override's full effect may re-route them too), so this is the option's local effect.
    */
@@ -42,7 +42,8 @@ export interface RecipeOptionsRequest {
   keepValue?: (shard: ShardId) => number;
   /**
    * Which options get a `planDelta`: "cheapest" (default) the PLAN_DELTA_OPTIONS cheapest + the current one; "groups" the
-   * best of each recipe group (engine/recipeGroups: the inspector's grouped "other ways"), farming / buying and the current one;
+   * best option of each recipe group other than the current one (engine/recipeGroups: the inspector's grouped "other ways"; in the
+   * current one's group, its runner-up), farming / buying and the current one;
    * "current" only the current one (a partner picked in a group: pass it as `currentRecipe`).
    */
   planScope?: "cheapest" | "groups" | "current";
@@ -130,7 +131,13 @@ export const recipeOptions = (
       planScope === "current"
         ? [current]
         : grouped
-          ? [...new Set([current, ...(grouped.direct ? [grouped.direct] : []), ...grouped.groups.map((group) => group.options[0])])]
+          ? [
+              ...new Set([
+                current,
+                ...(grouped.direct ? [grouped.direct] : []),
+                ...grouped.groups.flatMap((group) => group.options.filter((option) => !option.isCurrent).slice(0, 1)),
+              ]),
+            ]
           : [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
     for (const option of chosen) {
       if (!Number.isFinite(option.unitCost) && !Number.isFinite(option.unitCostWithInventory)) continue;

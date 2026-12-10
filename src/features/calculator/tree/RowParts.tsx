@@ -58,28 +58,31 @@ export const Equation = ({ inputs, operator = "=", className }: { inputs: readon
 );
 
 /**
- * "68 other ways  +7 sec total": how many other ways and what the best one does to the whole plan (gain when cheaper). A
- * pointer shortcut to the inspector; a bone while the ways are being priced.
+ * "68 other ways  +7 sec total": how many other ways and what the best one does to the whole plan. A pointer shortcut to the
+ * inspector; a bone while the ways are being priced. Emphasis only when a cheaper way exists (the gain chip); otherwise it
+ * stays in the meta tone, so the rows that can be improved stand out (critique 2026-12-09 §4).
  */
 export const WaysChip = ({ chip, name, open, onOpen }: { chip: ChipInfo | undefined; name: string; open: boolean; onOpen: () => void }) => {
   if (chip === undefined) return <Bone className="h-6 w-28 animate-pulse motion-reduce:animate-none" />;
+  const gain = !!chip.delta?.cheaper;
   return (
     <KitTooltip label={`Compare the ways to make ${name}`} hint={chip.delta ? `The best other way: ${chip.delta.text}` : undefined} side="top">
       <ChipButton
         as="span"
         data-ways-chip
+        data-ways-gain={gain || undefined}
         selected={open}
+        tone={gain ? "gain" : "neutral"}
         onClick={(e) => {
           e.stopPropagation();
           onOpen();
         }}
+        className={cn(!open && !gain && "border-line bg-transparent font-normal text-fg-meta")}
       >
         <span>
           {chip.count.toLocaleString("en-US")} other {chip.count === 1 ? "way" : "ways"}
         </span>
-        {chip.delta && (
-          <span className={cn("tabular-nums", chip.delta.cheaper ? "text-gain" : open ? "text-select-fg" : "text-fg-body")}>{chip.delta.text}</span>
-        )}
+        {chip.delta && <span className={cn("tabular-nums", gain && "font-semibold")}>{chip.delta.text}</span>}
       </ChipButton>
     </KitTooltip>
   );

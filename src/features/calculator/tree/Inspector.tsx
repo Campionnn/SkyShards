@@ -9,6 +9,7 @@ import { Label } from "./RowParts";
 import { pricedShards, usageOf } from "./rows";
 import { useTreeState } from "./treeState";
 import { viewWays } from "./ways";
+import { useDontUseInventory } from "./waysActions";
 import { WaysDialog } from "./WaysDialog";
 import { WaysEntryList } from "./WaysGroupList";
 import { groupWays, waysEntries } from "./waysGroups";
@@ -58,6 +59,7 @@ const AllGroups = ({ shard, raw, scroll }: { shard: string; raw: readonly Recipe
 export const InspectorBody = ({ shard, variant, onClose }: { shard: string; variant: "panel" | "rail"; onClose?: () => void }) => {
   const { overrides, ironManView, useInventory, inventory, byId } = useCalculator();
   const { rows, options, all, setAll, pin, unpin, takeFocusAfterPin } = useTreeState();
+  const dontUse = useDontUseInventory();
   const box = useRef<HTMLDivElement>(null);
   const pinned = overrides.some((o) => o.shardId === shard);
   // After Use this / Farm instead: focus stays here, on "Use the cheapest again".
@@ -163,9 +165,7 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
         {ways?.current?.recipe && ways.direct && (
           <LinkButton onClick={() => pin(shard, null, { focus: true })}>{ironManView ? "Farm instead" : "Buy instead"}</LinkButton>
         )}
-        {useInventory && owned > 0 && !inventory.disabled.has(shard) && (
-          <LinkButton onClick={() => inventory.setDisabled(new Set([...inventory.disabled, shard]))}>Don’t use my inventory for this</LinkButton>
-        )}
+        {useInventory && owned > 0 && !inventory.disabled.has(shard) && <LinkButton onClick={() => dontUse(shard)}>Don’t use my inventory for this</LinkButton>}
         {pinned && (
           <LinkButton data-unpin onClick={() => unpin(shard)}>
             Use the cheapest again

@@ -45,7 +45,11 @@ describe('recipeOptions planScope "groups"', () => {
   it("re-plans the best way of every group, farming and the current one; the default scope is unchanged", () => {
     const grouped = optionsFor("E30", "groups");
     const { direct, groups } = groupRecipeOptions(grouped);
-    for (const group of groups) expect(group.options[0].planDelta, group.key).toBeDefined();
+    // Every group's best way other than the current one (in the current one's group: its runner-up) has a plan delta.
+    for (const group of groups) {
+      const best = group.options.find((o) => !o.isCurrent);
+      if (best) expect(best.planDelta, group.key).toBeDefined();
+    }
     if (direct && Number.isFinite(direct.unitCost)) expect(direct.planDelta).toBeDefined();
     expect(grouped.find((o) => o.isCurrent)!.planDelta).toBeDefined();
     // Same prices either way; only which options carry a plan delta differs.

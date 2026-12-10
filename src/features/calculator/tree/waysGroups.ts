@@ -5,9 +5,10 @@ import type { Recipe, Shard } from "../../../types/types";
 // The inspector's grouped "other ways" (owner 2026-12-09: "the grouping ... was an important UX"; the old Alternative
 // Recipes dialog, d50df21^ modals/alternativeOptions.ts): the shard's recipes grouped by their most common input
 // (engine/recipeGroups, the same grouping the engine re-plans one option of per group with planScope "groups"), farming /
-// buying apart and first. One number, one order: each group shows one way (the current one when the group holds it, else
-// its best) with its whole-plan delta, and the groups are sorted by that number. A group's partner list is best first ("each"
-// only), with the interchangeable partners of a reptile line moved to the bottom so they don't crowd the top.
+// buying apart and first. One number, one order: each group shows one way (its best other than the one in use, which the
+// engine re-planned) with its whole-plan delta, the groups are sorted by that number, and the tree's chip shows the top one.
+// A group's partner list is best first ("each" only; the way in use marked "Current"), with the interchangeable partners of
+// a reptile line moved to the bottom so they don't crowd the top.
 
 export type ShardInfo = Pick<Shard, "name" | "family" | "rarity">;
 export type ShardInfoOf = (id: string) => ShardInfo | undefined;
@@ -17,11 +18,11 @@ export interface WaysGroup {
   key: string;
   /** Its recipes that can be made, in the partner list's order: best first, reptile lines' other partners last. */
   options: RecipeOptionCost[];
-  /** The cheapest per shard (the one the engine re-planned). */
+  /** The cheapest per shard. */
   best: RecipeOptionCost;
   /** The recipe in use, when this group holds it. */
   current: RecipeOptionCost | null;
-  /** The way the group shows: the current one, else the best. */
+  /** The way the group shows: its cheapest other than the one in use (the one the engine re-planned); the current one only in a group of just it. */
   shown: RecipeOptionCost;
   /** The shown way's whole-plan delta (the group's number and sort key); null when the engine gave none. */
   planDelta: number | null;
@@ -106,7 +107,9 @@ const groupView = (key: string, recipes: readonly RecipeOptionCost[], infoOf: Sh
   if (first >= 0) for (let i = made.length - 1; i > first; i--) if (made[i].isCurrent) made.splice(i, 1);
   if (made.length === 0) return null;
   const current = made.find((option) => option.isCurrent) ?? null;
-  const shown = current ?? made[0];
+  // Its best way other than the one in use ("In this plan" shows that; the engine re-plans this one): only a group of just
+  // the current recipe shows it.
+  const shown = made.find((option) => !option.isCurrent) ?? made[0];
   return {
     key,
     options: ordered ? partnerOrder(made, key, infoOf) : made,
