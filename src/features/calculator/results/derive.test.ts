@@ -5,20 +5,31 @@ import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJs
 import type { CalculationFormData } from "../../../schemas";
 import { inventoryUsedByOutcome, outcomeTargetsOf } from "../outcome";
 import type { Target } from "../targets";
+import { shardSource } from "../../../services/rateModel";
+import { costText } from "../format";
 import {
   coinParts,
   coinsSavedOf,
+  craftingParts,
+  cutGroups,
   forestEssenceOf,
   heroText,
   inventoryUsedRows,
   kpiOf,
+  materialGroups,
+  materialPhrases,
   materialsOf,
   materialsTotal,
+  methodText,
   neededShards,
   producedText,
+  shownRowCount,
+  showAllText,
+  sortMaterials,
   statusText,
   suggestionOf,
   usedSummary,
+  type MaterialRow,
   type SuggestionInputs,
 } from "./derive";
 
@@ -181,6 +192,85 @@ describe("Materials Needed", () => {
     const essence = forestEssenceOf(outcome.result.totalQuantities, outcome.data, outcome.params);
     expect(essence).toBeGreaterThan(0);
     expect(forestEssenceOf(outcome.result.totalQuantities, outcome.data, { ...outcome.params, noWoodenBait: true })).toBeNull();
+  });
+
+  it("Time | Amount | Method: biggest time first, today's amount order, sections by how the shards are obtained", async () => {
+    const form = multi(IRONMAN, THREE);
+    const outcome = await standard(form);
+    const rows = materialsOf(outcome, targetsOf(outcome, form), true);
+    for (const row of rows) expect(row.method).toBe(shardSource(outcome.data.shards[row.shard].internal_id)?.rateMethod ?? null);
+    const time = sortMaterials(rows, "time");
+    expect(time.map((r) => r.cost)).toEqual([...rows.map((r) => r.cost)].sort((a, b) => b - a));
+    expect(sortMaterials(rows, "amount")).toEqual(rows);
+    const groups = materialGroups(rows);
+    expect(groups.flatMap((g) => g.rows).length).toBe(rows.length);
+    for (const group of groups) {
+      expect(group.label).toBe(methodText(group.method));
+      expect(group.count).toBe(group.rows.length);
+      expect(group.cost).toBeCloseTo(materialsTotal(group.rows), 9);
+      expect(group.rows.every((r) => r.method === group.method)).toBe(true);
+    }
+    const known = groups.filter((g) => g.method !== null).map((g) => g.cost);
+    expect(known).toEqual([...known].sort((a, b) => b - a));
+    expect(methodText("black_hole")).toBe("Pocket Black Hole");
+    expect(methodText(null)).toBe("Other");
+  });
+
+  it("sections: Other last; long lists cut across sections with whole-section headers", () => {
+    const row = (shard: string, cost: number, method: MaterialRow["method"]): MaterialRow => ({
+      shard,
+      quantity: 1,
+      rate: 1,
+      cost,
+      fromInventory: 0,
+      byTarget: [],
+      method,
+    });
+    const groups = materialGroups([row("A", 1, "lasso"), row("B", 9, null), row("C", 5, "black_hole"), row("D", 2, "lasso"), row("E", 4, "black_hole")]);
+    expect(groups.map((g) => [g.label, g.rows.map((r) => r.shard), g.cost])).toEqual([
+      ["Pocket Black Hole", ["C", "E"], 9],
+      ["Lasso", ["D", "A"], 3],
+      ["Other", ["B"], 9],
+    ]);
+    expect(cutGroups(groups, 3).map((g) => [g.rows.map((r) => r.shard), g.count, g.cost])).toEqual([
+      [["C", "E"], 2, 9],
+      [["D"], 2, 3],
+    ]);
+    expect(shownRowCount(12, false)).toBe(12);
+    expect(shownRowCount(38, false)).toBe(10);
+    expect(shownRowCount(38, true)).toBe(38);
+    expect(showAllText(12, false, "shard")).toBeNull();
+    expect(showAllText(38, false, "shard")).toBe("Show all 38 shards");
+    expect(showAllText(38, true, "shard")).toBe("Show fewer");
+  });
+
+  it("row meta: how it is obtained, which target, what the inventory does (corrections #12)", () => {
+    const row: MaterialRow = { shard: "R42", quantity: 70, rate: 100, cost: 0.7, fromInventory: 0, byTarget: [], method: "black_hole" };
+    expect(materialPhrases(row, { method: true, forTarget: null, owned: 0 })).toEqual(["Pocket Black Hole"]);
+    expect(materialPhrases(row, { method: false, forTarget: "Tiamat", owned: 404 })).toEqual(["for Tiamat", "you own 404"]);
+    expect(materialPhrases({ ...row, fromInventory: 100 }, { method: true, forTarget: null, owned: 0 })).toEqual([
+      "Pocket Black Hole",
+      "170 needed",
+      "100 from inventory",
+    ]);
+    expect(materialPhrases({ ...row, method: null }, { method: true, forTarget: null, owned: 0 })).toEqual([]);
+  });
+
+  it("the last line: + crafting = the KPI's total, in the KPI's own numbers", async () => {
+    for (const [form, ironMan] of [
+      [single(IRONMAN, "L6", 24), true],
+      [single(NORMAL, "L6", 24), false],
+    ] as const) {
+      const outcome = await standard(form);
+      const kpi = kpiOf(outcome, targetsOf(outcome, form), ironMan)!;
+      expect(kpi.craftTime).toBeGreaterThan(0);
+      expect(craftingParts(kpi, ironMan)).toEqual({ craft: costText(kpi.craftTime, ironMan), total: costText(kpi.total, ironMan) });
+    }
+    const kpi = { targets: 44, perShard: 0, total: 79 + 11 / 60, produced: 2230, fusions: 2089, craftTime: 28 / 60 };
+    expect(craftingParts(kpi, true)).toEqual({ craft: "28 min", total: "3 d 7 hr 11 min" });
+    expect(craftingParts({ ...kpi, total: 2_040_000, craftTime: 63_000 }, false)).toEqual({ craft: "63K coins", total: "2.04M coins" });
+    expect(craftingParts({ ...kpi, craftTime: 0 }, true)).toBeNull();
+    expect(craftingParts(null, true)).toBeNull();
   });
 
   it("no fished materials: no Forest Essence", async () => {

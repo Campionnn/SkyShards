@@ -1,23 +1,40 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Copy } from "lucide-react";
-import { Card, cn, IconButton, InfoHint, KitButton } from "../../../components/ui";
+import { Card, cn, IconButton, InfoHint, KitButton, KitLabel, LinkButton, Segmented } from "../../../components/ui";
 import { CopyTreeModal } from "../../../components/modals";
 import { noFrillsMaterialsString, noFrillsTreesString, skyHanniMaterialsString, skyHanniTreesString } from "../../../components/results/treeExport";
 import { useCopyToClipboard } from "../../../hooks";
 import type { CalculationOutcome } from "../../../pages/calculator/calculations";
 import type { InventoryRecipeTree } from "../../../types/types";
-import { formatLargeNumber } from "../../../utilities";
+import { formatLargeNumber, loadMaterialsSort, saveMaterialsSort, type MaterialsSort } from "../../../utilities";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
 import { costText, plural, rateText } from "../format";
-import { forestEssenceOf, materialsOf, materialsTotal, type MaterialRow } from "./derive";
+import {
+  craftingParts,
+  cutGroups,
+  forestEssenceOf,
+  kpiOf,
+  materialGroups,
+  materialPhrases,
+  materialsOf,
+  materialsTotal,
+  shownRowCount,
+  showAllText,
+  sortMaterials,
+  type MaterialGroup,
+  type MaterialRow,
+} from "./derive";
 
-// Materials Needed (mockup-spec §3, F44–F46, F59–F61, F65): what to farm (Ironman) or buy (Normal), most first — qty× ·
-// shard · rate · value. Use Inventory: "170 needed · 100 from inventory" under rows the inventory covers part of
-// (corrections #12). 2+ targets: a row needed by several expands in place to its per-target split (replaces the "i" +
-// Material Usage Breakdown dialog), a row needed by one says which; "Copy Materials" opens today's Copy dialog with
-// today's exports (byte-identical: the same treeExport calls as CalculationResults). Forest Essence for the bait under
-// the list (none with Exclude Wooden Bait). Hidden when nothing is left to farm or buy.
+// Materials Needed (mockup-spec §3, F44–F46, F59–F61, F65; S4 follow-up critique §2): what to farm (Ironman) or buy
+// (Normal) — qty× · shard · rate · value — in the order the player picks: "Time | Amount | Method" (Normal "Cost | …";
+// remembered in `calculator_materials_sort`): the biggest time / cost first, the most first (today's order), or sections by
+// how the shards are obtained ("Pocket Black Hole · 9 shards · 6 hr 12 min"). Row meta: how it is obtained (outside the
+// sections), "for Tiamat" (2+ targets, one needs it), "170 needed · 100 from inventory" (Use Inventory; corrections #12) or
+// "you own 404" (without it). 13+ rows: the first 10 and "Show all 38 shards". 2+ targets: a row needed by several expands
+// in place to its per-target split; "Copy Materials" opens today's Copy dialog with today's exports (byte-identical). The
+// last line reconciles with the KPI strip ("+ 28 min crafting = 3 d 7 hr 11 min"); Forest Essence for the bait beside it.
+// Hidden when nothing is left to farm or buy (one target).
 
 // Two columns only where a column still fits qty · name · rate · value without cutting the name.
 const COLS = "grid gap-x-6 @min-[46rem]/mat:grid-cols-2 @min-[72rem]/mat:grid-cols-3";
@@ -84,6 +101,8 @@ const MaterialItem = ({
   expanded,
   onToggle,
   ironManView,
+  showMethod,
+  owned,
 }: {
   row: MaterialRow;
   multi: boolean;
@@ -92,6 +111,10 @@ const MaterialItem = ({
   expanded: boolean;
   onToggle: () => void;
   ironManView: boolean;
+  /** Say how it is obtained (not inside a method's section, which says it already). */
+  showMethod: boolean;
+  /** Owned copies to mention ("you own 404"): only when the shown plan didn't use the inventory. */
+  owned: number;
 }) => {
   const { labels } = useCalculator();
   const nameOf = (id: string) => labels[id]?.name ?? id;
@@ -99,11 +122,7 @@ const MaterialItem = ({
   const split = multi && row.byTarget.length > 1 ? row.byTarget : null;
   const only = multi && row.byTarget.length === 1 && row.byTarget[0].shard !== row.shard ? row.byTarget[0].shard : null;
   const splitId = `calc-material-${row.shard}-targets`;
-  const phrases = [
-    only ? `for ${nameOf(only)}` : null,
-    row.fromInventory > 0 ? `${(row.quantity + row.fromInventory).toLocaleString("en-US")} needed` : null,
-    row.fromInventory > 0 ? `${row.fromInventory.toLocaleString("en-US")} from inventory` : null,
-  ].filter((phrase): phrase is string => phrase !== null);
+  const phrases = materialPhrases(row, { method: showMethod, forTarget: only ? nameOf(only) : null, owned });
   return (
     <li className="min-w-0" data-material={row.shard}>
       <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-control px-1.5 hover:bg-surface-hover/50 pointer-coarse:min-h-11">
@@ -145,23 +164,78 @@ const MaterialItem = ({
 };
 
 export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) => {
-  const { outcome, outcomeTargets, ironManView } = useCalculator();
+  const { outcome, outcomeTargets, outcomeUsedInventory, ironManView, inventory } = useCalculator();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [sort, setSort] = useState<MaterialsSort>(loadMaterialsSort);
+  const [all, setAll] = useState(false);
   const rows = useMemo(() => materialsOf(outcome, outcomeTargets, ironManView, used), [outcome, outcomeTargets, ironManView, used]);
+  const groups = useMemo(() => (sort === "method" ? materialGroups(rows) : null), [rows, sort]);
+  const sorted = useMemo(() => (sort === "method" ? [] : sortMaterials(rows, sort)), [rows, sort]);
   const multi = outcomeTargets.length > 1;
   // The inventory covers everything: nothing to farm or buy (F65). With 2+ targets the card stays (as today), empty, for
   // Copy Materials: it exports every target's tree.
   if (!outcome || (rows.length === 0 && !(multi && outcome.mode === "standard"))) return null;
   const gutter = multi && rows.some((row) => row.byTarget.length > 1);
   const essence = forestEssenceOf(outcome.result.totalQuantities, outcome.data, outcome.params);
+  const crafting = rows.length > 0 ? craftingParts(kpiOf(outcome, outcomeTargets, ironManView), ironManView) : null;
+  const tone = UNIT_TONE[ironManView ? "time" : "coin"];
+  const budget = shownRowCount(rows.length, all);
+  const showAll = showAllText(rows.length, all, "shard");
   const toggle = (id: string) =>
     setOpen((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  const item = (row: MaterialRow, inSection: boolean) => (
+    <MaterialItem
+      key={row.shard}
+      row={row}
+      multi={multi}
+      gutter={gutter}
+      expanded={open.has(row.shard)}
+      onToggle={() => toggle(row.shard)}
+      ironManView={ironManView}
+      showMethod={!inSection}
+      // Use Inventory off: what the player owns of it (on: the rows say what the plan takes instead).
+      owned={outcomeUsedInventory ? 0 : (inventory.owned.get(row.shard) ?? 0)}
+    />
+  );
+  const section = (group: MaterialGroup) => (
+    <section key={group.label} aria-label={group.label} data-material-group={group.method ?? "other"} className="min-w-0">
+      <KitLabel
+        className="mb-0.5"
+        actions={
+          <span className="shrink-0 text-meta tabular-nums text-fg-meta">
+            {plural(group.count, "shard")} · <span className={tone}>{costText(group.cost, ironManView)}</span>
+          </span>
+        }
+      >
+        {group.label}
+      </KitLabel>
+      <ul className={cn("-mx-1.5", COLS)}>{group.rows.map((row) => item(row, true))}</ul>
+    </section>
+  );
+
   let actions: ReactNode = null;
   if (multi && outcome.mode === "standard") actions = <CopyMaterials outcome={outcome} />;
+  const order =
+    rows.length > 1 ? (
+      <Segmented
+        label="Sort"
+        value={sort}
+        onChange={(next) => {
+          setSort(next);
+          saveMaterialsSort(next);
+        }}
+        options={[
+          { value: "time", label: ironManView ? "Time" : "Cost" },
+          { value: "amount", label: "Amount" },
+          { value: "method", label: "Method" },
+        ]}
+      />
+    ) : null;
+
   return (
     <div id="calc-materials" className="scroll-mt-4">
       <Card
@@ -173,37 +247,53 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
             {rows.length > 0 && (
               <>
                 {" · "}
-                <span className={UNIT_TONE[ironManView ? "time" : "coin"]}>{costText(materialsTotal(rows), ironManView)}</span>
+                <span className={tone}>{costText(materialsTotal(rows), ironManView)}</span>
               </>
             )}
           </>
         }
-        actions={actions}
+        actions={
+          order || actions ? (
+            <>
+              {order}
+              {actions}
+            </>
+          ) : null
+        }
         bodyClassName="@container/mat"
       >
-        {rows.length > 0 && (
-          <ul className={cn("-mx-1.5", COLS)}>
-            {rows.map((row) => (
-              <MaterialItem
-                key={row.shard}
-                row={row}
-                multi={multi}
-                gutter={gutter}
-                expanded={open.has(row.shard)}
-                onToggle={() => toggle(row.shard)}
-                ironManView={ironManView}
-              />
-            ))}
-          </ul>
+        {groups ? (
+          <div className="space-y-3">{cutGroups(groups, budget).map(section)}</div>
+        ) : (
+          rows.length > 0 && <ul className={cn("-mx-1.5", COLS)}>{sorted.slice(0, budget).map((row) => item(row, false))}</ul>
         )}
-        {essence !== null && (
-          <p className="mt-2 flex items-center gap-1.5 border-t border-line pt-2 text-meta tabular-nums text-fg-meta">
-            About {formatLargeNumber(Math.ceil(essence))} Forest Essence for bait
-            <InfoHint title="Forest Essence" label="About Forest Essence">
-              Some of these shards are fished with Wooden Bait, which costs Forest Essence. This is an estimate from your Hunting Fortune; turn on Exclude
-              Wooden Bait in Settings to plan without bait.
-            </InfoHint>
-          </p>
+        {showAll && (
+          <LinkButton
+            aria-expanded={all}
+            onClick={() => setAll((on) => !on)}
+            className="mt-1 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          >
+            {showAll}
+          </LinkButton>
+        )}
+        {(essence !== null || crafting) && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-meta tabular-nums text-fg-meta">
+            {essence !== null && (
+              <p className="flex items-center gap-1.5">
+                About {formatLargeNumber(Math.ceil(essence))} Forest Essence for bait
+                <InfoHint title="Forest Essence" label="About Forest Essence">
+                  Some of these shards are fished with Wooden Bait, which costs Forest Essence. This is an estimate from your Hunting Fortune; turn on Exclude
+                  Wooden Bait in Settings to plan without bait.
+                </InfoHint>
+              </p>
+            )}
+            {/* The materials' total (the header) + crafting = the KPI strip's total, in its own numbers. */}
+            {crafting && (
+              <p data-materials-crafting className="ml-auto text-secondary">
+                + <span className={tone}>{crafting.craft}</span> crafting = <span className={cn("font-semibold", tone)}>{crafting.total}</span>
+              </p>
+            )}
+          </div>
         )}
       </Card>
     </div>

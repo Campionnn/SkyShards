@@ -1,8 +1,11 @@
+import type { AcquisitionMethod } from "../../../data/shardSourceTypes";
 import type { CalculationOutcome } from "../../../pages/calculator/calculations";
 import { huntingFortune, shardSource } from "../../../services/rateModel";
 import type { CalculationParams, Data, InventoryRecipeTree } from "../../../types/types";
+import type { MaterialsSort } from "../../../utilities";
+import { METHOD_WORDS } from "../../shard/model";
 import type { CalculatorStatus } from "../context";
-import { coinsText, costText } from "../format";
+import { coinsText, costText, isNegligible } from "../format";
 import { ownResults } from "../outcome";
 import type { Target } from "../targets";
 
@@ -103,6 +106,8 @@ export interface MaterialRow {
   fromInventory: number;
   /** 2+ targets: each target's share of `quantity`, in target order, only the targets that need it. */
   byTarget: Target[];
+  /** How the shard is obtained (`SHARD_SOURCES` rateMethod); null when it has no source entry ("Other"). */
+  method: AcquisitionMethod | null;
 }
 
 /**
@@ -132,12 +137,89 @@ export const materialsOf = (
         cost: ironManView ? quantity / rate : quantity * rate,
         fromInventory: used.get(shard) ?? 0,
         byTarget: split ? targets.flatMap((t) => ((split.get(t.shard) ?? 0) > 0 ? [{ shard: t.shard, quantity: split.get(t.shard)! }] : [])) : [],
+        method: shardSource(data.shards[shard].internal_id)?.rateMethod ?? null,
       };
     });
 };
 
 /** Everything the listed materials take: hours to farm them (Ironman) or coins to buy them (Normal). */
 export const materialsTotal = (rows: readonly MaterialRow[]): number => rows.reduce((sum, row) => sum + row.cost, 0);
+
+/** "Pocket Black Hole", "Fishing with Wooden Bait"…; "Other" for a shard without a source. */
+export const methodText = (method: AcquisitionMethod | null): string => (method ? METHOD_WORDS[method] : "Other");
+
+/** Biggest time / cost first (ties keep the amount order): "Time" (Normal "Cost") and inside a method's section. */
+const byCost = (rows: readonly MaterialRow[]): MaterialRow[] => [...rows].sort((a, b) => b.cost - a.cost);
+
+/** The rows in the card's order: "time" = biggest time / cost first, "amount" = most first (today's order, `materialsOf`). */
+export const sortMaterials = (rows: readonly MaterialRow[], sort: MaterialsSort): MaterialRow[] => (sort === "amount" ? [...rows] : byCost(rows));
+
+export interface MaterialGroup {
+  method: AcquisitionMethod | null;
+  /** The section's name ("Pocket Black Hole", "Other"). */
+  label: string;
+  /** Biggest time / cost first (cut by `cutGroups` for a long list). */
+  rows: MaterialRow[];
+  /** All its rows, and their sum (kept when the rows are cut: the header says the whole section). */
+  count: number;
+  cost: number;
+}
+
+/** "Method": sections by how the shards are obtained, the biggest section first, "Other" (no source) last. */
+export const materialGroups = (rows: readonly MaterialRow[]): MaterialGroup[] => {
+  const groups = new Map<AcquisitionMethod | null, MaterialRow[]>();
+  for (const row of rows) groups.set(row.method, [...(groups.get(row.method) ?? []), row]);
+  return [...groups]
+    .map(([method, list]) => ({ method, label: methodText(method), rows: byCost(list), count: list.length, cost: materialsTotal(list) }))
+    .sort((a, b) => Number(a.method === null) - Number(b.method === null) || b.cost - a.cost);
+};
+
+/** Long lists show their first `MATERIAL_ROWS` from `MATERIAL_LIST_AT` rows on, then "Show all 38 shards" (Greenhouse NeedPanel). */
+export const MATERIAL_LIST_AT = 13;
+export const MATERIAL_ROWS = 10;
+
+/** How many rows a list of `count` shows (all of them below `MATERIAL_LIST_AT` or with Show all on). */
+export const shownRowCount = (count: number, all: boolean): number => (all || count < MATERIAL_LIST_AT ? count : MATERIAL_ROWS);
+
+/** The first `budget` rows across the sections, in order; a section with none left is dropped (its header keeps its full totals). */
+export const cutGroups = (groups: readonly MaterialGroup[], budget: number): MaterialGroup[] => {
+  const out: MaterialGroup[] = [];
+  let left = budget;
+  for (const group of groups) {
+    if (left <= 0) break;
+    out.push(left >= group.rows.length ? group : { ...group, rows: group.rows.slice(0, left) });
+    left -= group.rows.length;
+  }
+  return out;
+};
+
+/** "Show all 38 shards" / "Show fewer" (null: a short list), for any list of `noun`s. */
+export const showAllText = (count: number, all: boolean, noun: string): string | null =>
+  count < MATERIAL_LIST_AT ? null : all ? "Show fewer" : `Show all ${count.toLocaleString("en-US")} ${noun}s`;
+
+/**
+ * A material row's meta, in phrases: how it is obtained (unless the sections already say it), which target needs it (2+
+ * targets, one of them), and what the inventory does — "170 needed · 100 from inventory" when the plan takes some
+ * (corrections #12), "you own 404" when the plan didn't use the inventory and the player owns some.
+ */
+export const materialPhrases = (row: MaterialRow, { method, forTarget, owned }: { method: boolean; forTarget: string | null; owned: number }): string[] => {
+  const phrases: string[] = [];
+  if (method && row.method) phrases.push(methodText(row.method));
+  if (forTarget) phrases.push(`for ${forTarget}`);
+  if (row.fromInventory > 0)
+    phrases.push(`${(row.quantity + row.fromInventory).toLocaleString("en-US")} needed`, `${row.fromInventory.toLocaleString("en-US")} from inventory`);
+  else if (owned > 0) phrases.push(`you own ${owned.toLocaleString("en-US")}`);
+  return phrases;
+};
+
+/**
+ * The card's last line, which reconciles its total with the KPI strip: the crafting share and the KPI's total, from the
+ * KPI's own numbers ("+ 28 min crafting = 3 d 7 hr 11 min"; Normal "+ 63K coins crafting = 2.04M coins"). Null without crafting.
+ */
+export const craftingParts = (kpi: KpiNumbers | null, ironManView: boolean): { craft: string; total: string } | null =>
+  kpi && kpi.craftTime > 0 && !isNegligible(kpi.craftTime, ironManView)
+    ? { craft: costText(kpi.craftTime, ironManView), total: costText(kpi.total, ironManView) }
+    : null;
 
 /**
  * Rough Forest Essence for the Wooden Bait the fished materials need (today's MaterialsNeeded estimate, F46): bait per
