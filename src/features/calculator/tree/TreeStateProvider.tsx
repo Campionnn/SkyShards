@@ -5,8 +5,9 @@ import type { Recipe, RecipeOverride } from "../../../types/types";
 import { loadTreeView, saveTreeView, type TreeView } from "../../../utilities";
 import { useCalculator } from "../context";
 import { ownResults } from "../outcome";
-import { collapseAllOf, collapsedIn, flattenTree } from "./rows";
-import { buildSteps } from "./steps";
+import { ALL_TARGETS, allCollapsed, allTargetRows, allTopRows, hiddenRoots, limitRoots, stepPricingRows, stepRootsOf } from "./allTargets";
+import { collapseAllOf, collapsedIn, flattenTree, visibleRows, type TreeRow } from "./rows";
+import { buildSteps, buildStepsOf, type FuseStep } from "./steps";
 import { PICKER_MIN_TARGETS, targetEntries, targetListOf, type TargetSort } from "./targetPickerModel";
 import { TreeStateContext, type SelectedFrom, type ShownTree, type TreeStateApi } from "./treeState";
 import { useWayPricing } from "./useWayPricing";
@@ -24,6 +25,10 @@ interface PinTrail {
 }
 
 const NO_ROWS: never[] = [];
+const NONE: ReadonlySet<string> = new Set();
+
+const inventoryModeOf = (outcome: CalculationOutcome) =>
+  outcome.mode === "inventory" || (outcome.mode === "standard" && outcome.remainingInventory !== undefined);
 
 /** The shown target's own result and tree (the first target's when `tab` isn't one of the outcome's). */
 const shownTreeOf = (outcome: CalculationOutcome | null, targets: Parameters<typeof ownResults>[1], tab: string | null): ShownTree | null => {
@@ -34,6 +39,7 @@ const shownTreeOf = (outcome: CalculationOutcome | null, targets: Parameters<typ
   if (shard === undefined || !result?.tree) return null;
   return {
     shard,
+    allTargets: false,
     result,
     tree: result.tree,
     produced: Math.floor(result.totalShardsProduced),
@@ -42,10 +48,29 @@ const shownTreeOf = (outcome: CalculationOutcome | null, targets: Parameters<typ
   };
 };
 
+/** All targets: the whole outcome (its totals are Step 1's materials); the trees are the target list's. */
+const allShownOf = (outcome: CalculationOutcome | null): ShownTree | null =>
+  outcome && {
+    shard: ALL_TARGETS,
+    allTargets: true,
+    result: outcome.result,
+    tree: null,
+    produced: Math.floor(outcome.result.totalShardsProduced),
+    inventoryMode: inventoryModeOf(outcome),
+    data: outcome.data,
+  };
+
+const toggled = (set: ReadonlySet<string>, id: string): Set<string> => {
+  const next = new Set(set);
+  if (!next.delete(id)) next.add(id);
+  return next;
+};
+
 /**
  * The state the Fusion Tree card and the inspector rail share (the shell wraps the whole layout in it): the shown target
- * (the first by default; back to the first when its target goes), the selected shard (cleared when the targets or the tab
- * change), the collapsed rows, Tree | Steps (saved), the shown tree's other ways and pinning with its toast.
+ * (2–4 targets: the first by default; 5+: All targets; back to that when its target goes), the selected shard (cleared
+ * when the targets or the tab change), the collapsed rows, Tree | Steps (saved), the shown tree's other ways and pinning
+ * with its toast.
  */
 export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
   const api = useCalculator();
@@ -65,26 +90,48 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     [outcome, outcomeTargets, byId, targetSort],
   );
   const [tabChoice, setTabChoice] = useState<string | null>(null);
-  if (tabChoice !== null && !targets.some((t) => t.shard === tabChoice)) setTabChoice(null);
-  // 2–4 targets (tabs): the first; from 5 (the picker): the first in its sort.
-  const firstTab = outcomeTargets.length >= PICKER_MIN_TARGETS && targetList ? (targetList.order[0] ?? null) : (outcomeTargets[0]?.shard ?? null);
-  const tab = outcomeTargets.some((t) => t.shard === tabChoice) ? tabChoice : firstTab;
+  if (tabChoice !== null && tabChoice !== ALL_TARGETS && !targets.some((t) => t.shard === tabChoice)) setTabChoice(null);
+  // 2–4 targets (tabs): the first; from 5 (the picker): All targets, which shows what each target takes at once.
+  const picker = outcomeTargets.length >= PICKER_MIN_TARGETS && targetList !== null;
+  const firstTab = picker ? ALL_TARGETS : (outcomeTargets[0]?.shard ?? null);
+  const tab = tabChoice === ALL_TARGETS ? firstTab : outcomeTargets.some((t) => t.shard === tabChoice) ? tabChoice : firstTab;
+  const allTargets = tab === ALL_TARGETS && targetList !== null;
 
-  const shown = useMemo(() => shownTreeOf(outcome, outcomeTargets, tab), [outcome, outcomeTargets, tab]);
-  const rows = useMemo(() => (shown ? flattenTree(shown.tree, shown.produced, shown.data) : NO_ROWS), [shown]);
-  const steps = useMemo(() => (shown ? buildSteps(shown.tree, shown.produced) : NO_ROWS), [shown]);
+  const shown = useMemo(() => (allTargets ? allShownOf(outcome) : shownTreeOf(outcome, outcomeTargets, tab)), [allTargets, outcome, outcomeTargets, tab]);
+  const rows = useMemo<TreeRow[]>(() => {
+    if (!shown) return NO_ROWS;
+    if (shown.allTargets) return targetList ? allTargetRows(targetList, shown.data) : NO_ROWS;
+    return shown.tree ? flattenTree(shown.tree, shown.produced, shown.data) : NO_ROWS;
+  }, [shown, targetList]);
+  const steps = useMemo<FuseStep[]>(() => {
+    if (!shown) return NO_ROWS;
+    if (shown.allTargets) return targetList ? buildStepsOf(stepRootsOf(targetList)) : NO_ROWS;
+    return shown.tree ? buildSteps(shown.tree, shown.produced) : NO_ROWS;
+  }, [shown, targetList]);
 
   // ─── Selection and collapsed rows: per target list and tab ───────────────────────────────────────────────────
   const [selection, setSelection] = useState<{ sel: string | null; from: SelectedFrom; all: string | null }>({ sel: null, from: "tree", all: null });
   const [collapsedRows, setCollapsedRows] = useState<ReadonlyMap<string, string>>(() => new Map());
+  /** All targets: the top rows (targets' roots, the farmed-directly heading) opened; they start closed. */
+  const [openedTop, setOpenedTop] = useState<ReadonlySet<string>>(NONE);
+  const [showAllRoots, setShowAllRoots] = useState(false);
   const scope = `${targets.map((t) => t.shard).join(",")}|${tab ?? ""}`;
   const [seenScope, setSeenScope] = useState(scope);
   if (scope !== seenScope) {
     setSeenScope(scope);
     setSelection({ sel: null, from: "tree", all: null });
     setCollapsedRows(new Map());
+    setOpenedTop(NONE);
+    setShowAllRoots(false);
   }
-  const collapsed = useMemo(() => collapsedIn(rows, collapsedRows), [rows, collapsedRows]);
+  const collapsed = useMemo(() => {
+    const inside = collapsedIn(rows, collapsedRows);
+    return allTargets ? allCollapsed(rows, openedTop, inside) : inside;
+  }, [rows, collapsedRows, allTargets, openedTop]);
+  const visible = useMemo(() => {
+    const open = visibleRows(rows, collapsed);
+    return allTargets && targetList ? limitRoots(open, targetList, showAllRoots) : open;
+  }, [rows, collapsed, allTargets, targetList, showAllRoots]);
 
   const select = useCallback(
     (shard: string | null, from: SelectedFrom = "tree") =>
@@ -97,6 +144,10 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     (rowId: string) => {
       const row = rows.find((r) => r.id === rowId);
       if (!row) return;
+      if (allTargets && row.depth === 0) {
+        setOpenedTop((open) => toggled(open, rowId));
+        return;
+      }
       setCollapsedRows((c) => {
         const next = new Map(c);
         if (collapsed.has(rowId)) next.delete(rowId);
@@ -104,7 +155,7 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
         return next;
       });
     },
-    [rows, collapsed],
+    [rows, collapsed, allTargets],
   );
 
   // ─── Tree | Steps ────────────────────────────────────────────────────────────────────────────────────────────
@@ -115,9 +166,12 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   // ─── Other ways ──────────────────────────────────────────────────────────────────────────────────────────────
+  // One tree: all its shards, top to bottom. All targets: only what is on screen (the open rows; the steps in order),
+  // so 44 targets don't price 300 shards up front; opening a target prices its tree next.
+  const stepRows = useMemo(() => (allTargets && view === "steps" ? stepPricingRows(steps) : NO_ROWS), [allTargets, view, steps]);
   const pricing = useWayPricing({
     outcome,
-    rows,
+    rows: !allTargets ? rows : view === "steps" ? stepRows : visible,
     targets: outcomeTargets,
     usedInventory: api.outcomeUsedInventory,
     overrides,
@@ -174,6 +228,7 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     return true;
   }, []);
 
+  const hidden = allTargets && targetList ? hiddenRoots(targetList) : 0;
   const state: TreeStateApi = {
     tab: shown?.shard ?? tab,
     setTab: setTabChoice,
@@ -183,16 +238,27 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     setTargetSort,
     rows,
     steps,
+    visible,
+    moreRoots: hidden > 0 && targetList ? { total: targetList.count, showingAll: showAllRoots, toggle: () => setShowAllRoots((s) => !s) } : null,
     sel: selection.sel,
     selFrom: selection.from,
     select,
-    inspected: layout === "three" ? (selection.sel ?? rows[0]?.shard ?? null) : null,
+    // Idle with All targets, the rail lists the pinned recipes (no one target to inspect).
+    inspected: layout === "three" ? (selection.sel ?? (allTargets ? null : (rows[0]?.shard ?? null))) : null,
     all: selection.all,
     setAll,
     collapsed,
     toggle,
-    expandAll: () => setCollapsedRows(new Map()),
-    collapseAll: () => setCollapsedRows(collapseAllOf(rows)),
+    expandAll: () => {
+      setCollapsedRows(new Map());
+      if (allTargets) setOpenedTop(new Set(allTopRows(rows)));
+    },
+    collapseAll: () => {
+      if (allTargets) {
+        setOpenedTop(NONE);
+        setCollapsedRows(new Map());
+      } else setCollapsedRows(collapseAllOf(rows));
+    },
     view,
     setView,
     options: pricing.options,

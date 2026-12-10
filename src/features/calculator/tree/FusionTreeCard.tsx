@@ -2,7 +2,16 @@ import { useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown, Copy, Ellipsis, ListChecks } from "lucide-react";
 import { Card, cn, Dropdown, IconButton, KitButton, MenuItem, Segmented, TabPanel, Tabs, type SegmentOption } from "../../../components/ui";
 import { CopyTreeModal } from "../../../components/modals/CopyTreeModal";
-import { noFrillsTreeString, skyHanniTreeString, skyOceanInventoryTreeString, skyOceanTreeString } from "../../../components/results/treeExport";
+import {
+  noFrillsMaterialsString,
+  noFrillsTreeString,
+  noFrillsTreesString,
+  skyHanniMaterialsString,
+  skyHanniTreeString,
+  skyHanniTreesString,
+  skyOceanInventoryTreeString,
+  skyOceanTreeString,
+} from "../../../components/results/treeExport";
 import { useCopyToClipboard } from "../../../hooks/useCopyToClipboard";
 import type { CalculationResult } from "../../../types/types";
 import type { TreeView } from "../../../utilities";
@@ -16,10 +25,11 @@ import { PICKER_MIN_TARGETS } from "./targetPickerModel";
 import { TreeList } from "./TreeList";
 import { useTreeState } from "./treeState";
 
-// The Fusion Tree card (P5 build, mockup-spec §3): with 2+ targets one tab per target ("Tiamat 20 min", scrolling when
-// many) and the shown target's own numbers above it; the card: title + Tree | Steps, Copy Tree (today's dialog, exports
-// unchanged) · Alternatives (N) (today's Active Alternatives) · Expand All / Collapse All (a "More" menu when the card is
-// narrow), the pinned bar, then the rows or the steps.
+// The Fusion Tree card (P5 build, mockup-spec §3): with 2–4 targets one tab per target ("Tiamat 20 min") and the shown
+// target's own numbers above it; from 5 targets the target picker instead (All targets by default); the card: title +
+// Tree | Steps, Copy Tree (today's dialog, exports unchanged; All targets: every tree, as Copy Materials) · Alternatives
+// (N) (today's Active Alternatives) · Expand All / Collapse All (a "More" menu when the card is narrow), the pinned bar,
+// then the rows or the steps.
 
 const VIEWS: SegmentOption<TreeView>[] = [
   { value: "tree", label: "Tree" },
@@ -29,12 +39,45 @@ const VIEWS: SegmentOption<TreeView>[] = [
 /** Standard results carry no `remainingInventory`; inventory ones (Use Inventory, one or several targets) do. */
 const isStandardResult = (result: AnyResult): result is CalculationResult => !("remainingInventory" in result);
 
+/** All targets' Copy Tree: every target's tree, exactly as Copy Materials (today's multi-shard dialog) exports them. */
+const CopyAllTrees = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
+  const { outcome } = useCalculator();
+  const copyToClipboard = useCopyToClipboard();
+  if (outcome?.mode !== "standard") return null;
+  const { result, data, perShardResults, remainingInventory } = outcome;
+  const results = [...perShardResults.values()];
+  const trees = results.flatMap((shardResult) => (shardResult.tree ? [shardResult.tree] : []));
+  const allTrees = trees.length > 0 && trees.length === results.length ? trees : [];
+  return (
+    <CopyTreeModal
+      open={open}
+      onClose={onClose}
+      onCopySkyOcean={() => void copyToClipboard("", "SkyOcean", "list")}
+      onCopyNoFrills={(options) =>
+        void (allTrees.length > 0
+          ? copyToClipboard(noFrillsTreesString(allTrees, data, options), "NoFrills", "trees")
+          : copyToClipboard(noFrillsMaterialsString(result.totalQuantities, data), "NoFrills", "list"))
+      }
+      onCopySkyHanni={() =>
+        void (allTrees.length > 0
+          ? copyToClipboard(skyHanniTreesString(allTrees, data), "SkyHanni", "trees")
+          : copyToClipboard(skyHanniMaterialsString(result.totalQuantities, data), "SkyHanni", "list"))
+      }
+      materialsOnly
+      exportsTrees={allTrees.length > 0}
+      inventoryMode={!!remainingInventory}
+    />
+  );
+};
+
 /** Copy Tree: today's dialog with exactly the exports FusionTreeView / InventoryCalculationResults gave it (F57, F68, F106–F108). */
 const CopyTree = ({ open, onClose }: { open: boolean; onClose: () => void }) => {
   const { shown } = useTreeState();
   const copyToClipboard = useCopyToClipboard();
-  if (!shown) return null;
-  const { result, tree, data, inventoryMode } = shown;
+  if (shown?.allTargets) return <CopyAllTrees open={open} onClose={onClose} />;
+  if (!shown?.tree) return null;
+  const { result, data, inventoryMode } = shown;
+  const tree = shown.tree;
   const standardTree = !inventoryMode && isStandardResult(result) ? result.tree : null;
   return (
     <CopyTreeModal

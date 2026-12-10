@@ -11,14 +11,17 @@ import type { TargetList, TargetSort } from "./targetPickerModel";
 // shown target, its tree as rows and steps, the selected shard, the collapsed rows, Tree | Steps, the shown tree's other
 // ways (priced shard by shard on the engine's alternatives channel) and pinning with the "pinned · +40 min total" toast.
 
-/** The shown target's tree. */
+/** The shown target's tree, or every target's ("All targets"). */
 export interface ShownTree {
-  /** The target ("tab") it belongs to. */
+  /** The target ("tab") it belongs to; ALL_TARGETS for every target at once. */
   shard: string;
-  /** That target's own result (Copy Tree, the tab's numbers). */
+  /** Every target's tree at once (the picker's "All targets"). */
+  allTargets: boolean;
+  /** That target's own result (Copy Tree, the tab's numbers); with All targets the whole outcome's (Step 1's materials). */
   result: AnyResult;
-  tree: InventoryRecipeTree;
-  /** Shards it yields, floored (the root row's quantity). */
+  /** Its tree; null with All targets (each target's is in `targetList`). */
+  tree: InventoryRecipeTree | null;
+  /** Shards it yields, floored (the root row's quantity); with All targets every target's. */
   produced: number;
   /** An inventory tree (the inventory exports of Copy Tree). */
   inventoryMode: boolean;
@@ -30,28 +33,35 @@ export type SelectedFrom = "tree" | "steps";
 
 export interface TreeStateApi {
   /**
-   * The target whose tree / steps are shown; null without a result. By default the first target (2–4 targets: the tabs) or,
-   * from 5 targets, the first in the picker's sort.
+   * The target whose tree / steps are shown, or ALL_TARGETS (allTargets.ts; 5+ targets only); null without a result. By
+   * default the first target (2–4 targets: the tabs) or, from 5 targets, All targets.
    */
   tab: string | null;
-  /** Shows a target's tree (stable: the KPI strip's "Most of the time" links use it too). */
-  setTab: (shard: string) => void;
+  /** Shows a target's tree, or ALL_TARGETS (stable: the KPI strip's "Most of the time" links use it too). */
+  setTab: (tab: string) => void;
   shown: ShownTree | null;
   /** 2+ targets: the targets sorted for the picker (the farmed-directly ones last); null with fewer. */
   targetList: TargetList | null;
-  /** The picker's Sort ("Longest Time" by default). */
+  /** The picker's Sort ("Longest Time" by default; All targets' roots follow it too). */
   targetSort: TargetSort;
   setTargetSort: (sort: TargetSort) => void;
-  /** The shown tree as rows (collapsed ones included) and its fusion order. */
+  /**
+   * The shown tree as rows (collapsed ones included; All targets: every target's, ids prefixed "<target>:") and its fusion
+   * order (All targets: one order over every target).
+   */
   rows: TreeRow[];
   steps: FuseStep[];
+  /** The rows a reader sees: folded branches hidden (All targets: closed roots, and past the first 10 targets until Show all). */
+  visible: TreeRow[];
+  /** All targets with more than 10 fused targets: "Show all N targets" / "Show fewer"; null otherwise. */
+  moreRoots: { total: number; showingAll: boolean; toggle: () => void } | null;
 
   /** The selected shard (the inspector: the row panel or the rail); cleared when the targets or the tab change. */
   sel: string | null;
   /** Which list the selection was made in (the row panel opens there). */
   selFrom: SelectedFrom;
   select: (shard: string | null, from?: SelectedFrom) => void;
-  /** What the rail inspects (layout "three"): the selection, else the shown tree's target. */
+  /** What the rail inspects (layout "three"): the selection, else the shown tree's target (none with All targets). */
   inspected: string | null;
   /** The inspector's "All N recipes" open for this shard. */
   all: string | null;

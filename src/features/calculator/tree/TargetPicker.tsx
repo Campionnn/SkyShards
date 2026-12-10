@@ -1,19 +1,21 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowDownUp, ChevronDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ArrowDownUp, ChevronDown, ChevronLeft, ChevronRight, ListTree, Search } from "lucide-react";
 import { cn, Dropdown, IconButton, KitInput, ListRowButton, MenuItem, Popover, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useMediaQuery } from "../../shard/sheetHooks";
 import { useCalculator } from "../context";
 import { costText, plural, rateText } from "../format";
+import { ALL_TARGETS, stepPicker } from "./allTargets";
 import { Label } from "./RowParts";
-import { directGroupLabel, positionText, searchTargets, sortLabel, stepTab, TARGET_SORTS, type TargetEntry, type TargetList } from "./targetPickerModel";
+import { directGroupLabel, positionText, searchTargets, sortLabel, TARGET_SORTS, type TargetEntry, type TargetList } from "./targetPickerModel";
 import { useTreeState } from "./treeState";
 
 // The target picker (S4 follow-up; from 5 targets it replaces the tabs): "‹ [94x Grove · 36 min ▾] › 3 of 44" above the
 // Fusion Tree card. The button opens the old "View Fusion Tree" selector as a kit Popover: the search ("Select a shard to
-// view its fusion tree..."), Sort, and one row per target — quantity · name · its time (cost) · fusions — the shown one
-// marked and scrolled into view, the targets that are one farmed (bought) row grouped at the end, closed. Keyboard: ↓ from
-// the search goes into the list; ↑ ↓ Home End move, Enter picks (on the group: opens / closes it), a letter types into the
-// search, Escape closes and focus goes back to the button.
+// view its fusion tree..."), Sort, "All targets" first (every tree at once, the default), and one row per target —
+// quantity · name · its time (cost) · fusions — the shown one marked and scrolled into view, the targets that are one
+// farmed (bought) row grouped at the end, closed. ‹ › step through that order. Keyboard: ↓ from the search goes into the
+// list; ↑ ↓ Home End move, Enter picks (on the group: opens / closes it), a letter types into the search, Escape closes and
+// focus goes back to the button.
 
 /** The farmed-directly group's row id in the list (shard ids never look like this). */
 const GROUP = "~direct";
@@ -56,7 +58,37 @@ const TargetRow = ({
   );
 };
 
-/** The popover's body: search + Sort, the targets, the farmed-directly group. */
+/** "All targets": every tree at once, with the whole plan's time (cost) and fusions. */
+const AllRow = ({ selected, item, onPick }: { selected: boolean; item: RovingItemProps; onPick: () => void }) => {
+  const { outcome, ironManView } = useCalculator();
+  return (
+    <ListRowButton
+      {...item}
+      selected={selected}
+      aria-current={selected || undefined}
+      data-target-option={ALL_TARGETS}
+      onClick={onPick}
+      className="items-center"
+    >
+      <span className="flex min-w-0 flex-1 items-center gap-1.5 text-body font-medium text-fg">
+        <ListTree aria-hidden className="size-4 shrink-0 text-fg-muted" />
+        All targets
+      </span>
+      {outcome && (
+        <>
+          <span className={cn("shrink-0 text-secondary whitespace-nowrap tabular-nums", ironManView ? UNIT.time : UNIT.coin)}>
+            {costText(outcome.result.totalTime, ironManView)}
+          </span>
+          <span className="w-20 shrink-0 text-right text-meta whitespace-nowrap tabular-nums text-fg-meta">
+            {plural(outcome.result.craftsNeeded, "fusion")}
+          </span>
+        </>
+      )}
+    </ListRowButton>
+  );
+};
+
+/** The popover's body: search + Sort, All targets, the targets, the farmed-directly group. */
 const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | null; onPick: (shard: string) => void }) => {
   const { ironManView } = useCalculator();
   const { shown, targetSort, setTargetSort } = useTreeState();
@@ -67,8 +99,14 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
   const search = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
+  const searching = query.trim() !== "";
   const found = searchTargets(list, query);
-  const ids = [...found.fused.map((e) => e.shard), ...(found.direct.length > 0 ? [GROUP] : []), ...(groupOpen ? found.direct.map((e) => e.shard) : [])];
+  const ids = [
+    ...(searching ? [] : [ALL_TARGETS]),
+    ...found.fused.map((e) => e.shard),
+    ...(found.direct.length > 0 ? [GROUP] : []),
+    ...(groupOpen ? found.direct.map((e) => e.shard) : []),
+  ];
   const toggleGroup = () => setGroupOpen((open) => !open);
 
   const roving = useRovingFocus({
@@ -116,7 +154,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
       roving.focusItem(roving.activeId);
     } else if (e.key === "Enter") {
       const first = found.fused[0] ?? found.direct[0];
-      const pick = query.trim() ? first?.shard : tab;
+      const pick = searching ? first?.shard : tab;
       if (!pick) return;
       e.preventDefault();
       onPick(pick);
@@ -124,7 +162,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
   };
 
   const rateOf = (shard: string) => shown?.data.shards[shard]?.rate ?? 0;
-  const nothing = found.fused.length === 0 && found.direct.length === 0;
+  const nothing = searching && found.fused.length === 0 && found.direct.length === 0;
   return (
     <div className="flex min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-1.5 border-b border-line p-1.5">
@@ -184,6 +222,11 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
           </p>
         ) : (
           <ul aria-label="Targets" className="flex flex-col gap-px">
+            {!searching && (
+              <li className="mb-1 border-b border-line pb-1">
+                <AllRow selected={tab === ALL_TARGETS} item={itemProps(ALL_TARGETS)} onPick={() => onPick(ALL_TARGETS)} />
+              </li>
+            )}
             {found.fused.map((entry) => (
               <li key={entry.shard}>
                 <TargetRow
@@ -200,7 +243,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
                 <ListRowButton {...itemProps(GROUP)} aria-expanded={groupOpen} onClick={toggleGroup} className="items-center">
                   <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-fg-meta", groupOpen && "rotate-90")} />
                   <span className="min-w-0 flex-1 text-secondary font-medium text-fg-muted">
-                    {directGroupLabel(query.trim() ? found.direct.length : list.direct.length, ironManView)}
+                    {directGroupLabel(searching ? found.direct.length : list.direct.length, ironManView)}
                   </span>
                   <span className={cn("shrink-0 text-secondary whitespace-nowrap tabular-nums", ironManView ? UNIT.time : UNIT.coin)}>
                     {costText(list.directCost, ironManView)}
@@ -246,18 +289,38 @@ const Face = ({ entry }: { entry: TargetEntry }) => {
   );
 };
 
-/** "‹ [94x Grove · 36 min ▾] › 3 of 44": from 5 targets, above the Fusion Tree card. */
+/** The button's face for All targets: "All targets 3 d 7 hr 11 min". */
+const AllFace = () => {
+  const { outcome, ironManView } = useCalculator();
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5">
+      <span className="flex items-center gap-1.5 text-body font-medium whitespace-nowrap text-fg">
+        <ListTree aria-hidden className="size-4 shrink-0 text-fg-muted" />
+        All targets
+      </span>
+      {outcome && (
+        <span className={cn("shrink-0 text-secondary whitespace-nowrap tabular-nums", ironManView ? UNIT.time : UNIT.coin)}>
+          {costText(outcome.result.totalTime, ironManView)}
+        </span>
+      )}
+    </span>
+  );
+};
+
+/** "‹ [94x Grove · 36 min ▾] › 3 of 44" (All targets: "‹ [All targets 3 d 7 hr ▾] › 44 targets"): from 5 targets, above the Fusion Tree card. */
 export const TargetPicker = () => {
   const { labels } = useCalculator();
   const { tab, setTab, targetList } = useTreeState();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   if (!targetList) return null;
+  const all = tab === ALL_TARGETS;
   const entry = tab ? targetList.byShard.get(tab) : undefined;
-  const prev = stepTab(targetList, tab, -1);
-  const next = stepTab(targetList, tab, 1);
+  const prev = stepPicker(targetList, tab, -1);
+  const next = stepPicker(targetList, tab, 1);
   return (
-    <div role="group" aria-label="Target shown in the Fusion Tree" data-target-picker className="flex min-w-0 items-center gap-1">
+    // All targets has no per-target line under it: the card keeps its distance.
+    <div role="group" aria-label="Target shown in the Fusion Tree" data-target-picker className={cn("flex min-w-0 items-center gap-1", all && "mb-3")}>
       <IconButton aria-label="Previous target" disabled={!prev} onClick={() => prev && setTab(prev)} className="size-9 pointer-coarse:size-11">
         <ChevronLeft />
       </IconButton>
@@ -272,7 +335,13 @@ export const TargetPicker = () => {
           open && "border-select/60",
         )}
       >
-        {entry ? <Face entry={entry} /> : <span className="min-w-0 truncate text-body text-fg-body">{(tab && labels[tab]?.name) ?? ""}</span>}
+        {all ? (
+          <AllFace />
+        ) : entry ? (
+          <Face entry={entry} />
+        ) : (
+          <span className="min-w-0 truncate text-body text-fg-body">{(tab && labels[tab]?.name) ?? ""}</span>
+        )}
         <ChevronDown
           aria-hidden
           className={cn("ml-auto size-3.5 shrink-0 text-fg-meta transition-transform duration-(--duration-ink) ease-snappy", open && "rotate-180")}

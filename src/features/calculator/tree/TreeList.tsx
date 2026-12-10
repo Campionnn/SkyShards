@@ -1,10 +1,13 @@
 import { useMemo, useState, type MouseEvent } from "react";
-import { useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
+import { cn, LinkButton, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useCalculator } from "../context";
+import { costText } from "../format";
+import { isTargetRoot } from "./allTargets";
 import { RowPanel } from "./Inspector";
 import { WaysChip } from "./RowParts";
-import { firstRowOf, isMade, opensInspector, visibleRows, type TreeRow } from "./rows";
+import { firstRowOf, isMade, opensInspector, type TreeRow } from "./rows";
 import { isPinnedRow, rowFacts, rowLabel } from "./rowText";
+import { directGroupLabel } from "./targetPickerModel";
 import { ROW_INDENT, ROW_PAD, RowNumbers, RowPills, TreeRowShell } from "./TreeRowShell";
 import { useTreeState } from "./treeState";
 import { useRowMenu } from "./useRowMenu";
@@ -14,7 +17,8 @@ import { chipOf, chipWords, type ChipInfo } from "./ways";
 // aria-expanded, aria-selected) with nothing interactive inside them (audit P2-3); each row's facts are its description.
 // One Tab stop (kit useRovingFocus): ↑ ↓ Home End move, → / ← expand / collapse (or go to the child / parent), Enter opens
 // the inspector, Space folds (a leaf: opens / closes it), Escape closes it. The pointer shortcuts inside a row (chevron,
-// chip, ↺, the name's peek on fine pointers) are aria-hidden or static.
+// chip, ↺, the name's peek on fine pointers) are aria-hidden or static. All targets (5+ targets): every target's root,
+// closed, with its time; the farmed-directly heading last; "Show all N targets" past the first 10.
 
 interface RowProps {
   row: TreeRow;
@@ -31,13 +35,39 @@ interface RowProps {
   onMenu?: (e: MouseEvent<HTMLElement>) => void;
 }
 
+const UNIT = { time: "text-time", coin: "text-coin" } as const;
+
 const TreeRowView = ({ row, order, expanded, active, selected, inspecting, item, onOpen, onToggle, onMenu }: RowProps) => {
   const { overrides, ironManView, labels } = useCalculator();
-  const { shown, options, unpin } = useTreeState();
+  const { shown, options, unpin, targetList } = useTreeState();
+  const unit = ironManView ? UNIT.time : UNIT.coin;
+  if (row.kind === "group") {
+    // All targets' "Farmed directly (17)" heading: folds; its total on the right.
+    const total = costText(targetList?.directCost ?? 0, ironManView);
+    return (
+      <TreeRowShell
+        row={row}
+        order={order}
+        expanded={expanded}
+        active={active}
+        item={item}
+        label={directGroupLabel(row.quantity, ironManView)}
+        facts={total}
+        pills={null}
+        right={<span className={cn("text-secondary whitespace-nowrap tabular-nums", unit)}>{total}</span>}
+        onClick={onOpen}
+        onToggle={onToggle}
+      />
+    );
+  }
   const name = labels[row.shard]?.name ?? row.shard;
   const chip: ChipInfo | null | undefined = isMade(row) ? chipOf(options.get(row.shard), row.kind === "direct", ironManView) : null;
   const pinned = isPinnedRow(row, overrides);
   const rate = shown?.data.shards[row.shard]?.rate ?? 0;
+  // All targets: a target's own row says what the whole target takes (a bought one already shows its total).
+  const entry = isTargetRoot(row) && row.target ? targetList?.byShard.get(row.target) : undefined;
+  const own = entry && !(row.kind === "direct" && !ironManView) ? costText(entry.cost, ironManView) : null;
+  const facts = rowFacts(row, { ironManView, rate, pinned, chip: chipWords(chip) });
   return (
     <TreeRowShell
       row={row}
@@ -47,11 +77,12 @@ const TreeRowView = ({ row, order, expanded, active, selected, inspecting, item,
       selected={selected}
       item={item}
       label={rowLabel(row, (id) => labels[id]?.name ?? id)}
-      facts={rowFacts(row, { ironManView, rate, pinned, chip: chipWords(chip) })}
+      facts={own ? `${own}, ${facts}` : facts}
       pills={<RowPills row={row} ironManView={ironManView} pinned={pinned} onUnpin={() => unpin(row.shard)} />}
       right={
         opensInspector(row) ? (
           <>
+            {own && <span className={cn("text-secondary font-medium whitespace-nowrap tabular-nums", unit)}>{own}</span>}
             <RowNumbers row={row} rate={rate} ironManView={ironManView} />
             {chip !== null && <WaysChip chip={chip} name={name} open={inspecting} onOpen={onOpen} />}
           </>
@@ -67,10 +98,9 @@ const TreeRowView = ({ row, order, expanded, active, selected, inspecting, item,
 /** The rows (collapsed branches hidden), one Tab stop, with the row panel (the inspector below 69 rem) under the row it was opened from. */
 export const TreeList = () => {
   const { layout } = useCalculator();
-  const { rows, collapsed, toggle, sel, selFrom, select, inspected } = useTreeState();
+  const { visible: shownRows, collapsed, toggle, sel, selFrom, select, inspected, moreRoots } = useTreeState();
   const openMenu = useContextMenu();
   const rowMenu = useRowMenu();
-  const shownRows = useMemo(() => visibleRows(rows, collapsed), [rows, collapsed]);
   const byRowId = useMemo(() => new Map(shownRows.map((row) => [row.id, row])), [shownRows]);
   const [active, setActive] = useState<string | null>(null);
   // The rail (three zones) inspects the selection or, idle, the target; the row panel follows the selection only.
@@ -144,7 +174,7 @@ export const TreeList = () => {
               toggle(row.id);
             }}
             onMenu={(e) => {
-              // A loop's steps and the fodder heading have no row menu (the browser's shows).
+              // A loop's steps, the fodder and the farmed-directly headings have no row menu (the browser's shows).
               if (!opensInspector(row)) return;
               setActive(row.id);
               openMenu(
@@ -170,6 +200,11 @@ export const TreeList = () => {
           indent={ROW_PAD + (panelRow.depth + 1) * ROW_INDENT}
           onClose={() => closePanel(panelRow.id)}
         />
+      )}
+      {moreRoots && (
+        <LinkButton onClick={moreRoots.toggle} className="order-last mt-1 self-start px-1.5 text-secondary pointer-coarse:min-h-11">
+          {moreRoots.showingAll ? "Show fewer" : `Show all ${moreRoots.total.toLocaleString("en-US")} targets`}
+        </LinkButton>
       )}
     </div>
   );

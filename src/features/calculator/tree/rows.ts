@@ -21,7 +21,9 @@ export type TreeRowKind =
   /** One fusion of a loop (last step first; `step` 1 holds the entry input's subtree). */
   | "cycleStep"
   /** The "Cycle Fodder" heading (shard = the loop's shard, quantity 0): the inputs every run consumes. */
-  | "fodder";
+  | "fodder"
+  /** All targets: the "Farmed directly (N)" heading (shard "", quantity = N): the targets that are one farmed row. */
+  | "group";
 
 export interface TreeRow {
   /**
@@ -49,6 +51,8 @@ export interface TreeRow {
   reptileProcs?: number;
   /** cycleStep rows: the step's number (1 = the loop's entry). */
   step?: number;
+  /** All targets: the target whose tree the row is in (its ids are prefixed "<target>:"). */
+  target?: string;
 }
 
 type Node = Exclude<InventoryRecipeTree, InventoryRecipeTree[]>;
@@ -243,7 +247,7 @@ export const usageOf = (rows: readonly TreeRow[], shard: string): { quantity: nu
   let crafts = 0;
   let fromInventory = 0;
   for (const row of rows) {
-    if (row.shard !== shard || row.kind === "cycleStep" || row.kind === "fodder") continue;
+    if (row.shard !== shard || row.kind === "cycleStep" || row.kind === "fodder" || row.kind === "group") continue;
     quantity += row.quantity;
     if (row.kind === "recipe" || row.kind === "cycle") crafts += row.crafts;
     fromInventory += row.fromInventory ?? 0;

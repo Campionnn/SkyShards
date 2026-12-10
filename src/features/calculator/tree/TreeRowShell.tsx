@@ -175,6 +175,9 @@ export const TreeRowShell = ({
       <span className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-2 gap-y-0.5">
         {row.kind === "fodder" ? (
           <span className="flex min-h-6 items-center text-secondary text-fg-muted">Cycle Fodder</span>
+        ) : row.kind === "group" ? (
+          // All targets' "Farmed directly (17)" heading: its label is its accessible name.
+          <span className="flex min-h-6 items-center text-body font-medium text-fg-muted">{label}</span>
         ) : (
           <>
             <span className="flex min-h-6 max-w-full min-w-0 items-center gap-1.5">

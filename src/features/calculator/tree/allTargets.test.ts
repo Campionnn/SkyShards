@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { calculateStandard, type CalculationOutcome, type RunCallbacks } from "../../../pages/calculator/calculations";
+import { DataService } from "../../../services/dataService";
+import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm } from "../../../test/fixtures";
+import { ownResults, outcomeTargetsOf } from "../outcome";
+import {
+  ALL_ROOTS_LIMIT,
+  ALL_TARGETS,
+  DIRECT_GROUP_ROW,
+  allCollapsed,
+  allTargetRows,
+  allTopRows,
+  hiddenRoots,
+  isTargetRoot,
+  limitRoots,
+  pickerOrder,
+  stepPicker,
+} from "./allTargets";
+import { flattenTree, pricedShards, usageOf, visibleRows } from "./rows";
+import { targetEntries, targetListOf, type TargetList } from "./targetPickerModel";
+
+// "All targets" on a real many-target outcome (the page's own multi run on the engine worker in-process): every target's
+// rows under prefixed ids, the farmed-directly heading, the closed roots, the first 10 targets, the picker's ‹ › order.
+
+const fusionJson = loadFusionJson();
+const runCallbacks = (): RunCallbacks => ({ signal: new AbortController().signal, onStart: () => {}, onProgress: () => {} });
+// Deep trees and commons that are simply farmed, like "Add all unfinished" (more than 10 fused targets).
+const TARGETS = ["L6", "E13", "L23", "R6", "E6", "E33", "R42", "L1", "L2", "L3", "E1", "E2", "E3", "R1", "R2", "C1", "C2", "C3", "C5", "C7"];
+const form = makeForm({
+  hunterFortune: 153,
+  materialsOnly: true,
+  selectedShardKeys: TARGETS,
+  shardQuantities: TARGETS.map((id, index) => ({ shard: { id }, quantity: 3 + index })),
+});
+
+let outcome: CalculationOutcome;
+let list: TargetList;
+
+beforeAll(async () => {
+  FakeStorage.install();
+  await installInProcessEngineWorker(() => import("../../../workers/engine.worker"));
+  const bazaar = coinValueRates();
+  vi.spyOn(DataService.getInstance(), "loadShardCosts").mockImplementation(async () => bazaar);
+  outcome = (await calculateStandard(form, {}, [], runCallbacks()))!;
+  const targets = outcomeTargetsOf(outcome, form);
+  list = targetListOf(
+    targetEntries(ownResults(outcome, targets), targets, (id) => fusionJson.shards[id]),
+    "longest",
+  );
+});
+
+afterAll(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe("All targets", () => {
+  it("lists every target's own rows under prefixed ids, farmed ones under the heading", () => {
+    expect(list.fused.length).toBeGreaterThan(ALL_ROOTS_LIMIT);
+    expect(list.direct.length).toBeGreaterThan(0);
+    const rows = allTargetRows(list, outcome.data);
+    const ids = new Set(rows.map((r) => r.id));
+    expect(ids.size, "unique ids").toBe(rows.length);
+    rows.forEach((row, index) => {
+      // Ancestors come first and are real rows.
+      for (const id of row.ancestors)
+        expect(
+          rows.findIndex((r) => r.id === id),
+          `${row.id} after ${id}`,
+        ).toBeLessThan(index);
+      if (row.kind !== "group") expect(row.id.startsWith(`${row.target}:`)).toBe(true);
+    });
+    // Each target's rows are its own tree's, in the list's order.
+    const order = [...list.fused, ...list.direct];
+    expect(rows.filter(isTargetRoot).map((r) => r.target)).toEqual(order.map((e) => e.shard));
+    for (const entry of order) {
+      const own = flattenTree(entry.tree!, entry.produced, outcome.data);
+      const mine = rows.filter((r) => r.target === entry.shard);
+      expect(mine.map((r) => r.id)).toEqual(own.map((r) => `${entry.shard}:${r.id}`));
+      expect(mine.map((r) => [r.shard, r.quantity, r.kind])).toEqual(own.map((r) => [r.shard, r.quantity, r.kind]));
+    }
+    // The heading: after the fused trees, holding exactly the farmed targets (one row each, one level down).
+    const group = rows.find((r) => r.id === DIRECT_GROUP_ROW)!;
+    expect(group).toMatchObject({ kind: "group", quantity: list.direct.length, depth: 0, hasChildren: true });
+    const under = rows.filter((r) => r.ancestors[0] === DIRECT_GROUP_ROW);
+    expect(under.map((r) => r.target)).toEqual(list.direct.map((e) => e.shard));
+    expect(under.every((r) => r.depth === 1 && r.kind === "direct")).toBe(true);
+    // The whole plan's use of a shard and the priced shards read the same rows (the heading is neither).
+    const inputs = rows.find((r) => r.kind === "direct")!.shard;
+    const each = order.reduce((sum, e) => sum + usageOf(flattenTree(e.tree!, e.produced, outcome.data), inputs).quantity, 0);
+    expect(usageOf(rows, inputs).quantity).toBe(each);
+    expect(pricedShards(rows).some((p) => p.shard === "")).toBe(false);
+  });
+
+  it("starts with every root closed and opens one target at a time", () => {
+    const rows = allTargetRows(list, outcome.data);
+    const closed = allCollapsed(rows, new Set(), new Set());
+    const top = visibleRows(rows, closed);
+    // Closed: one row per fused target (a split root may add its second way) and the heading.
+    expect(top.every((r) => r.depth === 0)).toBe(true);
+    expect(top.filter(isTargetRoot).length).toBe(list.fused.length);
+    expect(top.at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+    // Opening a root shows its tree (with what was folded inside it still folded).
+    const first = list.fused[0].shard;
+    const opened = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set()));
+    expect(opened.filter((r) => r.target === first).length).toBe(rows.filter((r) => r.target === first).length);
+    const child = rows.find((r) => r.target === first && r.depth === 1 && r.hasChildren);
+    if (child) {
+      const inside = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set([child.id])));
+      expect(inside.some((r) => r.ancestors.includes(child.id))).toBe(false);
+    }
+    // Expand All opens every top row.
+    expect(visibleRows(rows, allCollapsed(rows, new Set(allTopRows(rows)), new Set())).length).toBe(rows.length);
+  });
+
+  it("shows the first 10 targets until Show all, the heading always", () => {
+    const rows = allTargetRows(list, outcome.data);
+    const top = visibleRows(rows, allCollapsed(rows, new Set(), new Set()));
+    const limited = limitRoots(top, list, false);
+    expect(hiddenRoots(list)).toBe(list.fused.length - ALL_ROOTS_LIMIT);
+    expect(limited.filter(isTargetRoot).map((r) => r.target)).toEqual(list.fused.slice(0, ALL_ROOTS_LIMIT).map((e) => e.shard));
+    expect(limited.at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+    expect(limitRoots(top, list, true)).toEqual(top);
+    // The heading's targets stay reachable while the long tail is hidden.
+    const all = visibleRows(rows, allCollapsed(rows, new Set([DIRECT_GROUP_ROW]), new Set()));
+    expect(limitRoots(all, list, false).filter((r) => r.ancestors[0] === DIRECT_GROUP_ROW).length).toBe(list.direct.length);
+  });
+
+  it("puts All targets first in the picker's ‹ › order", () => {
+    expect(pickerOrder(list)[0]).toBe(ALL_TARGETS);
+    expect(pickerOrder(list).slice(1)).toEqual(list.order);
+    expect(stepPicker(list, ALL_TARGETS, -1)).toBeNull();
+    expect(stepPicker(list, ALL_TARGETS, 1)).toBe(list.order[0]);
+    expect(stepPicker(list, list.order[0], -1)).toBe(ALL_TARGETS);
+    expect(stepPicker(list, list.order.at(-1)!, 1)).toBeNull();
+    expect(stepPicker(list, null, 1)).toBeNull();
+  });
+});
