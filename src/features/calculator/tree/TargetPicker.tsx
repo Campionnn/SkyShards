@@ -215,7 +215,11 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
           }
         </Dropdown>
       </div>
-      <div ref={scroller} className="scrollbar-dark relative max-h-96 min-h-0 overflow-y-auto overscroll-contain p-1 pointer-coarse:max-h-[60dvh]">
+      {/* On phones its last rows scroll clear of the bottom ad (`--ad-bottom`), as the nav sheet's links do. */}
+      <div
+        ref={scroller}
+        className="scrollbar-dark relative max-h-96 min-h-0 overflow-y-auto overscroll-contain p-1 pointer-coarse:max-h-[60dvh] pointer-coarse:pb-[calc(0.25rem+var(--ad-bottom,0px))]"
+      >
         {nothing ? (
           <p role="status" className="px-2 py-1.5 text-secondary text-fg-meta">
             No targets match “{query.trim()}”
@@ -274,8 +278,13 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
   );
 };
 
+/** The place in the list ("3 of 44") inside the button when the bar is narrow (a phone); beside the button otherwise. */
+const InnerPosition = ({ text }: { text: string }) => (
+  <span className="hidden shrink-0 text-meta whitespace-nowrap tabular-nums text-fg-meta @max-[30rem]/picker:inline">{text}</span>
+);
+
 /** What the button shows: the shown target's quantity, name and time (cost); the time wraps under the name in a narrow bar. */
-const Face = ({ entry }: { entry: TargetEntry }) => {
+const Face = ({ entry, position }: { entry: TargetEntry; position: string }) => {
   const { ironManView } = useCalculator();
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5">
@@ -285,12 +294,13 @@ const Face = ({ entry }: { entry: TargetEntry }) => {
       <span className={cn("shrink-0 text-secondary whitespace-nowrap tabular-nums", ironManView ? UNIT.time : UNIT.coin)}>
         {costText(entry.cost, ironManView)}
       </span>
+      <InnerPosition text={position} />
     </span>
   );
 };
 
 /** The button's face for All targets: "All targets 3 d 7 hr 11 min". */
-const AllFace = () => {
+const AllFace = ({ position }: { position: string }) => {
   const { outcome, ironManView } = useCalculator();
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-2.5">
@@ -303,13 +313,14 @@ const AllFace = () => {
           {costText(outcome.result.totalTime, ironManView)}
         </span>
       )}
+      <InnerPosition text={position} />
     </span>
   );
 };
 
 /** "‹ [94x Grove · 36 min ▾] › 3 of 44" (All targets: "‹ [All targets 3 d 7 hr ▾] › 44 targets"): from 5 targets, above the Fusion Tree card. */
 export const TargetPicker = () => {
-  const { labels } = useCalculator();
+  const { labels, layout } = useCalculator();
   const { tab, setTab, targetList } = useTreeState();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -318,9 +329,15 @@ export const TargetPicker = () => {
   const entry = tab ? targetList.byShard.get(tab) : undefined;
   const prev = stepPicker(targetList, tab, -1);
   const next = stepPicker(targetList, tab, 1);
+  const position = positionText(targetList, tab);
   return (
     // All targets has no per-target line under it: the card keeps its distance.
-    <div role="group" aria-label="Target shown in the Fusion Tree" data-target-picker className={cn("flex min-w-0 items-center gap-1", all && "mb-3")}>
+    <div
+      role="group"
+      aria-label="Target shown in the Fusion Tree"
+      data-target-picker
+      className={cn("@container/picker flex min-w-0 items-center gap-1", all && "mb-3")}
+    >
       <IconButton aria-label="Previous target" disabled={!prev} onClick={() => prev && setTab(prev)} className="size-9 pointer-coarse:size-11">
         <ChevronLeft />
       </IconButton>
@@ -329,16 +346,20 @@ export const TargetPicker = () => {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => {
+          // On a phone the list opens from the top of the screen: all of it above the phone bar and the bottom ad.
+          if (!open && layout === "stack") e.currentTarget.scrollIntoView({ block: "start" });
+          setOpen((o) => !o);
+        }}
         className={cn(
-          "focus-ring flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control border border-line-control bg-surface-well px-2.5 py-1 text-left transition-colors duration-(--duration-hover) hover:bg-surface-panel pointer-coarse:min-h-11",
+          "focus-ring flex min-h-9 max-w-xl min-w-0 flex-1 scroll-mt-3 cursor-pointer items-center gap-2 rounded-control border border-line-control bg-surface-well px-2.5 py-1 text-left transition-colors duration-(--duration-hover) hover:bg-surface-panel pointer-coarse:min-h-11",
           open && "border-select/60",
         )}
       >
         {all ? (
-          <AllFace />
+          <AllFace position={position} />
         ) : entry ? (
-          <Face entry={entry} />
+          <Face entry={entry} position={position} />
         ) : (
           <span className="min-w-0 truncate text-body text-fg-body">{(tab && labels[tab]?.name) ?? ""}</span>
         )}
@@ -350,7 +371,7 @@ export const TargetPicker = () => {
       <IconButton aria-label="Next target" disabled={!next} onClick={() => next && setTab(next)} className="size-9 pointer-coarse:size-11">
         <ChevronRight />
       </IconButton>
-      <span className="shrink-0 pl-1 text-secondary whitespace-nowrap tabular-nums text-fg-meta">{positionText(targetList, tab)}</span>
+      <span className="shrink-0 pl-1 text-secondary whitespace-nowrap tabular-nums text-fg-meta @max-[30rem]/picker:hidden">{position}</span>
       <Popover
         anchor={anchor}
         open={open}
