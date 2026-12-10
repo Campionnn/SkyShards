@@ -68,3 +68,23 @@ describe('recipeOptions planScope "current"', () => {
     expect(options.filter((o) => o.planDelta !== undefined)).toEqual([options.find((o) => o.isCurrent)]);
   });
 });
+
+describe("recipeOptions plan deltas and loops", () => {
+  it("gives no plan delta for a way that closes a loop through the shard (the plan can't price it)", () => {
+    const base = context();
+    // Phanpyre pinned to a recipe that uses Grove: making Grove from Phanpyre would loop.
+    const fromGrove = base.data.recipes.C4.find((recipe) => recipe.inputs.includes("C1"))!;
+    const ctx = engine.context(PARAMS, [{ shardId: "C4", recipe: fromGrove }]).context;
+    const options = recipeOptions(ctx, {
+      shardId: "C1",
+      currentRecipe: ctx.choices.get("C1")?.recipe ?? null,
+      targets: [{ shard: "C1", quantity: 94 }],
+      planScope: "groups",
+    });
+    const looping = options.filter((option) => option.recipe?.inputs.includes("C4"));
+    expect(looping.length).toBeGreaterThan(0);
+    for (const option of looping) expect(option.planDelta).toBeUndefined();
+    // Ways that don't loop keep theirs.
+    expect(options.some((option) => !option.isCurrent && option.planDelta !== undefined)).toBe(true);
+  });
+});
