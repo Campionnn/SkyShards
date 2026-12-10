@@ -75,6 +75,15 @@ export const useTargetActionsFor = ({ targets, setTargets, byId, attributes, unf
     [setTargets, toast, nameOf, restore],
   );
 
+  /** A bulk add (Add all unfinished, Select Shards): "Added 44 targets · Undo" when it added 2 or more. */
+  const added = useCallback(
+    (before: Target[], after: Target[]) => {
+      const count = after.filter((t) => !before.some((b) => b.shard === t.shard)).length;
+      if (count >= 2) toast({ title: `Added ${count} targets`, action: { label: "Undo", onClick: () => restore(before) } });
+    },
+    [toast, restore],
+  );
+
   return useMemo<TargetActions>(
     () => ({
       defaultQuantity,
@@ -101,18 +110,22 @@ export const useTargetActionsFor = ({ targets, setTargets, byId, attributes, unf
       replace: (next) => apply(replaceTargets(latest.current, next)),
       attributeClick: (id) => apply(attributeClickTargets(latest.current, { shard: id, quantity: defaultQuantity(id) })),
       addAllUnfinished: () => {
-        let list = latest.current;
+        const before = latest.current;
+        let list = before;
         for (const target of unfinished) if (!list.some((t) => t.shard === target.shard)) list = addTarget(list, target).next;
         apply({ next: list, replaced: null });
+        added(before, list);
       },
       fromSelection: (picked) => {
         const quantities = new Map(picked.map((t) => [t.shard, t.quantity]));
         const before = latest.current;
         const kept = before.filter((t) => quantities.has(t.shard)).map((t) => ({ shard: t.shard, quantity: quantities.get(t.shard) ?? t.quantity }));
-        const added = picked.filter((p) => !before.some((t) => t.shard === p.shard));
-        apply(replaceTargets([], [...kept, ...added]));
+        const fresh = picked.filter((p) => !before.some((t) => t.shard === p.shard));
+        const { next } = replaceTargets([], [...kept, ...fresh]);
+        apply({ next, replaced: null });
+        added(before, next);
       },
     }),
-    [apply, defaultQuantity, maxQuantity, nameOf, restore, toast, unfinished],
+    [apply, added, defaultQuantity, maxQuantity, nameOf, restore, toast, unfinished],
   );
 };
