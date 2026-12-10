@@ -6,14 +6,18 @@ import type { Shard } from "../../../types/types";
 import { MAX_TARGET_QUANTITY } from "../../../utilities";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
+import { ownResults } from "../outcome";
 import { isSingleOnly, type Target } from "../targets";
 import { ShardSearch } from "./ShardSearch";
+import { isCompactList, showAllTargetsText, shownTargetRows, targetCostText } from "./values";
 
 // TARGET SHARD(S) (mockup-spec §2.3, decisions 8/9/14/18): one row per target (name = its change picker · quantity · Max ·
 // remove), "Add a shard" with the browse button (today's "Select Shards" dialog: its "Show Materials" sets the list),
 // "Add all unfinished (N)" when attributes are known, "Clear all" with 2+ targets. Every edit goes through the shell's
 // `targetActions` (Undo toasts: "Removed Tiamat", "Removed 3 targets", "Replaced …"). "Multi-Shard Mode" is gone: the list
-// holds 1…N.
+// holds 1…N. From 6 targets (S4 follow-up) it is compact: the first 5 rows in the player's order (+ shards just added from
+// "Add a shard") and "Show all N targets" / "Show fewer"; each row wraps its name, shows its own time / cost under it, and
+// offers Max only when the quantity isn't the max yet. 1–5 targets look as before.
 
 const focusLater = (find: () => HTMLElement | null | undefined) => requestAnimationFrame(() => find()?.focus({ preventScroll: true }));
 
@@ -25,11 +29,29 @@ const TOUCH_LINK = "pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-c
  * box): a click, Enter or typing on it turns it into the search, and a pick replaces this row at remaining-to-max; Escape
  * or leaving it puts the row back. Remove has an Undo toast.
  */
-const TargetRow = ({ target, shard, listed }: { target: Target; shard: Shard; listed: ReadonlySet<string> }) => {
+const TargetRow = ({
+  target,
+  shard,
+  listed,
+  compact,
+  meta,
+  maxSlot,
+}: {
+  target: Target;
+  shard: Shard;
+  listed: ReadonlySet<string>;
+  /** 6+ targets: the name wraps, its own time / cost under it, Max only when the quantity isn't the max already. */
+  compact: boolean;
+  /** Compact: "21 hr" / "1.20M coins" from the shown result (null: none yet). */
+  meta: string | null;
+  /** Compact: some shown row has a Max, so a row without one keeps its room (the quantities line up). */
+  maxSlot: boolean;
+}) => {
   const { targetActions } = useCalculator();
   const [editing, setEditing] = useState<{ initial: string } | null>(null);
   const max = targetActions.maxQuantity(shard.id);
   const changeButton = () => document.querySelector<HTMLElement>(`[data-target-change="${CSS.escape(shard.id)}"]`);
+  const showMax = !compact || target.quantity !== max;
 
   if (editing)
     return (
@@ -55,20 +77,24 @@ const TargetRow = ({ target, shard, listed }: { target: Target; shard: Shard; li
       </li>
     );
 
-  return (
-    <li data-target-row={shard.id} className="flex min-w-0 items-center gap-1">
-      {/* Not a field (so it doesn't read as a second "Add a shard"): the name with a visible pencil; activated, it becomes the search. */}
-      <EditableValueButton
-        data-target-change={shard.id}
-        label={`Change ${shard.name}`}
-        hint="Pick another shard for this row"
-        onClick={() => setEditing({ initial: "" })}
-        // Typing on the name starts the search with that letter, as in today's box.
-        onTypeKey={(key) => setEditing({ initial: key })}
-        className="flex-1"
-      >
-        <ShardLabel shard={shard} interactive={false} truncate />
-      </EditableValueButton>
+  // Not a field (so it doesn't read as a second "Add a shard"): the name with a visible pencil; activated, it becomes the search.
+  const name = (
+    <EditableValueButton
+      data-target-change={shard.id}
+      label={`Change ${shard.name}`}
+      hint="Pick another shard for this row"
+      onClick={() => setEditing({ initial: "" })}
+      // Typing on the name starts the search with that letter, as in today's box.
+      onTypeKey={(key) => setEditing({ initial: key })}
+      className={compact ? undefined : "flex-1"}
+    >
+      {/* Compact rows wrap a long name ("Tank Zombie") instead of cutting it (principles: wrap what the user reads). */}
+      <ShardLabel shard={shard} interactive={false} truncate={!compact} wrap={compact} />
+    </EditableValueButton>
+  );
+
+  const controls = (
+    <>
       <NumberField
         label={`${shard.name} quantity`}
         value={target.quantity}
@@ -82,11 +108,20 @@ const TargetRow = ({ target, shard, listed }: { target: Target; shard: Shard; li
         width="w-14"
         className="shrink-0"
       />
-      <KitTooltip label={`Set to max (${max})`}>
-        <KitButton variant="ghost" onClick={() => targetActions.setQuantity(shard.id, max)} className="h-8 px-2 pointer-coarse:h-11">
-          Max
-        </KitButton>
-      </KitTooltip>
+      {showMax ? (
+        <KitTooltip label={`Set to max (${max})`}>
+          <KitButton variant="ghost" onClick={() => targetActions.setQuantity(shard.id, max)} className="h-8 px-2 pointer-coarse:h-11">
+            Max
+          </KitButton>
+        </KitTooltip>
+      ) : (
+        maxSlot && (
+          // Already the max: no button, but its room stays so this row's quantity lines up with the others.
+          <KitButton variant="ghost" disabled aria-hidden tabIndex={-1} className="invisible h-8 px-2 pointer-coarse:h-11">
+            Max
+          </KitButton>
+        )
+      )}
       <IconButton
         aria-label={`Remove ${shard.name}`}
         onClick={() => {
@@ -98,20 +133,48 @@ const TargetRow = ({ target, shard, listed }: { target: Target; shard: Shard; li
       >
         <X />
       </IconButton>
+    </>
+  );
+
+  if (!compact)
+    return (
+      <li data-target-row={shard.id} className="flex min-w-0 items-center gap-1">
+        {name}
+        {controls}
+      </li>
+    );
+  // Compact: the controls stay on the name's first line (a wrapped name or the meta line grows the row downwards).
+  return (
+    <li data-target-row={shard.id} className="flex min-w-0 items-start gap-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        {name}
+        {/* Under the name (past its icon): the target's own share of the result. */}
+        {meta && <span className="-mt-1 pb-0.5 pl-6.5 text-meta tabular-nums text-fg-meta pointer-coarse:-mt-2">{meta}</span>}
+      </div>
+      <div className="flex h-8 shrink-0 items-center gap-1 pointer-coarse:h-11">{controls}</div>
     </li>
   );
 };
 
 export const TargetsGroup = () => {
-  const { shards, byId, targets, targetActions, unfinished, inventory } = useCalculator();
+  const { shards, byId, targets, targetActions, unfinished, inventory, outcome, outcomeTargets, ironManView } = useCalculator();
   // Select Shards' props, taken when it opens: they must stay the same objects while it is open (the dialog resets its
   // picks whenever initialSelections changes; CalculatorForm memoised it for the same reason).
   const [browsing, setBrowsing] = useState<{ initial: Map<string, number>; owned: Map<string, number> } | null>(null);
+  // 6+ targets: "Show all N targets" on, and the shards added from "Add a shard" since it was last toggled (they stay shown).
+  const [all, setAll] = useState(false);
+  const [added, setAdded] = useState<ReadonlySet<string>>(() => new Set());
   const rows = targets.flatMap((target) => {
     const shard = byId.get(target.shard);
     return shard ? [{ target, shard }] : [];
   });
   const listed = useMemo(() => new Set(targets.map((t) => t.shard)), [targets]);
+  const compact = isCompactList(rows.length);
+  const shown = shownTargetRows(rows, all, added);
+  // Each target's own time / cost in the shown result (compact rows' meta).
+  const own = useMemo(() => (compact ? ownResults(outcome, outcomeTargets) : null), [compact, outcome, outcomeTargets]);
+  const maxSlot = compact && shown.some(({ target }) => target.quantity !== targetActions.maxQuantity(target.shard));
+  const showAll = showAllTargetsText(rows.length, shown.length, all);
   const missing = unfinished.filter((u) => !listed.has(u.shard)).length;
   // Select Shards: today's dialog, unchanged; Chameleon (single-target only) is never offered there.
   const pickable = useMemo(() => shards.filter((s) => !isSingleOnly(s.id)), [shards]);
@@ -139,10 +202,30 @@ export const TargetsGroup = () => {
       </KitLabel>
       {rows.length > 0 && (
         <ul className="space-y-1 pointer-coarse:space-y-0">
-          {rows.map(({ target, shard }) => (
-            <TargetRow key={shard.id} target={target} shard={shard} listed={listed} />
+          {shown.map(({ target, shard }) => (
+            <TargetRow
+              key={shard.id}
+              target={target}
+              shard={shard}
+              listed={listed}
+              compact={compact}
+              meta={own ? targetCostText(own.get(shard.id)?.totalTime, ironManView) : null}
+              maxSlot={maxSlot}
+            />
           ))}
         </ul>
+      )}
+      {showAll && (
+        <LinkButton
+          aria-expanded={all}
+          onClick={() => {
+            setAll((on) => !on);
+            setAdded(new Set());
+          }}
+          className={TOUCH_LINK}
+        >
+          {showAll}
+        </LinkButton>
       )}
       {/* "Add a shard" (owner: was "Search for a shard..."): adds a row at remaining-to-max (F20) and keeps focus for the next. */}
       <div className="flex min-w-0 items-center gap-1.5">
@@ -152,7 +235,11 @@ export const TargetsGroup = () => {
           placeholder="Add a shard"
           icon={<Plus />}
           skip={listed}
-          onPick={(shard) => targetActions.add(shard.id)}
+          onPick={(shard) => {
+            targetActions.add(shard.id);
+            // A compact list shows the pick under its first rows (it would land below the cut otherwise).
+            setAdded((ids) => new Set(ids).add(shard.id));
+          }}
           className="flex-1"
         />
         <IconButton

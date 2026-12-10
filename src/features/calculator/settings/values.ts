@@ -2,7 +2,8 @@ import { KUUDRA_TIERS, LEVELED_SHARDS } from "../../../constants";
 import { formatNumberText } from "../../../components/ui/numberText";
 import type { CalculationFormData } from "../../../schemas";
 import { MAX_HUNTING_FORTUNE, MAX_SAFARI_HUNTING_FORTUNE } from "../../../services/rateModel";
-import { coinsText, rateText } from "../format";
+import { coinsText, costText, rateText } from "../format";
+import type { Target } from "../targets";
 
 // The settings column's words and patches (mockup-spec §2, review/labels.md): which rows each profile shows, their one-line
 // values, the phone summary, the inventory meta, Max Stats / Reset Stats, the shard suggestions' rate. Pure, unit-tested
@@ -119,6 +120,32 @@ export const inventoryMeta = (types: number, attributes: number): string => {
   const typesText = `${types.toLocaleString("en-US")} ${types === 1 ? "type" : "types"}`;
   return attributes > 0 ? `${typesText} · ${attributes.toLocaleString("en-US")} ${attributes === 1 ? "attribute" : "attributes"}` : typesText;
 };
+
+// ─── Target list (S4 follow-up, critique §1a: "compact the target list at 6+ targets") ───
+
+/** From this many targets the list is compact: its first `TARGET_ROWS` rows, then "Show all N targets" (Greenhouse NeedPanel). */
+export const COMPACT_TARGETS = 6;
+export const TARGET_ROWS = 5;
+
+export const isCompactList = (count: number): boolean => count >= COMPACT_TARGETS;
+
+/**
+ * The rows the target list shows, in the player's order: every row below `COMPACT_TARGETS` or with "Show all" on; else the
+ * first `TARGET_ROWS` and the ones added from "Add a shard" since (`added`), so a pick never disappears below the cut.
+ */
+export const shownTargetRows = <T extends { target: Target }>(rows: readonly T[], all: boolean, added: ReadonlySet<string>): readonly T[] =>
+  all || !isCompactList(rows.length) ? rows : rows.filter((row, i) => i < TARGET_ROWS || added.has(row.target.shard));
+
+/** The "Show all" link: "Show all 44 targets" while rows are hidden, "Show fewer" once shown; null while the list isn't compact. */
+export const showAllTargetsText = (count: number, shown: number, all: boolean): string | null => {
+  if (!isCompactList(count)) return null;
+  if (all) return "Show fewer";
+  return shown < count ? `Show all ${count.toLocaleString("en-US")} targets` : null;
+};
+
+/** A compact row's own time or cost, under its name ("21 hr", "1.2M coins"); null without a result for it (yet). */
+export const targetCostText = (cost: number | undefined, ironManView: boolean): string | null =>
+  cost === undefined || !Number.isFinite(cost) || cost < 0 ? null : costText(cost, ironManView);
 
 /** "Add a shard" and a row's change picker show at most this many suggestions (today's ShardAutocomplete). */
 export const SUGGESTION_LIMIT = 10;

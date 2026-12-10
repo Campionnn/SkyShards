@@ -14,7 +14,10 @@ import {
   sectionLabel,
   sectionValue,
   settingsSummary,
+  showAllTargetsText,
+  shownTargetRows,
   suggestionRate,
+  targetCostText,
 } from "./values";
 
 const form = (patch: Partial<CalculationFormData> = {}): CalculationFormData => ({ ...DEFAULT_FORM, ...patch });
@@ -121,6 +124,35 @@ describe("Max Stats / Reset Stats (F25 / F26)", () => {
     expect(after).toMatchObject({ shard: "Tiamat", quantity: 24, ironManView: false, instantBuyPrices: true });
     expect(after).toMatchObject({ hunterFortune: 0, safariFortune: 0, kuudraTier: "none", moneyPerHour: Infinity, craftPenalty: 1000, noWoodenBait: false });
     expect(levelsText(after)).toBe("Crocodile 0");
+  });
+});
+
+describe("target list (compact from 6 targets)", () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ target: { shard: `S${i + 1}`, quantity: 1 } }));
+  const ids = (list: readonly { target: { shard: string } }[]) => list.map((row) => row.target.shard);
+
+  it("1–5 targets: every row, no link", () => {
+    expect(ids(shownTargetRows(rows(5), false, new Set()))).toEqual(["S1", "S2", "S3", "S4", "S5"]);
+    expect(showAllTargetsText(1, 1, false)).toBeNull();
+    expect(showAllTargetsText(5, 5, true)).toBeNull();
+  });
+
+  it("6+: the first 5 in the player's order, plus the shards just added; Show all shows every row", () => {
+    expect(ids(shownTargetRows(rows(44), false, new Set()))).toEqual(["S1", "S2", "S3", "S4", "S5"]);
+    expect(ids(shownTargetRows(rows(44), false, new Set(["S44", "S9"])))).toEqual(["S1", "S2", "S3", "S4", "S5", "S9", "S44"]);
+    expect(shownTargetRows(rows(44), true, new Set())).toHaveLength(44);
+    expect(showAllTargetsText(44, 5, false)).toBe("Show all 44 targets");
+    expect(showAllTargetsText(6, 6, true)).toBe("Show fewer");
+    // Built by hand past 5 (every row added from "Add a shard"): nothing is hidden, no link.
+    expect(showAllTargetsText(6, 6, false)).toBeNull();
+  });
+
+  it("each row's own time or cost, nothing without a result", () => {
+    expect(targetCostText(21, true)).toBe("21 hr");
+    expect(targetCostText(7 + 50 / 60, true)).toBe("7 hr 50 min");
+    expect(targetCostText(1_204_000, false)).toBe("1.20M coins");
+    expect(targetCostText(undefined, true)).toBeNull();
+    expect(targetCostText(Infinity, false)).toBeNull();
   });
 });
 

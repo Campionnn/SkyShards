@@ -148,7 +148,7 @@ export interface EditableValueButtonProps extends DataAttributes {
 
 /**
  * A value with a visible pencil that turns into its editor or picker when pressed (a target row's shard → the shard search).
- * Not a field, so it doesn't read as a second input. 32 px (44 on touch). The caller swaps it for the picker (focused) and
+ * Not a field, so it doesn't read as a second input. 32 px (44 on touch), taller when its value wraps. The caller swaps it for the picker (focused) and
  * back on Escape / blur, returning focus to it; no aria-haspopup (it is replaced, nothing pops up from it).
  */
 export const EditableValueButton = ({ children, label, hint, onClick, onTypeKey, className, ref, ...rest }: EditableValueButtonProps) => {
@@ -166,7 +166,8 @@ export const EditableValueButton = ({ children, label, hint, onClick, onTypeKey,
         aria-label={label}
         onClick={onClick}
         onKeyDown={onKeyDown}
-        className="group/edit focus-ring -ml-1 flex h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-control px-1 transition-colors duration-(--duration-hover) hover:bg-surface-hover pointer-coarse:h-11"
+        // min-h: a value that wraps (ShardLabel `wrap`) grows the button; one line stays 32 px (44 on touch).
+        className="group/edit focus-ring -ml-1 flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-control px-1 py-0.5 text-left transition-colors duration-(--duration-hover) hover:bg-surface-hover pointer-coarse:min-h-11"
       >
         {children}
         <Pencil aria-hidden className="size-3 shrink-0 text-fg-meta transition-colors duration-(--duration-hover) group-hover/edit:text-fg-body" />

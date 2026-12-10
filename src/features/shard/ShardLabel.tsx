@@ -15,8 +15,10 @@ interface LabelOptions {
    * Shift+F10 opens its menu. false: plain text, for pickers where the whole row selects.
    */
   interactive?: boolean;
-  /** Cut a long name with an ellipsis (repeated rows); the full name is the tooltip. Otherwise it never wraps. */
+  /** Cut a long name with an ellipsis (repeated rows); the full name is the tooltip. Otherwise it never wraps (unless `wrap`). */
   truncate?: boolean;
+  /** Let a long name wrap between words in a narrow column (the icon stays centred beside it); ignored with `truncate`. */
+  wrap?: boolean;
   /** false: no icon (the caller draws its own). */
   icon?: boolean;
   className?: string;
@@ -47,7 +49,7 @@ const lookUp = (props: ShardLabelProps): LabelShard | null => {
  * nothing; outside a ContextMenuProvider the browser's own menu shows.
  */
 export const ShardLabel = (props: ShardLabelProps) => {
-  const { size = "m", quantity, interactive = true, truncate = false, icon = true, classNames } = props;
+  const { size = "m", quantity, interactive = true, truncate = false, wrap = false, icon = true, classNames } = props;
   const className = cn(props.className, classNames?.root);
   const sheet = useShardSheet();
   const openMenu = useContextMenu();
@@ -62,10 +64,12 @@ export const ShardLabel = (props: ShardLabelProps) => {
     <>
       {qty !== null && <span className={cn("shrink-0 tabular-nums text-fg-muted", s.quantity, classNames?.quantity)}>{qty}</span>}
       {icon && <img src={shardIconUrl(shard.id)} alt="" loading="lazy" draggable={false} className={cn("shrink-0 object-contain", s.icon, classNames?.icon)} />}
-      <span className={cn(s.text, rarityText(shard.rarity), truncate ? "min-w-0 truncate" : "whitespace-nowrap", classNames?.name)}>{shard.name}</span>
+      <span className={cn(s.text, rarityText(shard.rarity), truncate ? "min-w-0 truncate" : wrap ? "min-w-0" : "whitespace-nowrap", classNames?.name)}>
+        {shard.name}
+      </span>
     </>
   );
-  const layout = cn("inline-flex max-w-full items-center align-middle", s.gap, truncate && "min-w-0");
+  const layout = cn("inline-flex max-w-full items-center align-middle", s.gap, (truncate || wrap) && "min-w-0");
 
   if (!interactive)
     return (
