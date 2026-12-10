@@ -21,7 +21,8 @@ export const WayEquation = ({ option, shard, perFusion = false }: { option: Reci
     return (
       <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-secondary">
         <span className="font-medium text-fg-body">{ironManView ? "Direct" : "Bazaar"}</span>
-        <span className="text-fg-meta tabular-nums">{rateText(shown?.data.shards[shard]?.rate ?? 0, ironManView)}</span>
+        {/* Ironman: the farming rate ("1,100/hr"; the time each follows). Normal: the price is the "each" beside it already. */}
+        {ironManView && <span className="text-fg-meta tabular-nums">{rateText(shown?.data.shards[shard]?.rate ?? 0, true)}</span>}
       </span>
     );
   const { inputs, outputQuantity } = option.recipe;
