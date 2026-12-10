@@ -30,7 +30,8 @@ export const InspectorRail = () => {
       aria-label="Inspector"
       data-inspector-rail
       onKeyDown={(e) => {
-        if (e.key !== "Escape" || !sel || e.defaultPrevented) return;
+        // Not an Escape that a partner list or a dialog opened from here (portaled, but bubbling through React) handles.
+        if (e.key !== "Escape" || !sel || e.defaultPrevented || !e.currentTarget.contains(e.target as Node)) return;
         e.preventDefault();
         close();
       }}
