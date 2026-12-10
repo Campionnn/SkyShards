@@ -218,6 +218,10 @@ exports[`saved data fixtures > calculator_data.v2026-12-05-current.json > loads 
 }
 `;
 
+exports[`saved data fixtures > calculator_materials_sort.hand-edited.json > loads without writing 1`] = `"time"`;
+
+exports[`saved data fixtures > calculator_materials_sort.v2026-12-09-method.json > loads without writing 1`] = `"method"`;
+
 exports[`saved data fixtures > calculator_save_enabled.disabled.json > loads without writing 1`] = `
 {
   "firstVisit": false,

@@ -548,6 +548,20 @@ const treeViewSlot = createStorageSlot<TreeView>("calculator_tree_view", {
 export const loadTreeView = (): TreeView => treeViewSlot.read();
 export const saveTreeView = (view: TreeView): void => treeViewSlot.write(view);
 
+// ─── Materials Needed order (S4 follow-up) ───
+
+export type MaterialsSort = "time" | "amount" | "method";
+
+/** Materials Needed's "Time | Amount | Method" (Normal: "Cost | …"; "time" = the biggest cost first): remembered like the tree view. */
+const materialsSortSlot = createStorageSlot<MaterialsSort>("calculator_materials_sort", {
+  label: "materials order",
+  fallback: () => "time",
+  serialize: (sort) => sort,
+  deserialize: (raw) => (raw === "amount" || raw === "method" ? raw : "time"),
+});
+
+export const loadMaterialsSort = (): MaterialsSort => materialsSortSlot.read();
+export const saveMaterialsSort = (sort: MaterialsSort): void => materialsSortSlot.write(sort);
 // ─── Copy Tree dialog ───
 
 /**

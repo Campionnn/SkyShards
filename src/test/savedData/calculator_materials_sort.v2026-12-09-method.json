@@ -1,0 +1,6 @@
+{
+  "key": "calculator_materials_sort",
+  "build": "S4 follow-up (2026-12-09) Materials Needed order",
+  "notes": "Method picked: a bare string, not JSON.",
+  "raw": "method"
+}

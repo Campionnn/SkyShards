@@ -19,6 +19,7 @@ import {
   loadHypixelProfileMeta,
   loadInventory,
   loadManualSourceChoices,
+  loadMaterialsSort,
   loadOptimizerSettings,
   loadOwnedAttributes,
   loadRecipeOverrides,
@@ -35,6 +36,7 @@ import {
   saveHypixelProfileMeta,
   saveInventory,
   saveManualSourceChoices,
+  saveMaterialsSort,
   saveOptimizerSettings,
   saveOwnedAttributes,
   saveProfileType,
@@ -48,6 +50,7 @@ import {
   targetsFromSavedForm,
   type HypixelProfileMeta,
   type ManualSourceChoices,
+  type MaterialsSort,
   type OptimizerSettings,
   type SavedTarget,
   type TreeView,
@@ -169,6 +172,7 @@ const ADAPTERS: Record<string, Adapter> = {
     },
   },
   calculator_tree_view: { load: loadTreeView, save: (view) => saveTreeView(view as TreeView) },
+  calculator_materials_sort: { load: loadMaterialsSort, save: (sort) => saveMaterialsSort(sort as MaterialsSort) },
   customRates: { load: loadCustomRates, save: (rates) => saveCustomRates(rates as Record<string, number>) },
   // Write-only: the welcome modal stores it and nothing reads it back, so "loaded" is the stored string.
   skyshards_profile_type: {

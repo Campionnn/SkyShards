@@ -1,0 +1,6 @@
+{
+  "key": "calculator_materials_sort",
+  "build": "hand-edited (any build)",
+  "notes": "An order this build doesn't have: falls back to time.",
+  "raw": "rarity"
+}
