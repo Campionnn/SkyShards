@@ -189,7 +189,8 @@ export const TreeRowShell = ({
           </>
         )}
       </span>
-      {right && <span className="ml-auto flex min-h-6 shrink-0 items-center gap-2">{right}</span>}
+      {/* One line when it fits; on a narrow card (Normal coin amounts at 390) it wraps inside itself rather than past the card. */}
+      {right && <span className="ml-auto flex max-w-full min-h-6 shrink-0 flex-wrap items-center justify-end gap-x-2 gap-y-1">{right}</span>}
     </div>
   );
 };
