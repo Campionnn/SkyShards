@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { KpiNumbers } from "./derive";
-import { ageText, kpiItems, NO_PRICE } from "./kpi";
+import { ageText, kpiItems, mostOf, NO_PRICE } from "./kpi";
 
 const ONE: KpiNumbers = { targets: 1, perShard: 49 / 3600, total: 0.33, produced: 24, fusions: 111, craftTime: 1 / 60 };
 
@@ -37,6 +37,27 @@ describe("KPI strip items", () => {
       { label: "Total Fusions", value: "0", hero: undefined },
     ]);
     expect(items[3].suffix).toBeUndefined();
+  });
+
+  it("Most of the time / cost: the 3 biggest targets from 4 targets on", () => {
+    const own = new Map([
+      ["Bitbug", { totalTime: 7 + 50 / 60 }],
+      ["Grove", { totalTime: 0.6 }],
+      ["Sparrow", { totalTime: 21 }],
+      ["Seagull", { totalTime: 21 }],
+      ["Owned", { totalTime: 0 }],
+    ]);
+    expect(mostOf(own, 5, true)).toEqual({
+      label: "Most of the time:",
+      items: [
+        { shard: "Sparrow", cost: "21 hr" },
+        { shard: "Seagull", cost: "21 hr" },
+        { shard: "Bitbug", cost: "7 hr 50 min" },
+      ],
+    });
+    expect(mostOf(new Map([["A", { totalTime: 2_040_000 }]]), 4, false)).toEqual({ label: "Most of the cost:", items: [{ shard: "A", cost: "2.04M coins" }] });
+    expect(mostOf(own, 3, true)).toBeNull();
+    expect(mostOf(new Map([["A", { totalTime: 0 }]]), 4, true)).toBeNull();
   });
 
   it("Bazaar age", () => {

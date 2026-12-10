@@ -3,7 +3,7 @@ import type { CalculationOutcome } from "../../../pages/calculator/calculations"
 import { huntingFortune, shardSource } from "../../../services/rateModel";
 import type { CalculationParams, Data, InventoryRecipeTree } from "../../../types/types";
 import type { MaterialsSort } from "../../../utilities";
-import { METHOD_WORDS } from "../../shard/model";
+import { METHOD_WORDS } from "../../shard/methodWords";
 import type { CalculatorStatus } from "../context";
 import { coinsText, costText, isNegligible } from "../format";
 import { ownResults } from "../outcome";
@@ -182,8 +182,8 @@ export const MATERIAL_ROWS = 10;
 export const shownRowCount = (count: number, all: boolean): number => (all || count < MATERIAL_LIST_AT ? count : MATERIAL_ROWS);
 
 /** The first `budget` rows across the sections, in order; a section with none left is dropped (its header keeps its full totals). */
-export const cutGroups = (groups: readonly MaterialGroup[], budget: number): MaterialGroup[] => {
-  const out: MaterialGroup[] = [];
+export const cutGroups = <G extends { rows: readonly unknown[] }>(groups: readonly G[], budget: number): G[] => {
+  const out: G[] = [];
   let left = budget;
   for (const group of groups) {
     if (left <= 0) break;
@@ -274,6 +274,39 @@ export const inventoryUsedRows = (
     seen.add(shard);
   }
   return rows;
+};
+
+export type UsedKind = "used-up" | "some-left" | "not-used";
+
+export interface UsedGroup {
+  kind: UsedKind;
+  /** "Used up (22)", "Some left (5)", "Not used (1)": the whole section's count, also when its rows are cut. */
+  label: string;
+  rows: UsedRow[];
+}
+
+/** From this many rows the card is split into sections; below, one list as before (S4 follow-up, critique §4). */
+export const USED_GROUPS_AT = 6;
+
+const USED_WORDS: Readonly<Record<UsedKind, string>> = { "used-up": "Used up", "some-left": "Some left", "not-used": "Not used" };
+
+const usedKind = (row: UsedRow): UsedKind => (row.off ? "not-used" : row.used >= row.owned ? "used-up" : "some-left");
+
+/** The sections, in this order, empty ones left out; rows keep `inventoryUsedRows`' order (most used first). */
+export const usedGroups = (rows: readonly UsedRow[]): UsedGroup[] =>
+  (["used-up", "some-left", "not-used"] as const).flatMap((kind) => {
+    const list = rows.filter((row) => usedKind(row) === kind);
+    return list.length > 0 ? [{ kind, label: `${USED_WORDS[kind]} (${list.length.toLocaleString("en-US")})`, rows: list }] : [];
+  });
+
+/**
+ * What the card shows of its sections: 13+ used rows → the first 10 across "Used up" / "Some left" (Show all for the rest);
+ * the shards turned off here always stay shown, so their eye can turn them back on (B14).
+ */
+export const shownUsedGroups = (groups: readonly UsedGroup[], all: boolean): UsedGroup[] => {
+  const used = groups.filter((group) => group.kind !== "not-used");
+  const count = used.reduce((sum, group) => sum + group.rows.length, 0);
+  return [...cutGroups(used, shownRowCount(count, all)), ...groups.filter((group) => group.kind === "not-used")];
 };
 
 /** The card's meta: shards taken and from how many types ("198 shards from 5 types"). */

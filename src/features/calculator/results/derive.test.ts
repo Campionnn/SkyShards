@@ -27,7 +27,9 @@ import {
   showAllText,
   sortMaterials,
   statusText,
+  shownUsedGroups,
   suggestionOf,
+  usedGroups,
   usedSummary,
   type MaterialRow,
   type SuggestionInputs,
@@ -336,6 +338,29 @@ describe("Use Inventory", () => {
       { shard: "C", used: 0, owned: 8, off: true },
     ]);
     expect(usedSummary(rows)).toEqual({ shards: 7, types: 2 });
+  });
+
+  it("Inventory Shards Used sections: Used up / Some left / Not used; long lists cut, turned-off rows always shown", () => {
+    const row = (shard: string, used: number, owned: number, off = false) => ({ shard, used, owned, off });
+    const groups = usedGroups([row("A", 5, 5), row("B", 4, 10), row("C", 3, 3), row("D", 0, 8, true)]);
+    expect(groups.map((g) => [g.kind, g.label, g.rows.map((r) => r.shard)])).toEqual([
+      ["used-up", "Used up (2)", ["A", "C"]],
+      ["some-left", "Some left (1)", ["B"]],
+      ["not-used", "Not used (1)", ["D"]],
+    ]);
+    expect(usedGroups([row("A", 1, 2)]).map((g) => g.label)).toEqual(["Some left (1)"]);
+    const many = usedGroups([
+      ...Array.from({ length: 22 }, (_, i) => row(`U${i}`, 9, 9)),
+      ...Array.from({ length: 5 }, (_, i) => row(`S${i}`, 1, 9)),
+      row("X", 0, 4, true),
+    ]);
+    const cut = shownUsedGroups(many, false);
+    expect(cut.map((g) => [g.label, g.rows.length])).toEqual([
+      ["Used up (22)", 10],
+      ["Not used (1)", 1],
+    ]);
+    expect(shownUsedGroups(many, true).map((g) => g.rows.length)).toEqual([22, 5, 1]);
+    expect(showAllText(27, false, "shard")).toBe("Show all 27 shards");
   });
 });
 

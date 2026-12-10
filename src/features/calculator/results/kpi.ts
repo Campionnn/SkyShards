@@ -36,6 +36,31 @@ export const kpiItems = (kpi: KpiNumbers, ironManView: boolean): KpiItem[] => {
   return items;
 };
 
+/** From this many targets the strip says which of them take most of the total (critique §1c). */
+export const MOST_OF_AT = 4;
+const MOST_OF_COUNT = 3;
+
+export interface MostOf {
+  /** "Most of the time:" (Ironman) / "Most of the cost:" (Normal). */
+  label: string;
+  /** The biggest targets, biggest first: id + their own time / cost ("21 hr", "1.20M coins"). */
+  items: { shard: string; cost: string }[];
+}
+
+/**
+ * "Most of the time: Sparrow 21 hr · Seagull 21 hr · Bitbug 7 hr 50 min": the 3 targets whose own result takes longest
+ * (Normal: costs most), from each target's own result (`ownResults`). Null below `MOST_OF_AT` targets or without numbers.
+ */
+export const mostOf = (own: ReadonlyMap<string, { totalTime: number }>, targets: number, ironManView: boolean): MostOf | null => {
+  if (targets < MOST_OF_AT) return null;
+  const items = [...own]
+    .filter(([, result]) => Number.isFinite(result.totalTime) && result.totalTime > 0)
+    .sort(([, a], [, b]) => b.totalTime - a.totalTime)
+    .slice(0, MOST_OF_COUNT)
+    .map(([shard, result]) => ({ shard, cost: costText(result.totalTime, ironManView) }));
+  return items.length > 0 ? { label: ironManView ? "Most of the time:" : "Most of the cost:", items } : null;
+};
+
 /** The Bazaar snapshot's age: "just now", "4 min ago", "2 hr ago". */
 export const ageText = (at: number, now: number): string => {
   const minutes = Math.max(0, Math.round((now - at) / 60_000));
