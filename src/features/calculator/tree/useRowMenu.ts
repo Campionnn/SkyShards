@@ -1,5 +1,5 @@
 import { createElement, useCallback } from "react";
-import { Copy, FlaskConical, PackageX, Pickaxe, Route, ShoppingCart } from "lucide-react";
+import { Copy, FlaskConical, Maximize2, PackageX, Pickaxe, Route, ShoppingCart } from "lucide-react";
 import type { ContextMenuEntry } from "../../../components/ui";
 import { useCopyWithToast } from "../../shard/labelParts";
 import { sheetLinks } from "../../shard/sheetLinks";
@@ -9,9 +9,9 @@ import { viewWays } from "./ways";
 import { useDontUseInventory } from "./waysActions";
 
 // A tree row's / step's right-click menu (also Shift+F10 on the focused row; mockup-spec §3): Ways to make <Shard>… ·
-// Farm instead / Buy instead · Don't use my inventory for this · Copy name · Open in Recipes. Shortcuts only: every item is
-// also in the inspector or on the shard's own label. Items that don't apply are left out (no disabled item with a
-// title-only reason).
+// All other ways… (the Alternative Recipes dialog in one step, like the old gear; judge 2026-12-09) · Farm instead / Buy
+// instead · Don't use my inventory for this · Copy name · Open in Recipes. Shortcuts only: every item is also in the
+// inspector or on the shard's own label. Items that don't apply are left out (no disabled item with a title-only reason).
 
 export interface RowMenuTarget {
   shard: string;
@@ -23,7 +23,7 @@ export interface RowMenuTarget {
 
 export const useRowMenu = () => {
   const { labels, ironManView, useInventory, inventory } = useCalculator();
-  const { options, pin } = useTreeState();
+  const { options, pin, setAll } = useTreeState();
   const copy = useCopyWithToast();
   const dontUse = useDontUseInventory();
   return useCallback(
@@ -35,6 +35,17 @@ export const useRowMenu = () => {
         { heading: name },
         { label: `Ways to make ${name}…`, icon: createElement(Route), shortcut: "Enter", onSelect: onWays },
       ];
+      // Not when it is priced and has no other way (before pricing the dialog opens once it is).
+      if (!ways || ways.others.length > 0)
+        entries.push({
+          label: "All other ways…",
+          icon: createElement(Maximize2),
+          onSelect: () => {
+            // The inspector of this row, then its dialog on top.
+            onWays();
+            setAll(shard);
+          },
+        });
       if (made && ways?.direct)
         entries.push({
           label: ironManView ? "Farm instead" : "Buy instead",
@@ -54,6 +65,6 @@ export const useRowMenu = () => {
       );
       return entries;
     },
-    [labels, ironManView, useInventory, inventory, options, pin, copy, dontUse],
+    [labels, ironManView, useInventory, inventory, options, pin, setAll, copy, dontUse],
   );
 };

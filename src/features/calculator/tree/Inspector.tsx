@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
-import { cn, IconButton, InfoHint, KitInput, KitLabel, KitTooltip, LinkButton, Pill, surface } from "../../../components/ui";
-import type { RecipeOptionCost } from "../../../engine/recipeOptions";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Maximize2, X } from "lucide-react";
+import { cn, IconButton, InfoHint, KitButton, KitLabel, KitTooltip, LinkButton, Pill, surface } from "../../../components/ui";
 import { useCalculator } from "../context";
 import { plural } from "../format";
 import { PinChip } from "./PinnedBar";
@@ -14,47 +13,16 @@ import { WaysDialog } from "./WaysDialog";
 import { WaysEntryList } from "./WaysGroupList";
 import { groupWays, waysEntries } from "./waysGroups";
 import { EachText, WayEquation } from "./WaysParts";
-import { WAYS_VARIANT } from "./waysVariant";
 
 // The inspector (mockup-spec §3; grouped ways since 2026-12-09): one body in two homes. Below 69 rem of content a panel under
-// the row it was opened from (top 3 entries); from 69 rem the right rail (top 5; with nothing selected it inspects the
-// target). In this plan (the way per fusion), Other ways grouped by their shared input (WaysGroupList: farming first, then
-// the groups by their whole-plan delta, each with a partner picker and Use this → pin → recalculation → a toast with Undo),
-// All N groups, Farm / Buy instead, Don't use my inventory for this. All N groups: variant A lists every group in place with
-// the old dialog's search; variant B (?ways=dialog, dev; top 3 in both homes) opens the Alternative Recipes dialog.
+// the row it was opened from (scrolled into view with its row); from 69 rem the right rail (with nothing selected it inspects
+// the target). In this plan (the way per fusion), Other ways grouped by their shared input (WaysGroupList: farming first, then
+// the top 3 groups by their whole-plan delta, each with a partner picker and Use this → pin → recalculation → a toast with
+// Undo), "All N groups" (the Alternative Recipes dialog, WaysDialog: the judge's pick over the in-place list, 2026-12-09),
+// Farm / Buy instead, Don't use my inventory for this.
 
-/** Every entry, in place (All N groups), with the old Alternative Recipes search; the row panel scrolls it on its own. */
-const AllGroups = ({ shard, raw, scroll }: { shard: string; raw: readonly RecipeOptionCost[]; scroll: boolean }) => {
-  const { labels, byId } = useCalculator();
-  const [query, setQuery] = useState("");
-  const entries = useMemo(() => waysEntries(groupWays(raw, (id) => byId.get(id), query)), [raw, byId, query]);
-  const impossible = viewWays(raw)?.impossible ?? 0;
-  const name = labels[shard]?.name ?? shard;
-  return (
-    <div className="space-y-2">
-      <KitInput
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search by input shard name or family..."
-        aria-label={`Search the ways to make ${name} by input shard name or family`}
-        className="w-full pointer-coarse:h-11"
-      />
-      {entries.length === 0 ? (
-        <p className="text-secondary text-fg-meta">No alternatives found matching “{query.trim()}”</p>
-      ) : (
-        <WaysEntryList
-          shard={shard}
-          entries={entries}
-          layout="inspector"
-          className={cn(scroll && "scrollbar-dark max-h-96 overflow-y-auto overscroll-contain pr-1")}
-        />
-      )}
-      {impossible > 0 && <p className="text-meta text-fg-meta">{plural(impossible, "other way")} can’t be made with your settings.</p>}
-    </div>
-  );
-};
-
+/** Entries the inspector lists (both homes); the dialog has every one. */
+const TOP = 3;
 /** The inspector of one shard (the row panel's and the rail's body). */
 export const InspectorBody = ({ shard, variant, onClose }: { shard: string; variant: "panel" | "rail"; onClose?: () => void }) => {
   const { overrides, ironManView, useInventory, inventory, byId } = useCalculator();
@@ -73,10 +41,9 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
   const entries = useMemo(() => (grouped ? waysEntries(grouped) : []), [grouped]);
   const priced = raw !== undefined || !pricedShards(rows).some((p) => p.shard === shard);
   const use = usageOf(rows, shard);
-  const dialog = WAYS_VARIANT === "dialog";
-  const top = variant === "rail" && !dialog ? 5 : 3;
-  // A: every group in place; B: the Alternative Recipes dialog.
-  const allOpen = all === shard;
+  // What the totals price: the shards of it this plan makes (not the ones it takes from the inventory).
+  const need = Math.max(0, use.quantity - use.fromInventory);
+  const dialogOpen = all === shard;
   const owned = inventory.owned.get(shard) ?? 0;
   const facts = [
     use.crafts > 0 ? plural(use.crafts, "fusion") : null,
@@ -136,32 +103,20 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
               >
                 {ways.others.length === 0 ? "No other way" : `Other ways · ${ways.others.length.toLocaleString("en-US")}`}
               </KitLabel>
-              {ways.others.length > 0 &&
-                (allOpen && !dialog ? (
-                  <AllGroups shard={shard} raw={raw} scroll={variant === "panel"} />
-                ) : (
-                  <WaysEntryList shard={shard} entries={entries.slice(0, top)} layout="inspector" />
-                ))}
+              {ways.others.length > 0 && <WaysEntryList shard={shard} entries={entries.slice(0, TOP)} layout="inspector" need={need} />}
+              {grouped && entries.length > TOP && (
+                // Every group, with the old dialog's search: the Alternative Recipes dialog (also the row menu's "All other ways…").
+                <KitButton aria-haspopup="dialog" onClick={() => setAll(shard)} className="mt-1 w-full pointer-coarse:h-11">
+                  All {plural(grouped.groups.length, "group")}
+                  <Maximize2 aria-hidden />
+                </KitButton>
+              )}
             </section>
           )}
         </>
       )}
+      {dialogOpen && raw && <WaysDialog shard={shard} raw={raw} need={need} onClose={() => setAll(null)} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-2.5 empty:hidden [&>button]:pointer-coarse:min-h-11">
-        {grouped &&
-          ways &&
-          ways.others.length > 0 &&
-          entries.length > top &&
-          (dialog ? (
-            <LinkButton aria-haspopup="dialog" onClick={() => setAll(shard)}>
-              All {plural(grouped.groups.length, "group")}
-            </LinkButton>
-          ) : (
-            <LinkButton aria-expanded={allOpen} onClick={() => setAll(allOpen ? null : shard)} className="inline-flex items-center gap-1">
-              All {plural(grouped.groups.length, "group")}
-              <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-(--duration-ink) ease-snappy", allOpen && "rotate-180")} />
-            </LinkButton>
-          ))}
-        {dialog && allOpen && raw && <WaysDialog shard={shard} raw={raw} onClose={() => setAll(null)} />}
         {ways?.current?.recipe && ways.direct && (
           <LinkButton onClick={() => pin(shard, null, { focus: true })}>{ironManView ? "Farm instead" : "Buy instead"}</LinkButton>
         )}
@@ -176,13 +131,63 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
   );
 };
 
+/** How long after opening the panel keeps itself in view while its ways arrive (unless the reader scrolls first). */
+const FOLLOW_MS = 1500;
+
+/**
+ * Brings the row and its panel into view ("nearest": only when the panel ends below the window or the phone bar, never
+ * scrolling the row out at the top; judge 2026-12-09 P0). Instant: opening it is a selection (no motion on selection,
+ * design system rule 9), and a page still gliding would move what the pointer is about to press. Follows the panel's
+ * growth for a moment (its ways arriving), until the reader scrolls, presses or types.
+ */
+const useRevealPanel = (panel: { current: HTMLDivElement | null }, order: number | undefined) =>
+  useLayoutEffect(() => {
+    const el = panel.current;
+    if (!el) return;
+    // The tree places the panel after its row with flex `order`; the steps list right after it.
+    const rowOf = () =>
+      order !== undefined
+        ? [...(el.parentElement?.querySelectorAll<HTMLElement>("[data-tree-row]") ?? [])].find((row) => row.style.order === String(order - 1))
+        : el.previousElementSibling;
+    const reveal = () => {
+      const top = (rowOf() ?? el).getBoundingClientRect().top;
+      const bottom = el.getBoundingClientRect().bottom;
+      // The phone bar (docked above the adhesion ad) covers the window's foot.
+      const bar = document.querySelector("[data-mobile-action-bar]")?.getBoundingClientRect().top ?? Infinity;
+      const over = bottom - (Math.min(window.innerHeight, bar) - 8);
+      const dy = Math.min(over, top - 8);
+      if (over > 0 && dy > 0) window.scrollBy({ top: dy, behavior: "instant" });
+    };
+    reveal();
+    let following = true;
+    const STOP_ON = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const stop = () => {
+      following = false;
+      observer.disconnect();
+      for (const type of STOP_ON) window.removeEventListener(type, stop, true);
+    };
+    const observer = new ResizeObserver(() => following && reveal());
+    observer.observe(el);
+    const timer = window.setTimeout(stop, FOLLOW_MS);
+    for (const type of STOP_ON) window.addEventListener(type, stop, { capture: true, passive: true });
+    return () => {
+      stop();
+      window.clearTimeout(timer);
+    };
+    // Once, when the panel opens (it is keyed by its row).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
 /**
  * Below 69 rem: the inspector as a panel under the row it was opened from (rendered after the tree element, placed with
- * flex `order`). Escape inside it, or with nothing focused, closes it; ✕ too; focus goes back to the row.
+ * flex `order`), brought into view with its row. Escape inside it, or with nothing focused, closes it; ✕ too; focus goes
+ * back to the row.
  */
 export const RowPanel = ({ shard, indent, order, onClose }: { shard: string; indent: number; order?: number; onClose: () => void }) => {
   const { labels } = useCalculator();
   const name = labels[shard]?.name ?? shard;
+  const panel = useRef<HTMLDivElement>(null);
+  useRevealPanel(panel, order);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.activeElement !== document.body) return;
@@ -194,6 +199,7 @@ export const RowPanel = ({ shard, indent, order, onClose }: { shard: string; ind
   }, [onClose]);
   return (
     <div
+      ref={panel}
       role="group"
       aria-label={`Ways to make ${name}`}
       data-row-panel={shard}

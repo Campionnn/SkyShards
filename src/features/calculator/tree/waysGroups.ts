@@ -1,5 +1,6 @@
 import { groupRecipeOptions } from "../../../engine/recipeGroups";
 import type { RecipeOptionCost } from "../../../engine/recipeOptions";
+import { craftsForQuantity, getEffectiveOutputQuantity } from "../../../services/fusionMath";
 import type { Recipe, Shard } from "../../../types/types";
 
 // The inspector's grouped "other ways" (owner 2026-12-09: "the grouping ... was an important UX"; the old Alternative
@@ -158,6 +159,21 @@ export const filterPartners = (group: WaysGroup, query: string, infoOf: ShardInf
   if (!q) return group.options;
   return group.options.filter((option) => matches(infoOf(partnerOf(option.recipe!, group.key)), q));
 };
+
+/**
+ * What making `need` shards this way costs (the old dialog's "Total:" per option): whole fusions, so a recipe that makes 2
+ * (or a reptile one Crocodile multiplies) rounds up; farming / buying is per shard. null when nothing is to be made.
+ */
+export const wayTotal = (option: Pick<RecipeOptionCost, "recipe" | "unitCostWithInventory">, need: number, crocodileMultiplier: number): number | null => {
+  if (!(need > 0) || !Number.isFinite(option.unitCostWithInventory)) return null;
+  if (!option.recipe) return option.unitCostWithInventory * need;
+  const output = getEffectiveOutputQuantity(option.recipe, crocodileMultiplier);
+  return option.unitCostWithInventory * craftsForQuantity(need, output) * output;
+};
+
+/** The other ways the entries list (farming / buying and every recipe but the one in use): the dialog's count. */
+export const waysCount = ({ direct, groups }: WaysGroups): number =>
+  (direct ? 1 : 0) + groups.reduce((sum, group) => sum + group.options.filter((option) => !option.isCurrent).length, 0);
 
 /** A stable key for an option (React keys, the on-demand plan delta cache). */
 export const optionKey = (option: Pick<RecipeOptionCost, "recipe">): string =>

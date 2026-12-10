@@ -5,7 +5,7 @@ import { recipeOptions, type RecipeOptionCost } from "../../../engine/recipeOpti
 import { loadDefaultRates, loadFusionJson, makeParams } from "../../../test/fixtures";
 import type { Recipe } from "../../../types/types";
 import { chipOf, viewWays } from "./ways";
-import { filterPartners, groupWays, optionKey, partnerOf, partnerOrder, waysEntries, type ShardInfo } from "./waysGroups";
+import { filterPartners, groupWays, optionKey, partnerOf, partnerOrder, waysCount, waysEntries, wayTotal, type ShardInfo } from "./waysGroups";
 
 // The inspector's grouped ways: the old dialog's grouping (engine/recipeGroups) with one number per group (its shown way's
 // whole-plan delta) and one order (by that number), on made-up options and on the engine's real answers.
@@ -112,6 +112,23 @@ describe("groupWays (made-up options)", () => {
     const k = groups.find((g) => g.key === "K")!;
     expect(k.shown).toBe(kBest);
     expect(k.current).toBeNull();
+  });
+});
+
+describe("totals and counts", () => {
+  it("prices making the needed shards in whole fusions (Crocodile multiplies reptile recipes), farming per shard", () => {
+    expect(wayTotal(option(r("A", "B", 2), 3), 5, 1)).toBe(18); // 3 fusions × 2 shards × 3 each
+    expect(wayTotal(option({ inputs: ["A", "B"], outputQuantity: 2, isReptile: true }, 3), 5, 1.2)).toBeCloseTo(3 * 3 * 2.4);
+    expect(wayTotal(option(null, 4), 5, 1)).toBe(20);
+    expect(wayTotal(option(r("A", "B"), 4), 0, 1)).toBeNull();
+    expect(wayTotal(option(r("A", "B"), Infinity), 5, 1)).toBeNull();
+  });
+
+  it("counts the other ways listed: farming plus every recipe but the one in use", () => {
+    const current = option(r("K", "A"), 10, { isCurrent: true });
+    const grouped = groupWays([current, option(r("K", "B"), 11), option(r("C", "B"), 12), option(null, 20)], infoOf);
+    expect(waysCount(grouped)).toBe(3);
+    expect(waysCount(groupWays([current, option(r("K", "B"), 11)], infoOf, "glacite"))).toBe(1);
   });
 });
 

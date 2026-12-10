@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn, KitButton, KitInput, ListRowButton, Pill, Popover } from "../../../components/ui";
 import type { RecipeOptionCost } from "../../../engine/recipeOptions";
@@ -6,13 +6,14 @@ import { useCalculator } from "../context";
 import { plural } from "../format";
 import { Label } from "./RowParts";
 import { useTreeState } from "./treeState";
-import { EachText, PartnerText, PlanDelta, WayEquation } from "./WaysParts";
+import { EachText, PartnerText, PlanDelta, TotalText, WayEquation } from "./WaysParts";
 import { filterPartners, optionKey, type WaysEntry, type WaysGroup } from "./waysGroups";
 
 // The grouped "other ways" (owner 2026-12-09; the old Alternative Recipes dialog's groups): farming / buying first, then one
-// entry per group of recipes sharing an input — "Caiman (39 recipes)", the way it shows (its best other than the one in use) with
-// a partner picker to switch to another recipe of the group, the whole-plan delta and Use this. The inspector lists the top
-// few (and all of them in place, variant A); the Alternative Recipes dialog (variant B) lists them all, wider.
+// entry per group of recipes sharing an input — "Caiman (39 recipes)", the way it shows (its best other than the one in use),
+// a partner picker to switch to another recipe of the group, the whole-plan delta and Use this, in that order in both homes.
+// The inspector lists the top few; the Alternative Recipes dialog (WaysDialog, judge 2026-12-09) lists them all, wider: its
+// picker shows the whole equation and the total.
 
 export type WaysLayout = "inspector" | "dialog";
 
@@ -35,11 +36,43 @@ const moveFocus = (e: KeyboardEvent<HTMLElement>, list: HTMLElement | null) => {
   items[next].scrollIntoView({ block: "nearest" });
 };
 
+/** "47 sec each" over "Total: 18 min" (right-aligned, as the old dialog's options). */
+const Costs = ({ option, need, total = true }: { option: RecipeOptionCost; need: number; total?: boolean }) => (
+  <span className="flex shrink-0 flex-col items-end text-meta leading-tight">
+    <EachText option={option} />
+    {total && <TotalText option={option} need={need} />}
+  </span>
+);
+
+/** What a group's picker (or its static line) shows: the partner in the inspector, the whole equation in the dialog. */
+const WayLine = ({ shard, group, option, layout, need }: { shard: string; group: WaysGroup; option: RecipeOptionCost; layout: WaysLayout; need: number }) => (
+  <>
+    <span className="min-w-0 flex-1">
+      {layout === "dialog" ? <WayEquation option={option} shard={shard} /> : <PartnerText option={option} groupKey={group.key} tags={false} />}
+    </span>
+    <Costs option={option} need={need} total={layout === "dialog"} />
+  </>
+);
+
 /**
- * The group's partner picker: a field-like button showing the chosen partner and its cost each, opening the group's recipes
- * best first ("each" only; the interchangeable partners of a reptile line last), with its own search when the list is long.
+ * The group's partner picker: a field-like button showing the chosen way and its cost, opening the group's recipes best first
+ * (each + total; the interchangeable partners of a reptile line last), with its own search when the list is long.
  */
-const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: RecipeOptionCost; onPick: (option: RecipeOptionCost) => void }) => {
+const PartnerPicker = ({
+  shard,
+  group,
+  chosen,
+  layout,
+  need,
+  onPick,
+}: {
+  shard: string;
+  group: WaysGroup;
+  chosen: RecipeOptionCost;
+  layout: WaysLayout;
+  need: number;
+  onPick: (option: RecipeOptionCost) => void;
+}) => {
   const { byId, labels } = useCalculator();
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -78,11 +111,8 @@ const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: Re
         onClick={() => (open ? close() : setOpen(true))}
         className="focus-ring flex min-h-8 w-full min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-control border border-line-control bg-surface-well px-2 py-1 text-left transition-colors duration-(--duration-hover) select-none hover:bg-surface-hover pointer-coarse:min-h-11"
       >
-        <span className="min-w-0 flex-1">
-          <PartnerText option={chosen} groupKey={group.key} tags={false} />
-        </span>
-        <span className="sr-only">, other recipes with {name}:</span>
-        <EachText option={chosen} className="text-meta" />
+        <WayLine shard={shard} group={group} option={chosen} layout={layout} need={need} />
+        <span className="sr-only">, other recipes with {name}</span>
         <ChevronDown
           aria-hidden
           className={cn("size-3.5 shrink-0 text-fg-meta transition-transform duration-(--duration-ink) ease-snappy", open && "rotate-180")}
@@ -134,7 +164,7 @@ const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: Re
                     <span className="min-w-0 flex-1">
                       <PartnerText option={option} groupKey={group.key} />
                     </span>
-                    <EachText option={option} className="text-meta" />
+                    <Costs option={option} need={need} />
                   </ListRowButton>
                 </li>
               );
@@ -147,7 +177,7 @@ const PartnerPicker = ({ group, chosen, onPick }: { group: WaysGroup; chosen: Re
   );
 };
 
-/** Use this (pins the way; the dialog closes after it), or "Current" for the way in use. */
+/** Use this (pins the way; the dialog closes after it; focus then goes to "Use the cheapest again"), or "Current" for the way in use. */
 const UseThis = ({ shard, option, onUsed }: { shard: string; option: RecipeOptionCost; onUsed?: () => void }) => {
   const { pin } = useTreeState();
   if (option.isCurrent)
@@ -160,7 +190,7 @@ const UseThis = ({ shard, option, onUsed }: { shard: string; option: RecipeOptio
     <KitButton
       className="ml-auto pointer-coarse:h-11 pointer-coarse:px-4"
       onClick={() => {
-        pin(shard, option.recipe, { focus: !onUsed });
+        pin(shard, option.recipe, { focus: true });
         onUsed?.();
       }}
     >
@@ -172,33 +202,68 @@ const UseThis = ({ shard, option, onUsed }: { shard: string; option: RecipeOptio
 interface EntryProps {
   shard: string;
   layout: WaysLayout;
+  /** Shards of it this plan makes (the totals). */
+  need: number;
   onUsed?: () => void;
 }
 
+const ITEM: Record<WaysLayout, string> = {
+  inspector: "space-y-1.5 border-t border-line py-2 first:border-t-0 first:pt-1",
+  dialog: "space-y-1.5 border-t border-line py-3 first:border-t-0 first:pt-0",
+};
+
+/** The way's controls in order: the picker (or its line), then the whole-plan delta and Use this; one row in the dialog. */
+const Controls = ({
+  layout,
+  picker,
+  shard,
+  option,
+  onUsed,
+}: {
+  layout: WaysLayout;
+  picker: ReactNode;
+  shard: string;
+  option: RecipeOptionCost;
+  onUsed?: () => void;
+}) => (
+  <div className={cn(layout === "dialog" && "flex flex-wrap items-center gap-x-3 gap-y-1.5", layout === "inspector" && "space-y-1.5")}>
+    <div className={cn("min-w-0", layout === "dialog" && "basis-full sm:basis-0 sm:flex-1")}>{picker}</div>
+    {(layout === "dialog" || !option.isCurrent) && (
+      <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", layout === "dialog" && "w-full sm:w-auto sm:min-w-64")}>
+        {!option.isCurrent && <PlanDelta shard={shard} option={option} />}
+        <UseThis shard={shard} option={option} onUsed={onUsed} />
+      </div>
+    )}
+  </div>
+);
+
 /** Farming / buying it: "Direct 3,774/hr · 16 sec each", its whole-plan delta, Use this. */
-const DirectItem = ({ shard, option, layout, onUsed }: EntryProps & { option: RecipeOptionCost }) => (
-  <li data-ways-direct className={cn("space-y-1.5 border-t border-line first:border-t-0", layout === "dialog" ? "py-3 first:pt-0" : "py-2 first:pt-1")}>
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <WayEquation option={option} shard={shard} />
-      <EachText option={option} className="ml-auto text-meta" />
-    </div>
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      {!option.isCurrent && <PlanDelta shard={shard} option={option} />}
-      <UseThis shard={shard} option={option} onUsed={onUsed} />
-    </div>
+const DirectItem = ({ shard, option, layout, need, onUsed }: EntryProps & { option: RecipeOptionCost }) => (
+  <li data-ways-direct className={ITEM[layout]}>
+    <Controls
+      layout={layout}
+      shard={shard}
+      option={option}
+      onUsed={onUsed}
+      picker={
+        <div className="flex min-h-8 min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1">
+            <WayEquation option={option} shard={shard} />
+          </span>
+          <Costs option={option} need={need} total={layout === "dialog"} />
+        </div>
+      }
+    />
   </li>
 );
 
 /** One group: "Caiman (39 recipes)", the way it shows (a partner picker to switch), the whole-plan delta, Use this. */
-const GroupItem = ({ shard, group, layout, onUsed }: EntryProps & { group: WaysGroup }) => {
+const GroupItem = ({ shard, group, layout, need, onUsed }: EntryProps & { group: WaysGroup }) => {
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = (picked !== null ? group.options.find((option) => optionKey(option) === picked) : undefined) ?? group.shown;
   const n = group.options.length;
   return (
-    <li
-      data-ways-group={group.key}
-      className={cn("space-y-1.5 border-t border-line first:border-t-0", layout === "dialog" ? "py-3 first:pt-0" : "py-2 first:pt-1")}
-    >
+    <li data-ways-group={group.key} className={ITEM[layout]}>
       <div className="flex min-w-0 items-center gap-1.5">
         <Label id={group.key} size="s" truncate className="min-w-0" />
         <span className="shrink-0 text-meta whitespace-nowrap text-fg-meta tabular-nums">({plural(n, "recipe")})</span>
@@ -208,44 +273,34 @@ const GroupItem = ({ shard, group, layout, onUsed }: EntryProps & { group: WaysG
           </Pill>
         )}
       </div>
-      {layout === "dialog" && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <WayEquation option={chosen} shard={shard} />
-          <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-            {!chosen.isCurrent && <PlanDelta shard={shard} option={chosen} />}
-            <UseThis shard={shard} option={chosen} onUsed={onUsed} />
-          </span>
-        </div>
-      )}
-      {n > 1 ? (
-        <PartnerPicker group={group} chosen={chosen} onPick={(option) => setPicked(optionKey(option))} />
-      ) : (
-        // A group of one: the same line, nothing to pick.
-        <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-control border border-transparent px-2 py-1">
-          <span className="min-w-0 flex-1">
-            <PartnerText option={chosen} groupKey={group.key} tags={false} />
-          </span>
-          <EachText option={chosen} className="text-meta" />
-        </div>
-      )}
-      {layout === "inspector" && !chosen.isCurrent && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <PlanDelta shard={shard} option={chosen} />
-          <UseThis shard={shard} option={chosen} onUsed={onUsed} />
-        </div>
-      )}
+      <Controls
+        layout={layout}
+        shard={shard}
+        option={chosen}
+        onUsed={onUsed}
+        picker={
+          n > 1 ? (
+            <PartnerPicker shard={shard} group={group} chosen={chosen} layout={layout} need={need} onPick={(option) => setPicked(optionKey(option))} />
+          ) : (
+            // A group of one: the same line, nothing to pick.
+            <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-control border border-transparent px-2 py-1">
+              <WayLine shard={shard} group={group} option={chosen} layout={layout} need={need} />
+            </div>
+          )
+        }
+      />
     </li>
   );
 };
 
 /** The entries in order (farming / buying first, then the groups by their number). */
-export const WaysEntryList = ({ shard, entries, layout, onUsed, className }: EntryProps & { entries: readonly WaysEntry[]; className?: string }) => (
+export const WaysEntryList = ({ shard, entries, layout, need, onUsed, className }: EntryProps & { entries: readonly WaysEntry[]; className?: string }) => (
   <ul className={className}>
     {entries.map((entry) =>
       entry.kind === "direct" ? (
-        <DirectItem key="direct" shard={shard} option={entry.option} layout={layout} onUsed={onUsed} />
+        <DirectItem key="direct" shard={shard} option={entry.option} layout={layout} need={need} onUsed={onUsed} />
       ) : (
-        <GroupItem key={entry.group.key} shard={shard} group={entry.group} layout={layout} onUsed={onUsed} />
+        <GroupItem key={entry.group.key} shard={shard} group={entry.group} layout={layout} need={need} onUsed={onUsed} />
       ),
     )}
   </ul>

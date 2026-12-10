@@ -1,14 +1,17 @@
+import { useMemo } from "react";
 import { Bone, cn, Pill, RecipeEquation } from "../../../components/ui";
 import type { RecipeOptionCost } from "../../../engine/recipeOptions";
+import { calculateMultipliers } from "../../../services/fusionMath";
 import { useCalculator } from "../context";
 import { costText, deltaText, isNegligible, rateText } from "../format";
 import { Label } from "./RowParts";
 import { useTreeState } from "./treeState";
 import { usePlanDelta } from "./useWayPricing";
-import { partnerOf } from "./waysGroups";
+import { partnerOf, wayTotal } from "./waysGroups";
 
-// The pieces the inspector's ways and the Alternative Recipes dialog share: a way as an equation, its cost "each", a
-// group's partner ("+ 5x Ghost"), and the whole-plan delta (the one number the ways are sorted by).
+// The pieces the inspector's ways and the Alternative Recipes dialog share: a way as an equation, its cost "each" and its
+// "Total:" for the shards the plan makes, a group's partner ("+ 5x Ghost"), and the whole-plan delta (the one number the
+// ways are sorted by).
 
 /** "5x Glacite Walker + 2x Alligator → 2x" (one fusion), or "Direct 3,774/hr" / "Bazaar 1,000 coins each". */
 export const WayEquation = ({ option, shard, perFusion = false }: { option: RecipeOptionCost; shard: string; perFusion?: boolean }) => {
@@ -47,6 +50,17 @@ export const EachText = ({ option, className }: { option: RecipeOptionCost; clas
     <span className={cn("whitespace-nowrap tabular-nums", ironManView ? "text-time" : "text-coin", className)}>
       {costText(option.unitCostWithInventory, ironManView)} each
     </span>
+  );
+};
+
+/** "Total: 1 hr 41 min": making the shards this plan needs this way (the old dialog's per-option total); nothing when none are made. */
+export const TotalText = ({ option, need, className }: { option: RecipeOptionCost; need: number; className?: string }) => {
+  const { outcome, ironManView } = useCalculator();
+  const crocodile = useMemo(() => (outcome ? calculateMultipliers(outcome.params).crocodileMultiplier : 1), [outcome]);
+  const total = wayTotal(option, need, crocodile);
+  if (total === null) return null;
+  return (
+    <span className={cn("whitespace-nowrap tabular-nums", ironManView ? "text-time" : "text-coin", className)}>Total: {costText(total, ironManView)}</span>
   );
 };
 
