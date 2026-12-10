@@ -18,7 +18,7 @@ import { chipOf, chipWords, type ChipInfo } from "./ways";
 // One Tab stop (kit useRovingFocus): ↑ ↓ Home End move, → / ← expand / collapse (or go to the child / parent), Enter opens
 // the inspector, Space folds (a leaf: opens / closes it), Escape closes it. The pointer shortcuts inside a row (chevron,
 // chip, ↺, the name's peek on fine pointers) are aria-hidden or static. All targets (5+ targets): every target's root,
-// closed, with its time; the farmed-directly heading last; "Show all N targets" past the first 10.
+// closed, with its time; the farmed-directly heading where the sort places it; "Show all N targets" past the first 10.
 
 interface RowProps {
   row: TreeRow;

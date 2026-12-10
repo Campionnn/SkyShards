@@ -6,8 +6,8 @@ import { partsOf } from "./rows";
 
 // The Fusion Tree's target picker (S4 follow-up, owner 2026-12-09: "difficult to understand what is happening when many
 // shards are selected"): from 5 targets one picker replaces the tabs — the old "View Fusion Tree" selector, with search
-// and Sort. Targets whose tree is one farmed (bought) row are grouped at the end. Pure: the picker, its ‹ › steps and the
-// tree state read their order from here.
+// and Sort. Targets whose tree is one farmed (bought) row are one group, placed by its total in the time / cost sorts and
+// last otherwise. Pure: the picker, its ‹ › steps, All targets and the tree state read their order from here.
 
 /** From this many targets the picker replaces the tabs (2–4 tabs fit the column). */
 export const PICKER_MIN_TARGETS = 5;
@@ -55,11 +55,16 @@ export interface TargetEntry {
 export interface TargetList {
   /** Targets made by fusions, sorted. */
   fused: TargetEntry[];
-  /** Targets farmed (bought) directly, sorted the same way: the group at the end. */
+  /** Targets farmed (bought) directly, sorted the same way: one group. */
   direct: TargetEntry[];
   /** The direct group's total. */
   directCost: number;
-  /** ‹ › order: the fused targets, then the direct ones. */
+  /**
+   * Where the group sits among the fused targets (before `fused[groupAt]`): by its total in the time / cost sorts, so the
+   * biggest time is never last (owner, 2026-12-09); at the end with Alphabetically / Rarity.
+   */
+  groupAt: number;
+  /** ‹ › order: the fused targets with the direct ones at the group's place. */
   order: string[];
   byShard: ReadonlyMap<string, TargetEntry>;
   /** Number of targets. */
@@ -116,16 +121,37 @@ const ORDER: Record<TargetSort, (a: TargetEntry, b: TargetEntry) => number> = {
 
 export const sortEntries = (entries: readonly TargetEntry[], sort: TargetSort): TargetEntry[] => [...entries].sort(ORDER[sort]);
 
-/** The picker's list: fused targets sorted, the farmed-directly group at the end, and the ‹ › order. */
+/** Where the farmed-directly group goes among the sorted fused targets: by its total in the time / cost sorts, else last. */
+const groupIndex = (fused: readonly TargetEntry[], directCost: number, sort: TargetSort): number => {
+  const at =
+    sort === "longest"
+      ? fused.findIndex((entry) => compare(entry.cost, directCost) < 0)
+      : sort === "shortest"
+        ? fused.findIndex((entry) => compare(entry.cost, directCost) > 0)
+        : -1;
+  return at < 0 ? fused.length : at;
+};
+
+/** Every target in the list's order: the fused ones with the farmed-directly group at its place. */
+export const orderedEntries = (list: Pick<TargetList, "fused" | "direct" | "groupAt">): TargetEntry[] => [
+  ...list.fused.slice(0, list.groupAt),
+  ...list.direct,
+  ...list.fused.slice(list.groupAt),
+];
+
+/** The picker's list: fused targets sorted, the farmed-directly group placed by its total (time / cost sorts) or last, and the ‹ › order. */
 export const targetListOf = (entries: readonly TargetEntry[], sort: TargetSort): TargetList => {
   const sorted = sortEntries(entries, sort);
   const fused = sorted.filter((entry) => !entry.direct);
   const direct = sorted.filter((entry) => entry.direct);
+  const directCost = direct.reduce((sum, entry) => sum + entry.cost, 0);
+  const groupAt = direct.length > 0 ? groupIndex(fused, directCost, sort) : fused.length;
   return {
     fused,
     direct,
-    directCost: direct.reduce((sum, entry) => sum + entry.cost, 0),
-    order: [...fused.map((entry) => entry.shard), ...direct.map((entry) => entry.shard)],
+    directCost,
+    groupAt,
+    order: orderedEntries({ fused, direct, groupAt }).map((entry) => entry.shard),
     byShard: new Map(sorted.map((entry) => [entry.shard, entry])),
     count: sorted.length,
   };
@@ -151,8 +177,9 @@ export const matchesTarget = (entry: TargetEntry, query: string): boolean => {
   return q === "" || entry.name.toLowerCase().includes(q) || entry.family.toLowerCase().includes(q) || entry.type.toLowerCase().includes(q);
 };
 
-/** The list filtered by the search, groups kept. */
-export const searchTargets = (list: TargetList, query: string): { fused: TargetEntry[]; direct: TargetEntry[] } => ({
-  fused: list.fused.filter((entry) => matchesTarget(entry, query)),
-  direct: list.direct.filter((entry) => matchesTarget(entry, query)),
-});
+/** The list filtered by the search, the group kept at its place (`groupAt`: before `fused[groupAt]` of the filtered list). */
+export const searchTargets = (list: TargetList, query: string): { fused: TargetEntry[]; direct: TargetEntry[]; groupAt: number } => {
+  const before = list.fused.slice(0, list.groupAt).filter((entry) => matchesTarget(entry, query));
+  const after = list.fused.slice(list.groupAt).filter((entry) => matchesTarget(entry, query));
+  return { fused: [...before, ...after], direct: list.direct.filter((entry) => matchesTarget(entry, query)), groupAt: before.length };
+};

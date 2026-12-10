@@ -8,6 +8,7 @@ import {
   directGroupLabel,
   isDirectTree,
   matchesTarget,
+  orderedEntries,
   PICKER_MIN_TARGETS,
   positionText,
   searchTargets,
@@ -59,18 +60,34 @@ describe("the picker's orders", () => {
     expect(ids(sortEntries(ENTRIES, "rarity"))).toEqual(["L6", "L23", "E13", "R2", "U8", "C2", "C4"]);
   });
 
-  it("groups the farmed-directly targets at the end, sorted the same way", () => {
+  it("groups the farmed-directly targets, sorted the same way, placed by their total in the time sorts", () => {
     const list = targetListOf(ENTRIES, "longest");
     expect(ids(list.fused)).toEqual(["C2", "C4", "L6", "E13", "L23"]);
     expect(ids(list.direct)).toEqual(["U8", "R2"]);
     expect(list.directCost).toBe(41);
-    expect(list.order).toEqual(["C2", "C4", "L6", "E13", "L23", "U8", "R2"]);
+    // 41 sits after the missing price (Infinity) and before Mist's 5: the biggest time is never last.
+    expect(list.groupAt).toBe(1);
+    expect(list.order).toEqual(["C2", "U8", "R2", "C4", "L6", "E13", "L23"]);
+    expect(ids(orderedEntries(list))).toEqual(list.order);
     expect(list.count).toBe(7);
     expect(list.byShard.get("U8")?.name).toBe("Sparrow");
+    // Shortest first: before the first fused target that takes longer.
+    const shortest = targetListOf(ENTRIES, "shortest");
+    expect(shortest.order).toEqual(["L23", "E13", "C4", "L6", "R2", "U8", "C2"]);
+    // Alphabetically and Rarity keep the group last.
+    expect(targetListOf(ENTRIES, "name").order.slice(-2)).toEqual(["R2", "U8"]);
+    expect(targetListOf(ENTRIES, "rarity").order.slice(-2)).toEqual(["R2", "U8"]);
+    // Without farmed targets nothing moves.
+    const fusedOnly = targetListOf(
+      ENTRIES.filter((e) => !e.direct),
+      "longest",
+    );
+    expect(fusedOnly.groupAt).toBe(fusedOnly.fused.length);
   });
 
   it("steps through the sorted list and stops at the ends", () => {
     const list = targetListOf(ENTRIES, "name");
+    expect(list.groupAt).toBe(list.fused.length);
     expect(stepTab(list, "L23", -1)).toBeNull();
     expect(stepTab(list, "L23", 1)).toBe("E13");
     // From the last fused target into the farmed-directly group.
@@ -90,6 +107,15 @@ describe("the picker's orders", () => {
     const avian = searchTargets(list, "avian");
     expect(avian.fused).toEqual([]);
     expect(ids(avian.direct)).toEqual(["U8", "R2"]);
+    // The group keeps its place among the matches: after Grove (Infinity), before Mist.
+    const g = searchTargets(list, "g");
+    expect(ids(g.fused)).toEqual(["C2", "E13"]);
+    expect(g.groupAt).toBe(1);
+    expect(ids(g.direct)).toEqual(["R2"]);
+    const placed = searchTargets(list, "");
+    expect(placed.groupAt).toBe(list.groupAt);
+    expect(ids(searchTargets(list, "mist").fused)).toEqual(["C4"]);
+    expect(searchTargets(list, "mist").groupAt).toBe(0);
   });
 
   it("names the sorts and the group in the profile's unit", () => {

@@ -5,7 +5,7 @@ import type { Recipe, RecipeOverride } from "../../../types/types";
 import { loadTreeView, saveTreeView, type TreeView } from "../../../utilities";
 import { useCalculator } from "../context";
 import { ownResults } from "../outcome";
-import { ALL_TARGETS, allCollapsed, allTargetRows, allTopRows, hiddenRoots, limitRoots, stepPricingRows, stepRootsOf } from "./allTargets";
+import { ALL_TARGETS, allCollapsed, allPricingRows, allTargetRows, allTopRows, hiddenRoots, limitRoots, stepPricingRows, stepRootsOf } from "./allTargets";
 import { collapseAllOf, collapsedIn, flattenTree, visibleRows, type TreeRow } from "./rows";
 import { buildSteps, buildStepsOf, type FuseStep } from "./steps";
 import { PICKER_MIN_TARGETS, targetEntries, targetListOf, type TargetSort } from "./targetPickerModel";
@@ -166,12 +166,16 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   // ─── Other ways ──────────────────────────────────────────────────────────────────────────────────────────────
-  // One tree: all its shards, top to bottom. All targets: only what is on screen (the open rows; the steps in order),
-  // so 44 targets don't price 300 shards up front; opening a target prices its tree next.
-  const stepRows = useMemo(() => (allTargets && view === "steps" ? stepPricingRows(steps) : NO_ROWS), [allTargets, view, steps]);
+  // One tree: all its shards, top to bottom. All targets: what is on screen (the open rows, then every target's own row so
+  // Show all reveals priced rows; the steps in order), so 44 targets don't price 300 shards up front; opening a target
+  // prices its tree next.
+  const allRows = useMemo(
+    () => (!allTargets ? NO_ROWS : view === "steps" ? stepPricingRows(steps) : allPricingRows(visible, rows)),
+    [allTargets, view, steps, visible, rows],
+  );
   const pricing = useWayPricing({
     outcome,
-    rows: !allTargets ? rows : view === "steps" ? stepRows : visible,
+    rows: allTargets ? allRows : rows,
     targets: outcomeTargets,
     usedInventory: api.outcomeUsedInventory,
     overrides,

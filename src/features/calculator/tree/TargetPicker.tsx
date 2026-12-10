@@ -13,9 +13,9 @@ import { useTreeState } from "./treeState";
 // Fusion Tree card. The button opens the old "View Fusion Tree" selector as a kit Popover: the search ("Select a shard to
 // view its fusion tree..."), Sort, "All targets" first (every tree at once, the default), and one row per target —
 // quantity · name · its time (cost) · fusions — the shown one marked and scrolled into view, the targets that are one
-// farmed (bought) row grouped at the end, closed. ‹ › step through that order. Keyboard: ↓ from the search goes into the
-// list; ↑ ↓ Home End move, Enter picks (on the group: opens / closes it), a letter types into the search, Escape closes and
-// focus goes back to the button.
+// farmed (bought) row in one closed group, placed by its total in the time / cost sorts and last otherwise. ‹ › step
+// through that order. Keyboard: ↓ from the search goes into the list; ↑ ↓ Home End move, Enter picks (on the group: opens
+// / closes it), a letter types into the search, Escape closes and focus goes back to the button.
 
 /** The farmed-directly group's row id in the list (shard ids never look like this). */
 const GROUP = "~direct";
@@ -101,11 +101,15 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
 
   const searching = query.trim() !== "";
   const found = searchTargets(list, query);
+  // The group sits where the sort places it (by its total in the time / cost sorts).
+  const before = found.fused.slice(0, found.groupAt);
+  const after = found.fused.slice(found.groupAt);
   const ids = [
     ...(searching ? [] : [ALL_TARGETS]),
-    ...found.fused.map((e) => e.shard),
+    ...before.map((e) => e.shard),
     ...(found.direct.length > 0 ? [GROUP] : []),
     ...(groupOpen ? found.direct.map((e) => e.shard) : []),
+    ...after.map((e) => e.shard),
   ];
   const toggleGroup = () => setGroupOpen((open) => !open);
 
@@ -153,7 +157,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
       e.preventDefault();
       roving.focusItem(roving.activeId);
     } else if (e.key === "Enter") {
-      const first = found.fused[0] ?? found.direct[0];
+      const first = before[0] ?? found.direct[0] ?? after[0];
       const pick = searching ? first?.shard : tab;
       if (!pick) return;
       e.preventDefault();
@@ -231,7 +235,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
                 <AllRow selected={tab === ALL_TARGETS} item={itemProps(ALL_TARGETS)} onPick={() => onPick(ALL_TARGETS)} />
               </li>
             )}
-            {found.fused.map((entry) => (
+            {before.map((entry) => (
               <li key={entry.shard}>
                 <TargetRow
                   entry={entry}
@@ -243,7 +247,7 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
               </li>
             ))}
             {found.direct.length > 0 && (
-              <li className={cn(found.fused.length > 0 && "mt-1 border-t border-line pt-1")}>
+              <li className={cn(before.length > 0 && "mt-1 border-t border-line pt-1", after.length > 0 && "mb-1 border-b border-line pb-1")}>
                 <ListRowButton {...itemProps(GROUP)} aria-expanded={groupOpen} onClick={toggleGroup} className="items-center">
                   <ChevronRight aria-hidden className={cn("size-3.5 shrink-0 text-fg-meta", groupOpen && "rotate-90")} />
                   <span className="min-w-0 flex-1 text-secondary font-medium text-fg-muted">
@@ -271,6 +275,17 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
                 )}
               </li>
             )}
+            {after.map((entry) => (
+              <li key={entry.shard}>
+                <TargetRow
+                  entry={entry}
+                  selected={entry.shard === tab}
+                  item={itemProps(entry.shard)}
+                  onPick={() => onPick(entry.shard)}
+                  rate={rateOf(entry.shard)}
+                />
+              </li>
+            ))}
           </ul>
         )}
       </div>

@@ -8,6 +8,7 @@ import {
   ALL_TARGETS,
   DIRECT_GROUP_ROW,
   allCollapsed,
+  allPricingRows,
   allTargetRows,
   allTopRows,
   hiddenRoots,
@@ -17,7 +18,7 @@ import {
   stepPicker,
 } from "./allTargets";
 import { flattenTree, pricedShards, usageOf, visibleRows } from "./rows";
-import { targetEntries, targetListOf, type TargetList } from "./targetPickerModel";
+import { orderedEntries, targetEntries, targetListOf, type TargetEntry, type TargetList } from "./targetPickerModel";
 
 // "All targets" on a real many-target outcome (the page's own multi run on the engine worker in-process): every target's
 // rows under prefixed ids, the farmed-directly heading, the closed roots, the first 10 targets, the picker's ‹ › order.
@@ -35,6 +36,7 @@ const form = makeForm({
 
 let outcome: CalculationOutcome;
 let list: TargetList;
+let entries: TargetEntry[];
 
 beforeAll(async () => {
   FakeStorage.install();
@@ -43,10 +45,8 @@ beforeAll(async () => {
   vi.spyOn(DataService.getInstance(), "loadShardCosts").mockImplementation(async () => bazaar);
   outcome = (await calculateStandard(form, {}, [], runCallbacks()))!;
   const targets = outcomeTargetsOf(outcome, form);
-  list = targetListOf(
-    targetEntries(ownResults(outcome, targets), targets, (id) => fusionJson.shards[id]),
-    "longest",
-  );
+  entries = targetEntries(ownResults(outcome, targets), targets, (id) => fusionJson.shards[id]);
+  list = targetListOf(entries, "longest");
 });
 
 afterAll(() => {
@@ -71,7 +71,7 @@ describe("All targets", () => {
       if (row.kind !== "group") expect(row.id.startsWith(`${row.target}:`)).toBe(true);
     });
     // Each target's rows are its own tree's, in the list's order.
-    const order = [...list.fused, ...list.direct];
+    const order = orderedEntries(list);
     expect(rows.filter(isTargetRoot).map((r) => r.target)).toEqual(order.map((e) => e.shard));
     for (const entry of order) {
       const own = flattenTree(entry.tree!, entry.produced, outcome.data);
@@ -79,7 +79,7 @@ describe("All targets", () => {
       expect(mine.map((r) => r.id)).toEqual(own.map((r) => `${entry.shard}:${r.id}`));
       expect(mine.map((r) => [r.shard, r.quantity, r.kind])).toEqual(own.map((r) => [r.shard, r.quantity, r.kind]));
     }
-    // The heading: after the fused trees, holding exactly the farmed targets (one row each, one level down).
+    // The heading: at the group's place, holding exactly the farmed targets (one row each, one level down).
     const group = rows.find((r) => r.id === DIRECT_GROUP_ROW)!;
     expect(group).toMatchObject({ kind: "group", quantity: list.direct.length, depth: 0, hasChildren: true });
     const under = rows.filter((r) => r.ancestors[0] === DIRECT_GROUP_ROW);
@@ -99,7 +99,8 @@ describe("All targets", () => {
     // Closed: one row per fused target (a split root may add its second way) and the heading.
     expect(top.every((r) => r.depth === 0)).toBe(true);
     expect(top.filter(isTargetRoot).length).toBe(list.fused.length);
-    expect(top.at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+    const heading = top.findIndex((r) => r.id === DIRECT_GROUP_ROW);
+    expect(top.slice(0, heading).filter(isTargetRoot).length).toBe(list.groupAt);
     // Opening a root shows its tree (with what was folded inside it still folded).
     const first = list.fused[0].shard;
     const opened = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set()));
@@ -113,13 +114,38 @@ describe("All targets", () => {
     expect(visibleRows(rows, allCollapsed(rows, new Set(allTopRows(rows)), new Set())).length).toBe(rows.length);
   });
 
+  it("places the farmed-directly heading by its total in the time sorts, last alphabetically", () => {
+    const tops = (l: TargetList) => allTargetRows(l, outcome.data).filter((r) => r.id === DIRECT_GROUP_ROW || (isTargetRoot(r) && r.depth === 0));
+    const longest = tops(list);
+    const at = longest.findIndex((r) => r.id === DIRECT_GROUP_ROW);
+    for (const r of longest.slice(0, at)) expect(list.byShard.get(r.target!)!.cost).toBeGreaterThanOrEqual(list.directCost);
+    for (const r of longest.slice(at + 1)) expect(list.byShard.get(r.target!)!.cost).toBeLessThan(list.directCost);
+    const shortestList = targetListOf(entries, "shortest");
+    const shortest = tops(shortestList);
+    const atShort = shortest.findIndex((r) => r.id === DIRECT_GROUP_ROW);
+    for (const r of shortest.slice(0, atShort)) expect(shortestList.byShard.get(r.target!)!.cost).toBeLessThanOrEqual(shortestList.directCost);
+    for (const r of shortest.slice(atShort + 1)) expect(shortestList.byShard.get(r.target!)!.cost).toBeGreaterThan(shortestList.directCost);
+    expect(tops(targetListOf(entries, "name")).at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+    expect(tops(targetListOf(entries, "rarity")).at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+  });
+
+  it("prices what is on screen first, then every other target's own row (never their trees)", () => {
+    const rows = allTargetRows(list, outcome.data);
+    const visible = limitRoots(visibleRows(rows, allCollapsed(rows, new Set(), new Set())), list, false);
+    const pricing = allPricingRows(visible, rows);
+    expect(pricing.slice(0, visible.length)).toEqual(visible);
+    const rest = pricing.slice(visible.length);
+    expect(rest.every(isTargetRoot)).toBe(true);
+    expect(new Set(pricing.filter(isTargetRoot).map((r) => r.target))).toEqual(new Set(orderedEntries(list).map((e) => e.shard)));
+  });
+
   it("shows the first 10 targets until Show all, the heading always", () => {
     const rows = allTargetRows(list, outcome.data);
     const top = visibleRows(rows, allCollapsed(rows, new Set(), new Set()));
     const limited = limitRoots(top, list, false);
     expect(hiddenRoots(list)).toBe(list.fused.length - ALL_ROOTS_LIMIT);
     expect(limited.filter(isTargetRoot).map((r) => r.target)).toEqual(list.fused.slice(0, ALL_ROOTS_LIMIT).map((e) => e.shard));
-    expect(limited.at(-1)?.id).toBe(DIRECT_GROUP_ROW);
+    expect(limited.some((r) => r.id === DIRECT_GROUP_ROW)).toBe(true);
     expect(limitRoots(top, list, true)).toEqual(top);
     // The heading's targets stay reachable while the long tail is hidden.
     const all = visibleRows(rows, allCollapsed(rows, new Set([DIRECT_GROUP_ROW]), new Set()));
