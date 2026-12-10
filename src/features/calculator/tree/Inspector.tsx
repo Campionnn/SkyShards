@@ -9,15 +9,18 @@ import { Label } from "./RowParts";
 import { pricedShards, usageOf } from "./rows";
 import { useTreeState } from "./treeState";
 import { viewWays } from "./ways";
+import { WaysDialog } from "./WaysDialog";
 import { WaysEntryList } from "./WaysGroupList";
 import { groupWays, waysEntries } from "./waysGroups";
 import { EachText, WayEquation } from "./WaysParts";
+import { WAYS_VARIANT } from "./waysVariant";
 
 // The inspector (mockup-spec §3; grouped ways since 2026-12-09): one body in two homes. Below 69 rem of content a panel under
 // the row it was opened from (top 3 entries); from 69 rem the right rail (top 5; with nothing selected it inspects the
 // target). In this plan (the way per fusion), Other ways grouped by their shared input (WaysGroupList: farming first, then
 // the groups by their whole-plan delta, each with a partner picker and Use this → pin → recalculation → a toast with Undo),
-// All N groups in place with the old dialog's search, Farm / Buy instead, Don't use my inventory for this.
+// All N groups, Farm / Buy instead, Don't use my inventory for this. All N groups: variant A lists every group in place with
+// the old dialog's search; variant B (?ways=dialog, dev; top 3 in both homes) opens the Alternative Recipes dialog.
 
 /** Every entry, in place (All N groups), with the old Alternative Recipes search; the row panel scrolls it on its own. */
 const AllGroups = ({ shard, raw, scroll }: { shard: string; raw: readonly RecipeOptionCost[]; scroll: boolean }) => {
@@ -68,7 +71,9 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
   const entries = useMemo(() => (grouped ? waysEntries(grouped) : []), [grouped]);
   const priced = raw !== undefined || !pricedShards(rows).some((p) => p.shard === shard);
   const use = usageOf(rows, shard);
-  const top = variant === "rail" ? 5 : 3;
+  const dialog = WAYS_VARIANT === "dialog";
+  const top = variant === "rail" && !dialog ? 5 : 3;
+  // A: every group in place; B: the Alternative Recipes dialog.
   const allOpen = all === shard;
   const owned = inventory.owned.get(shard) ?? 0;
   const facts = [
@@ -130,7 +135,7 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
                 {ways.others.length === 0 ? "No other way" : `Other ways · ${ways.others.length.toLocaleString("en-US")}`}
               </KitLabel>
               {ways.others.length > 0 &&
-                (allOpen ? (
+                (allOpen && !dialog ? (
                   <AllGroups shard={shard} raw={raw} scroll={variant === "panel"} />
                 ) : (
                   <WaysEntryList shard={shard} entries={entries.slice(0, top)} layout="inspector" />
@@ -140,12 +145,21 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
         </>
       )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-line pt-2.5 empty:hidden [&>button]:pointer-coarse:min-h-11">
-        {grouped && ways && ways.others.length > 0 && entries.length > top && (
-          <LinkButton aria-expanded={allOpen} onClick={() => setAll(allOpen ? null : shard)} className="inline-flex items-center gap-1">
-            All {plural(grouped.groups.length, "group")}
-            <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-(--duration-ink) ease-snappy", allOpen && "rotate-180")} />
-          </LinkButton>
-        )}
+        {grouped &&
+          ways &&
+          ways.others.length > 0 &&
+          entries.length > top &&
+          (dialog ? (
+            <LinkButton aria-haspopup="dialog" onClick={() => setAll(shard)}>
+              All {plural(grouped.groups.length, "group")}
+            </LinkButton>
+          ) : (
+            <LinkButton aria-expanded={allOpen} onClick={() => setAll(allOpen ? null : shard)} className="inline-flex items-center gap-1">
+              All {plural(grouped.groups.length, "group")}
+              <ChevronDown aria-hidden className={cn("size-3.5 transition-transform duration-(--duration-ink) ease-snappy", allOpen && "rotate-180")} />
+            </LinkButton>
+          ))}
+        {dialog && allOpen && raw && <WaysDialog shard={shard} raw={raw} onClose={() => setAll(null)} />}
         {ways?.current?.recipe && ways.direct && (
           <LinkButton onClick={() => pin(shard, null, { focus: true })}>{ironManView ? "Farm instead" : "Buy instead"}</LinkButton>
         )}

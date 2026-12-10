@@ -1,0 +1,83 @@
+import { useId, useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { DialogFrame, KitInput, ModalDialog } from "../../../components/ui";
+import type { RecipeOptionCost } from "../../../engine/recipeOptions";
+import { useCalculator } from "../context";
+import { plural } from "../format";
+import { Label } from "./RowParts";
+import { viewWays } from "./ways";
+import { WaysEntryList } from "./WaysGroupList";
+import { groupWays, waysEntries, type WaysEntry } from "./waysGroups";
+
+// Variant B of the grouped ways (owner 2026-12-09: "try both"): the old Alternative Recipes dialog on the kit — title
+// "Alternative Recipes for <Shard>", the search "Search by input shard name or family...", farming / buying first, then
+// every group ("Alligator (67 recipes)") with its way, the whole-plan delta, Use this (pins and closes) and a partner picker;
+// the old footer. Opened from the inspector's "All N groups" (?ways=dialog); Escape and ✕ close it, focus goes back.
+
+/** The search takes the first focus on a mouse (a phone's keyboard would cover the list). */
+const finePointer = () => typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
+
+export const WaysDialog = ({ shard, raw, onClose }: { shard: string; raw: readonly RecipeOptionCost[]; onClose: () => void }) => {
+  const { byId } = useCalculator();
+  const id = useId();
+  const [query, setQuery] = useState("");
+  const grouped = useMemo(() => groupWays(raw, (shardId) => byId.get(shardId), query), [raw, byId, query]);
+  const ways = viewWays(raw);
+  // The way in use when it is farming / buying: first, as "Current" (the old dialog listed it too).
+  const currentDirect = !query.trim() && ways?.direct?.isCurrent ? ways.direct : null;
+  const entries: WaysEntry[] = [...(currentDirect ? [{ kind: "direct" as const, option: currentDirect }] : []), ...waysEntries(grouped)];
+  const recipes = grouped.groups.reduce((sum, group) => sum + group.options.length, 0);
+  const direct = grouped.direct ?? currentDirect;
+  const impossible = ways?.impossible ?? 0;
+
+  return (
+    <ModalDialog labelledBy={id} onClose={onClose} maxWidth="max-w-3xl" align="top">
+      <DialogFrame
+        id={id}
+        title={
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+            Alternative Recipes
+            <span className="flex min-w-0 items-center gap-1 text-body font-normal text-fg-muted">
+              <span>for</span>
+              <Label id={shard} interactive truncate />
+            </span>
+          </span>
+        }
+        onClose={onClose}
+        toolbar={
+          <div className="relative">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-meta" />
+            <KitInput
+              type="search"
+              {...(finePointer() ? { "data-autofocus": true } : {})}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by input shard name or family..."
+              aria-label="Search by input shard name or family"
+              className="w-full pl-8 pointer-coarse:h-11"
+            />
+          </div>
+        }
+        footer={
+          <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 text-secondary text-fg-muted">
+            <span>Recipes grouped by most common input • Best options shown first</span>
+            <span className="tabular-nums">
+              {direct ? "1 direct + " : ""}
+              {plural(recipes, "fusion recipe")}
+              {query.trim() && " (filtered)"}
+            </span>
+          </div>
+        }
+      >
+        {entries.length === 0 ? (
+          <p className="py-8 text-center text-secondary text-fg-muted">
+            {query.trim() ? `No alternatives found matching “${query.trim()}”` : "No alternatives found"}
+          </p>
+        ) : (
+          <WaysEntryList shard={shard} entries={entries} layout="dialog" onUsed={onClose} />
+        )}
+        {impossible > 0 && !query.trim() && <p className="text-meta text-fg-meta">{plural(impossible, "other way")} can’t be made with your settings.</p>}
+      </DialogFrame>
+    </ModalDialog>
+  );
+};
