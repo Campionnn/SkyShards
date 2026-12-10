@@ -13,6 +13,8 @@ interface CopyTreeModalProps {
   onCopyNoFrills: (options: TreeExportOptions) => void;
   onCopySkyHanni: () => void;
   materialsOnly?: boolean;
+  /** The dialog's title (default "Copy Materials" with `materialsOnly`, else "Copy Fusion Tree"). */
+  title?: string;
   /** Multi-shard mode: the export is the selected trees, not only the materials list (NoFrills lists fusions too). */
   exportsTrees?: boolean;
   /** Inventory results: ask whether the player's NoFrills reads their Hunting Box. */
@@ -37,7 +39,14 @@ const FormatOption = ({ name, mod, url, badge, onClick }: { name: string; mod: s
         >
           {name}
         </button>
-        <a href={url} target="_blank" rel="noopener noreferrer" className="hit-area focus-ring rounded-inner text-secondary text-go-fg hover:underline">
+        {/* On touch the link is its own 44 px line (not an invisible hit area reaching up over the format name: taps meant to copy
+            opened the mod's page, S4 verifier2). */}
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative focus-ring inline-flex rounded-inner text-secondary text-go-fg hover:underline pointer-coarse:min-h-11 pointer-coarse:items-center"
+        >
           Download {mod}
         </a>
       </span>
@@ -60,6 +69,7 @@ export const CopyTreeModal = ({
   onCopyNoFrills,
   onCopySkyHanni,
   materialsOnly = false,
+  title,
   exportsTrees = false,
   inventoryMode = false,
 }: CopyTreeModalProps) => {
@@ -92,7 +102,7 @@ export const CopyTreeModal = ({
     <ModalDialog labelledBy="copy-tree-title" onClose={onClose} maxWidth="max-w-md">
       <DialogFrame
         id="copy-tree-title"
-        title={materialsOnly ? "Copy Materials" : "Copy Fusion Tree"}
+        title={title ?? (materialsOnly ? "Copy Materials" : "Copy Fusion Tree")}
         onClose={onClose}
         footer={
           <KitButton size="md" onClick={onClose}>

@@ -64,6 +64,7 @@ const CopyAllTrees = ({ open, onClose }: { open: boolean; onClose: () => void })
           : copyToClipboard(skyHanniMaterialsString(result.totalQuantities, data), "SkyHanni", "list"))
       }
       materialsOnly
+      title="Copy Fusion Tree"
       exportsTrees={allTrees.length > 0}
       inventoryMode={!!remainingInventory}
     />

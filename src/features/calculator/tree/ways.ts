@@ -86,8 +86,11 @@ export interface DeltaView {
 
 /** The chip's delta: the whole-plan delta ("+7 sec total"), or the per-shard % when there is none ("+4% each"). */
 export const chipDelta = (w: WaysView, ironManView: boolean): DeltaView | null => {
-  if (w.planDelta !== null)
-    return { text: `${deltaText(w.planDelta, ironManView)} total`, cheaper: w.planDelta < 0 && !isNegligible(w.planDelta, ironManView) };
+  if (w.planDelta !== null) {
+    // A tie reads "same total" (not "±0 sec total": verifier2 P2).
+    if (isNegligible(w.planDelta, ironManView)) return { text: "same total", cheaper: false };
+    return { text: `${deltaText(w.planDelta, ironManView)} total`, cheaper: w.planDelta < 0 };
+  }
   if (w.pct !== null) return { text: `${pctText(w.pct)} each`, cheaper: w.pct < -0.5 };
   return null;
 };
