@@ -7,6 +7,7 @@ import { useCalculator } from "../context";
 import { ownResults } from "../outcome";
 import { collapseAllOf, collapsedIn, flattenTree } from "./rows";
 import { buildSteps } from "./steps";
+import { PICKER_MIN_TARGETS, targetEntries, targetListOf, type TargetSort } from "./targetPickerModel";
 import { TreeStateContext, type SelectedFrom, type ShownTree, type TreeStateApi } from "./treeState";
 import { useWayPricing } from "./useWayPricing";
 import { totalText } from "./ways";
@@ -48,13 +49,26 @@ const shownTreeOf = (outcome: CalculationOutcome | null, targets: Parameters<typ
  */
 export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
   const api = useCalculator();
-  const { outcome, outcomeTargets, targets, layout, overrides, setOverrides, pending, ironManView, labels } = api;
+  const { outcome, outcomeTargets, targets, layout, overrides, setOverrides, pending, ironManView, labels, byId } = api;
   const { toast } = useToast();
 
   // ─── The shown target ────────────────────────────────────────────────────────────────────────────────────────
+  const [targetSort, setTargetSort] = useState<TargetSort>("longest");
+  const targetList = useMemo(
+    () =>
+      outcomeTargets.length < 2
+        ? null
+        : targetListOf(
+            targetEntries(ownResults(outcome, outcomeTargets), outcomeTargets, (id) => byId.get(id)),
+            targetSort,
+          ),
+    [outcome, outcomeTargets, byId, targetSort],
+  );
   const [tabChoice, setTabChoice] = useState<string | null>(null);
   if (tabChoice !== null && !targets.some((t) => t.shard === tabChoice)) setTabChoice(null);
-  const tab = outcomeTargets.some((t) => t.shard === tabChoice) ? tabChoice : (outcomeTargets[0]?.shard ?? null);
+  // 2–4 targets (tabs): the first; from 5 (the picker): the first in its sort.
+  const firstTab = outcomeTargets.length >= PICKER_MIN_TARGETS && targetList ? (targetList.order[0] ?? null) : (outcomeTargets[0]?.shard ?? null);
+  const tab = outcomeTargets.some((t) => t.shard === tabChoice) ? tabChoice : firstTab;
 
   const shown = useMemo(() => shownTreeOf(outcome, outcomeTargets, tab), [outcome, outcomeTargets, tab]);
   const rows = useMemo(() => (shown ? flattenTree(shown.tree, shown.produced, shown.data) : NO_ROWS), [shown]);
@@ -164,6 +178,9 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     tab: shown?.shard ?? tab,
     setTab: setTabChoice,
     shown,
+    targetList,
+    targetSort,
+    setTargetSort,
     rows,
     steps,
     sel: selection.sel,

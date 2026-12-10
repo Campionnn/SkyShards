@@ -5,6 +5,7 @@ import type { TreeView } from "../../../utilities";
 import type { AnyResult } from "../outcome";
 import type { TreeRow } from "./rows";
 import type { FuseStep } from "./steps";
+import type { TargetList, TargetSort } from "./targetPickerModel";
 
 // What the Fusion Tree card and the inspector rail share (TreeStateProvider; the shell wraps the whole layout in it): the
 // shown target, its tree as rows and steps, the selected shard, the collapsed rows, Tree | Steps, the shown tree's other
@@ -28,10 +29,19 @@ export interface ShownTree {
 export type SelectedFrom = "tree" | "steps";
 
 export interface TreeStateApi {
-  /** The target whose tree / steps are shown (the first by default); null without a result. */
+  /**
+   * The target whose tree / steps are shown; null without a result. By default the first target (2–4 targets: the tabs) or,
+   * from 5 targets, the first in the picker's sort.
+   */
   tab: string | null;
+  /** Shows a target's tree (stable: the KPI strip's "Most of the time" links use it too). */
   setTab: (shard: string) => void;
   shown: ShownTree | null;
+  /** 2+ targets: the targets sorted for the picker (the farmed-directly ones last); null with fewer. */
+  targetList: TargetList | null;
+  /** The picker's Sort ("Longest Time" by default). */
+  targetSort: TargetSort;
+  setTargetSort: (sort: TargetSort) => void;
   /** The shown tree as rows (collapsed ones included) and its fusion order. */
   rows: TreeRow[];
   steps: FuseStep[];

@@ -11,6 +11,8 @@ import { costText, plural } from "../format";
 import { ownResults, type AnyResult } from "../outcome";
 import { PinnedBar } from "./PinnedBar";
 import { StepsList } from "./StepsList";
+import { TargetPicker } from "./TargetPicker";
+import { PICKER_MIN_TARGETS } from "./targetPickerModel";
 import { TreeList } from "./TreeList";
 import { useTreeState } from "./treeState";
 
@@ -185,7 +187,10 @@ const TreeCard = () => {
   );
 };
 
-/** The Fusion Tree block (`#calc-tree`, the phone bar's "Fusion Tree ↓"): target tabs and the tab's numbers (2+ targets), then the card. */
+/**
+ * The Fusion Tree block (`#calc-tree`, the phone bar's "Fusion Tree ↓"): 2–4 targets: tabs and the tab's numbers; 5+: the
+ * target picker and the shown target's numbers; then the card.
+ */
 export const FusionTreeCard = () => {
   const { outcomeTargets } = useCalculator();
   const { shown, tab } = useTreeState();
@@ -194,6 +199,12 @@ export const FusionTreeCard = () => {
     <div id="calc-tree" className="scroll-mt-4">
       {outcomeTargets.length < 2 || !tab ? (
         <TreeCard />
+      ) : outcomeTargets.length >= PICKER_MIN_TARGETS ? (
+        <>
+          <TargetPicker />
+          <TabFacts />
+          <TreeCard />
+        </>
       ) : (
         <>
           <TargetTabs />
