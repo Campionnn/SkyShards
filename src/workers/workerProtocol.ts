@@ -77,7 +77,7 @@ export type EngineJob =
         currentRecipe: Recipe | null;
         targets?: CalculationTarget[];
         /** Which options get a whole-plan delta (engine/recipeOptions `planScope`); default "cheapest". */
-        planScope?: "cheapest" | "groups";
+        planScope?: "cheapest" | "groups" | "current";
         /** Owned shards, disabled ones removed. */
         inventory?: Map<string, number>;
       })

@@ -8,7 +8,7 @@ import { recipeOptions } from "./recipeOptions";
 const PARAMS = makeParams({ hunterFortune: 153, crocodileLevel: 10, craftPenalty: 0.8 });
 const engine = new Engine(createEngineData(loadFusionJson(), loadDefaultRates()));
 const context = () => engine.context(PARAMS, []).context;
-const optionsFor = (shardId: string, planScope?: "cheapest" | "groups", targets = [{ shard: shardId, quantity: 24 }]) => {
+const optionsFor = (shardId: string, planScope?: "cheapest" | "groups" | "current", targets = [{ shard: shardId, quantity: 24 }]) => {
   const ctx = context();
   return recipeOptions(ctx, { shardId, currentRecipe: ctx.choices.get(shardId)?.recipe ?? null, targets, planScope });
 };
@@ -55,5 +55,12 @@ describe('recipeOptions planScope "groups"', () => {
       const twin = cheapest.find((o) => o.recipe === option.recipe || (o.recipe && option.recipe && o.recipe.inputs.join() === option.recipe.inputs.join()));
       if (twin?.planDelta !== undefined && option.planDelta !== undefined) expect(option.planDelta).toBeCloseTo(twin.planDelta, 9);
     }
+  });
+});
+
+describe('recipeOptions planScope "current"', () => {
+  it("re-plans only the current way (a partner picked in a group)", () => {
+    const options = optionsFor("E30", "current");
+    expect(options.filter((o) => o.planDelta !== undefined)).toEqual([options.find((o) => o.isCurrent)]);
   });
 });

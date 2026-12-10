@@ -42,9 +42,10 @@ export interface RecipeOptionsRequest {
   keepValue?: (shard: ShardId) => number;
   /**
    * Which options get a `planDelta`: "cheapest" (default) the PLAN_DELTA_OPTIONS cheapest + the current one; "groups" the
-   * best of each recipe group (engine/recipeGroups: the inspector's grouped "other ways"), farming / buying and the current one.
+   * best of each recipe group (engine/recipeGroups: the inspector's grouped "other ways"), farming / buying and the current one;
+   * "current" only the current one (a partner picked in a group: pass it as `currentRecipe`).
    */
-  planScope?: "cheapest" | "groups";
+  planScope?: "cheapest" | "groups" | "current";
 }
 
 /** What the ShardSheet ranks (job `shardRecipes`): one shard's ways in, priced for the player's settings with nothing owned. */
@@ -125,9 +126,12 @@ export const recipeOptions = (
       return { data, params, overrides, minCosts: ctx.minCosts, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
     };
     const grouped = planScope === "groups" ? groupRecipeOptions(options) : null;
-    const chosen = grouped
-      ? [...new Set([current, ...(grouped.direct ? [grouped.direct] : []), ...grouped.groups.map((group) => group.options[0])])]
-      : [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
+    const chosen =
+      planScope === "current"
+        ? [current]
+        : grouped
+          ? [...new Set([current, ...(grouped.direct ? [grouped.direct] : []), ...grouped.groups.map((group) => group.options[0])])]
+          : [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
     for (const option of chosen) {
       if (!Number.isFinite(option.unitCost) && !Number.isFinite(option.unitCostWithInventory)) continue;
       planned.set(option.index, objective(pinned(option.recipe)) - base);
