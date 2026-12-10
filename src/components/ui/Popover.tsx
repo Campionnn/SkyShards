@@ -116,8 +116,13 @@ const PopoverBody: React.FC<PopoverProps & { anchor: HTMLElement }> = ({
       if (!el) return;
       const r = anchor.getBoundingClientRect();
       const w = el.offsetWidth;
-      // Natural height (not the capped one from a previous placement); menus stop at MENU_MAX.
+      // Natural height (not the capped one from a previous placement: flex content shrinks under the cap, and measuring it
+      // capped made a tall list flip between capped and uncapped until the ResizeObserver gave up, leaving it off the top
+      // of the window; S4 target picker). Menus stop at MENU_MAX.
+      const capped = el.style.maxHeight;
+      el.style.maxHeight = "none";
       const natural = Math.min(el.scrollHeight + 2, role === "menu" ? MENU_MAX : Infinity);
+      el.style.maxHeight = capped;
       const h = Math.max(natural, reserve ?? 0);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
