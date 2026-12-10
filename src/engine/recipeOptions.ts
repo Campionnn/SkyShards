@@ -2,6 +2,7 @@ import { areRecipesEqual, calculateMultipliers, getDirectCost, getEffectiveOutpu
 import { findCycleNodesIfNeeded } from "../services/minCostSolver";
 import type { Recipe } from "../types/types";
 import { planTargets, type PlanContext, type ShardId, type Target } from "./plan";
+import { groupRecipeOptions } from "./recipeGroups";
 import { repriceContextCached } from "./plan/reprice";
 
 /**
@@ -22,7 +23,8 @@ export interface RecipeOptionCost {
    * The whole request re-planned with this shard pinned to this option: its objective (cost +
    * keep value of the inventory used) minus the unpinned plan's (which may already have
    * switched recipes for owned shards, so even the current option can be > 0). Only for the
-   * PLAN_DELTA_OPTIONS cheapest options and the current one. The shards that use this one keep their recipes
+   * PLAN_DELTA_OPTIONS cheapest options and the current one (`planScope` "groups": the best of each recipe group, farming
+   * and the current one instead). The shards that use this one keep their recipes
    * (an override's full effect may re-route them too), so this is the option's local effect.
    */
   planDelta?: number;
@@ -38,6 +40,11 @@ export interface RecipeOptionsRequest {
   /** Owned shards (disabled ones already removed) and their keep values; omitted: nothing owned. */
   inventory?: ReadonlyMap<ShardId, number>;
   keepValue?: (shard: ShardId) => number;
+  /**
+   * Which options get a `planDelta`: "cheapest" (default) the PLAN_DELTA_OPTIONS cheapest + the current one; "groups" the
+   * best of each recipe group (engine/recipeGroups: the inspector's grouped "other ways"), farming / buying and the current one.
+   */
+  planScope?: "cheapest" | "groups";
 }
 
 /** What the ShardSheet ranks (job `shardRecipes`): one shard's ways in, priced for the player's settings with nothing owned. */
@@ -73,7 +80,7 @@ export const PLAN_DELTA_OPTIONS = 8;
 /** Every recipe for the shard plus farming it, cheapest with the inventory first (ties: data order, farming last). */
 export const recipeOptions = (
   ctx: PlanContext,
-  { shardId, currentRecipe, targets, inventory = new Map(), keepValue }: RecipeOptionsRequest,
+  { shardId, currentRecipe, targets, inventory = new Map(), keepValue, planScope = "cheapest" }: RecipeOptionsRequest,
 ): RecipeOptionCost[] => {
   const { data, params } = ctx;
   if (!data.shards[shardId]) return [];
@@ -117,7 +124,10 @@ export const recipeOptions = (
       const choices = new Map(ctx.choices).set(shardId, { recipe });
       return { data, params, overrides, minCosts: ctx.minCosts, choices, cycleNodes: findCycleNodesIfNeeded(choices, params, overrides) };
     };
-    const chosen = [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
+    const grouped = planScope === "groups" ? groupRecipeOptions(options) : null;
+    const chosen = grouped
+      ? [...new Set([current, ...(grouped.direct ? [grouped.direct] : []), ...grouped.groups.map((group) => group.options[0])])]
+      : [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
     for (const option of chosen) {
       if (!Number.isFinite(option.unitCost) && !Number.isFinite(option.unitCostWithInventory)) continue;
       planned.set(option.index, objective(pinned(option.recipe)) - base);

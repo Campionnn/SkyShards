@@ -230,6 +230,7 @@ export class Engine {
             targets: job.targets,
             inventory: job.inventory,
             keepValue: valued ? keepValueFor(context, job as InventoryValuation) : undefined,
+            planScope: job.planScope,
           });
           return { kind: "recipeOptions", options, ...table };
         }
