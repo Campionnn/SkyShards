@@ -1,14 +1,15 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Copy } from "lucide-react";
-import { Card, cn, IconButton, InfoHint, KitButton, KitLabel, Segmented } from "../../../components/ui";
+import { Card, cn, IconButton, InfoHint, KitButton, KitLabel, KitTooltip, Segmented } from "../../../components/ui";
 import { CopyTreeModal } from "../../../components/modals";
 import { noFrillsMaterialsString, noFrillsTreesString, skyHanniMaterialsString, skyHanniTreesString } from "../../../components/results/treeExport";
 import { useCopyToClipboard } from "../../../hooks";
 import type { CalculationOutcome } from "../../../pages/calculator/calculations";
 import type { InventoryRecipeTree } from "../../../types/types";
-import { formatLargeNumber, loadMaterialsSort, saveMaterialsSort, type MaterialsSort } from "../../../utilities";
+import { formatLargeNumber, loadMaterialsSort, saveMaterialsSort, shardIconUrl, type MaterialsSort } from "../../../utilities";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
+import type { Target } from "../targets";
 import { ShowAllToggle } from "../ShowAllToggle";
 import { costText, plural, rateText } from "../format";
 import {
@@ -18,6 +19,7 @@ import {
   kpiOf,
   materialGroups,
   materialPhrases,
+  materialTargets,
   materialsOf,
   materialsTotal,
   shownRowCount,
@@ -31,9 +33,10 @@ import {
 // (Normal) — qty× · shard · rate · value — in the order the player picks: "Time | Amount | Method" (Normal "Cost | …";
 // remembered in `calculator_materials_sort`): the biggest time / cost first, the most first (today's order), or sections by
 // how the shards are obtained ("Pocket Black Hole · 9 shards · 6 hr 12 min"). Row meta: how it is obtained (outside the
-// sections), "for Tiamat" (2+ targets, one needs it), "170 needed · 100 from inventory" (Use Inventory; corrections #12) or
-// "you own 404" (without it). 13+ rows: the first 10 and "Show all 38 shards". 2+ targets: a row needed by several expands
-// in place to its per-target split; "Copy Materials" opens today's Copy dialog with today's exports (byte-identical). The
+// sections), "170 needed · 100 from inventory" (Use Inventory; corrections #12) or "you own 404" (without it). 13+ rows: the
+// first 10 and "Show all 38 shards". 2+ targets: each row shows the icons of the targets that need it ("for [Tiamat]
+// [Lizard King]", 2026-12-14) and expands in place to its per-target split in words; "Copy Materials" opens today's Copy
+// dialog with today's exports (byte-identical). The
 // last line reconciles with the KPI strip ("+ 28 min crafting = 3 d 7 hr 11 min"); Forest Essence for the bait beside it.
 // Hidden when nothing is left to farm or buy (one target).
 
@@ -41,8 +44,8 @@ import {
 const COLS = "grid gap-x-6 @min-[46rem]/mat:grid-cols-2 @min-[72rem]/mat:grid-cols-3";
 const UNIT_TONE = { time: "text-time", coin: "text-coin" } as const;
 
-/** "for Tiamat · 170 needed · 100 from inventory": wraps between phrases, never inside one (the inventory share stays readable). */
-const Phrases = ({ phrases }: { phrases: string[] }) => (
+/** "for [icons] · 170 needed · 100 from inventory": wraps between phrases, never inside one (the inventory share stays readable). */
+const Phrases = ({ phrases }: { phrases: ReactNode[] }) => (
   <span className="text-meta tabular-nums text-fg-meta">
     {phrases.map((phrase, i) => (
       <Fragment key={i}>
@@ -95,6 +98,40 @@ const CopyMaterials = ({ outcome }: { outcome: Extract<CalculationOutcome, { mod
   );
 };
 
+/**
+ * 2+ targets: which targets need the material, as their icons ("for [Tiamat] [Lizard King] +3"; owner 2026-12-14: icons,
+ * not names), each with its name and share on hover ("Tiamat: 720x"). Screen readers hear it in words; a press on the icons
+ * opens the row's per-target split, which says it in words for keyboards and touch (no hover there).
+ */
+const TargetIcons = ({ targets, onToggle }: { targets: { shown: Target[]; more: Target[] }; onToggle: () => void }) => {
+  const { labels } = useCalculator();
+  const nameOf = (id: string) => labels[id]?.name ?? id;
+  const all = [...targets.shown, ...targets.more];
+  return (
+    <span data-material-targets={all.map((t) => t.shard).join(" ")} className="inline-flex items-center align-middle">
+      <span className="sr-only">for {all.map((t) => `${nameOf(t.shard)} ${t.quantity.toLocaleString("en-US")}x`).join(", ")}</span>
+      {/* A pointer shortcut to the split (the chevron is the control): no Tab stop, hidden from screen readers. */}
+      <span aria-hidden onClick={onToggle} className="inline-flex cursor-pointer items-center gap-1">
+        for
+        <span className="inline-flex items-center gap-0.5">
+          {targets.shown.map((t) => (
+            <KitTooltip key={t.shard} label={`${nameOf(t.shard)}: ${t.quantity.toLocaleString("en-US")}x`}>
+              <img src={shardIconUrl(t.shard)} alt="" loading="lazy" draggable={false} className="size-4 shrink-0 object-contain" />
+            </KitTooltip>
+          ))}
+          {targets.more.length > 0 && (
+            <KitTooltip
+              label={`${targets.more.length} more targets`}
+              hint={targets.more.map((t) => `${nameOf(t.shard)}: ${t.quantity.toLocaleString("en-US")}x`).join(" · ")}
+            >
+              <span className="pl-0.5 font-medium text-fg-muted">+{targets.more.length}</span>
+            </KitTooltip>
+          )}
+        </span>
+      </span>
+    </span>
+  );
+};
 const MaterialItem = ({
   row,
   multi,
@@ -119,11 +156,15 @@ const MaterialItem = ({
 }) => {
   const { labels } = useCalculator();
   const nameOf = (id: string) => labels[id]?.name ?? id;
-  // Needed by 2+ targets: the row expands to the split; by one: it says which (not when it is that target itself, farmed).
-  const split = multi && row.byTarget.length > 1 ? row.byTarget : null;
-  const only = multi && row.byTarget.length === 1 && row.byTarget[0].shard !== row.shard ? row.byTarget[0].shard : null;
+  // 2+ targets: the icons of the targets that need it, and the per-target split in words (none when only the target itself
+  // needs it: it is farmed directly).
+  const targets = multi ? materialTargets(row) : null;
+  const split = targets ? row.byTarget : null;
   const splitId = `calc-material-${row.shard}-targets`;
-  const phrases = materialPhrases(row, { method: showMethod, forTarget: only ? nameOf(only) : null, owned });
+  const phrases: ReactNode[] = [
+    ...(targets ? [<TargetIcons key="targets" targets={targets} onToggle={onToggle} />] : []),
+    ...materialPhrases(row, { method: showMethod, owned }),
+  ];
   return (
     <li className="min-w-0" data-material={row.shard}>
       <div className="flex min-h-8 min-w-0 items-center gap-2 rounded-control px-1.5 hover:bg-surface-hover/50 pointer-coarse:min-h-11">
@@ -155,6 +196,7 @@ const MaterialItem = ({
           {split.map((t) => (
             <li key={t.shard} className="flex min-h-7 min-w-0 items-center gap-2 text-secondary">
               <span className="w-10 shrink-0 text-right tabular-nums text-fg-body">{t.quantity.toLocaleString("en-US")}x</span>
+              <img src={shardIconUrl(t.shard)} alt="" loading="lazy" draggable={false} className="size-4 shrink-0 object-contain" />
               <span className="min-w-0 flex-1 truncate text-fg-muted">for {nameOf(t.shard)}</span>
             </li>
           ))}
@@ -176,7 +218,7 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
   // The inventory covers everything: nothing to farm or buy (F65). With 2+ targets the card stays (as today), empty, for
   // Copy Materials: it exports every target's tree.
   if (!outcome || (rows.length === 0 && !(multi && outcome.mode === "standard"))) return null;
-  const gutter = multi && rows.some((row) => row.byTarget.length > 1);
+  const gutter = multi && rows.some((row) => materialTargets(row) !== null);
   const essence = forestEssenceOf(outcome.result.totalQuantities, outcome.data, outcome.params);
   const crafting = rows.length > 0 ? craftingParts(kpiOf(outcome, outcomeTargets, ironManView), ironManView) : null;
   const tone = UNIT_TONE[ironManView ? "time" : "coin"];

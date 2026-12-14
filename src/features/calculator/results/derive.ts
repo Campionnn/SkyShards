@@ -197,15 +197,28 @@ export const cutGroups = <G extends { rows: readonly unknown[] }>(groups: readon
 export const showAllText = (count: number, all: boolean, noun: string): string | null =>
   count < MATERIAL_LIST_AT ? null : all ? "Show fewer" : `Show all ${count.toLocaleString("en-US")} ${noun}s`;
 
+/** A material row shows this many target icons; past one more, the first ones and "+N" (2026-12-14, owner: icons, not names). */
+export const TARGET_ICONS = 5;
+
 /**
- * A material row's meta, in phrases: how it is obtained (unless the sections already say it), which target needs it (2+
- * targets, one of them), and what the inventory does — "170 needed · 100 from inventory" when the plan takes some
- * (corrections #12), "you own 404" when the plan didn't use the inventory and the player owns some.
+ * 2+ targets: the targets that need a material, as icons ("for [Tiamat] [Lizard King]"; the row's per-target split says it
+ * in words): the biggest share first, up to `TARGET_ICONS` (all of them when only one more would be left), the rest counted
+ * as "+N". Null when no target needs it but the material itself (a target that is farmed directly).
  */
-export const materialPhrases = (row: MaterialRow, { method, forTarget, owned }: { method: boolean; forTarget: string | null; owned: number }): string[] => {
+export const materialTargets = (row: MaterialRow, max = TARGET_ICONS): { shown: Target[]; more: Target[] } | null => {
+  if (row.byTarget.length === 0 || (row.byTarget.length === 1 && row.byTarget[0].shard === row.shard)) return null;
+  const ranked = [...row.byTarget].sort((a, b) => b.quantity - a.quantity);
+  return ranked.length <= max + 1 ? { shown: ranked, more: [] } : { shown: ranked.slice(0, max), more: ranked.slice(max) };
+};
+
+/**
+ * A material row's meta, in phrases: how it is obtained (unless the sections already say it) and what the inventory does —
+ * "170 needed · 100 from inventory" when the plan takes some (corrections #12), "you own 404" when the plan didn't use the
+ * inventory and the player owns some. (Which targets need it: `materialTargets`, as icons.)
+ */
+export const materialPhrases = (row: MaterialRow, { method, owned }: { method: boolean; owned: number }): string[] => {
   const phrases: string[] = [];
   if (method && row.method) phrases.push(methodText(row.method));
-  if (forTarget) phrases.push(`for ${forTarget}`);
   if (row.fromInventory > 0)
     phrases.push(`${(row.quantity + row.fromInventory).toLocaleString("en-US")} needed`, `${row.fromInventory.toLocaleString("en-US")} from inventory`);
   else if (owned > 0) phrases.push(`you own ${owned.toLocaleString("en-US")}`);

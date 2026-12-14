@@ -18,6 +18,7 @@ import {
   kpiOf,
   materialGroups,
   materialPhrases,
+  materialTargets,
   materialsOf,
   materialsTotal,
   methodText,
@@ -246,16 +247,34 @@ describe("Materials Needed", () => {
     expect(showAllText(38, true, "shard")).toBe("Show fewer");
   });
 
-  it("row meta: how it is obtained, which target, what the inventory does (corrections #12)", () => {
+  it("row meta: how it is obtained, what the inventory does (corrections #12)", () => {
     const row: MaterialRow = { shard: "R42", quantity: 70, rate: 100, cost: 0.7, fromInventory: 0, byTarget: [], method: "black_hole" };
-    expect(materialPhrases(row, { method: true, forTarget: null, owned: 0 })).toEqual(["Pocket Black Hole"]);
-    expect(materialPhrases(row, { method: false, forTarget: "Tiamat", owned: 404 })).toEqual(["for Tiamat", "you own 404"]);
-    expect(materialPhrases({ ...row, fromInventory: 100 }, { method: true, forTarget: null, owned: 0 })).toEqual([
-      "Pocket Black Hole",
-      "170 needed",
-      "100 from inventory",
-    ]);
-    expect(materialPhrases({ ...row, method: null }, { method: true, forTarget: null, owned: 0 })).toEqual([]);
+    expect(materialPhrases(row, { method: true, owned: 0 })).toEqual(["Pocket Black Hole"]);
+    expect(materialPhrases(row, { method: false, owned: 404 })).toEqual(["you own 404"]);
+    expect(materialPhrases({ ...row, fromInventory: 100 }, { method: true, owned: 0 })).toEqual(["Pocket Black Hole", "170 needed", "100 from inventory"]);
+    expect(materialPhrases({ ...row, method: null }, { method: true, owned: 0 })).toEqual([]);
+  });
+
+  it("which targets need a material: icons, biggest share first, up to 5 (6 when only one more), then +N", () => {
+    const row = (shard: string, byTarget: Target[]): MaterialRow => ({ shard, quantity: 1, rate: 1, cost: 1, fromInventory: 0, byTarget, method: null });
+    const t = (n: number) => Array.from({ length: n }, (_, i) => ({ shard: `T${i + 1}`, quantity: i + 1 }));
+    expect(materialTargets(row("C11", []))).toBeNull();
+    // A target farmed directly needs only itself: no icon (as no "for …" before).
+    expect(materialTargets(row("U4", [{ shard: "U4", quantity: 63 }]))).toBeNull();
+    expect(materialTargets(row("C11", [{ shard: "L6", quantity: 720 }]))).toEqual({ shown: [{ shard: "L6", quantity: 720 }], more: [] });
+    // Itself and another target: both (the split lists both).
+    expect(
+      materialTargets(
+        row("U4", [
+          { shard: "U4", quantity: 63 },
+          { shard: "L6", quantity: 70 },
+        ]),
+      )?.shown.map((x) => x.shard),
+    ).toEqual(["L6", "U4"]);
+    expect(materialTargets(row("C11", t(6)))).toMatchObject({ shown: { length: 6 }, more: [] });
+    const many = materialTargets(row("C11", t(20)))!;
+    expect(many.shown.map((x) => x.shard)).toEqual(["T20", "T19", "T18", "T17", "T16"]);
+    expect(many.more).toHaveLength(15);
   });
 
   it("the last line: + crafting = the KPI's total, in the KPI's own numbers", async () => {
