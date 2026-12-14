@@ -7,7 +7,8 @@ import { CustomHint, SectionFields } from "./SettingFields";
 import { maxStatsPatch, railSections, resetStatsPatch, sectionLabel, sectionValue, type RailSection } from "./values";
 
 // SETTINGS (mockup-spec §2.6; decisions 14/17): Greenhouse "More settings" rows — label, value, chevron — that expand in
-// place, one at a time, so the result stays in view while editing. The import's "imported" / "edited" badges (today's
+// place. Desktop: every row open by default, each closable, the closed ones remembered (owner, 2026-12-14); phones: one at
+// a time inside the Settings summary. The import's "imported" / "edited" badges (today's
 // ImportBadge) on Hunting Fortune, Safari Hunting Fortune and Shard Levels (Kuudra Tier's sits on its field inside Kraken
 // Shard); the neutral "custom" pill + a "?" naming the Shards page on Custom rates / prices (D15). Max Stats · Reset Stats
 // on the group label (F25 / F26). Normal: "Use Instant Buy Prices" is a direct switch row (F31).
@@ -37,8 +38,14 @@ export const StatButtons = ({ className }: { className?: string }) => {
   );
 };
 
-/** The rows alone (the phone's summary row expands these in place). `open`: the expanded row, one at a time. */
-export const SettingRows = ({ open, onOpen }: { open: RailSection | null; onOpen: (section: RailSection | null) => void }) => {
+/** Which rows are open and how a row toggles: desktop = every row open unless the player closed it (remembered); phone = one at a time. */
+export interface RowsOpen {
+  isOpen: (section: RailSection) => boolean;
+  onToggle: (section: RailSection) => void;
+}
+
+/** The rows alone (the phone's summary row expands these in place). */
+export const SettingRows = ({ isOpen, onToggle }: RowsOpen) => {
   const { form, update } = useCalculator();
   const custom = useCustomCount();
   const ironMan = form.ironManView;
@@ -53,8 +60,8 @@ export const SettingRows = ({ open, onOpen }: { open: RailSection | null; onOpen
             data-section={section}
             label={sectionLabel(section, ironMan)}
             value={sectionValue(section, form, custom)}
-            expanded={open === section}
-            onToggle={() => onOpen(open === section ? null : section)}
+            expanded={isOpen(section)}
+            onToggle={() => onToggle(section)}
             adornment={
               badge ? (
                 <ImportBadge field={badge} />
@@ -74,9 +81,9 @@ export const SettingRows = ({ open, onOpen }: { open: RailSection | null; onOpen
   );
 };
 
-export const SettingsGroup = ({ open, onOpen }: { open: RailSection | null; onOpen: (section: RailSection | null) => void }) => (
+export const SettingsGroup = (rows: RowsOpen) => (
   <section aria-label="Settings" className="space-y-1">
     <KitLabel actions={<StatButtons className="-mr-1" />}>Settings</KitLabel>
-    <SettingRows open={open} onOpen={onOpen} />
+    <SettingRows {...rows} />
   </section>
 );

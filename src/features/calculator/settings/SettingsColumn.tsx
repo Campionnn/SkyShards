@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { loadClosedSettings, saveClosedSettings } from "../../../utilities";
 import { Link } from "react-router-dom";
 import { Divider, InfoHint, Segmented, SettingRow } from "../../../components/ui";
 import { ImportEntry } from "../../import/ImportEntry";
@@ -12,7 +13,7 @@ import { settingsSummary, type RailSection } from "./values";
 
 // The settings column (docs/revamp/calculator-revamp.md §4 phase 2, mockup-spec §2; replaces CalculatorForm +
 // InventoryPanel): h1 "Calculator" + "?", Import from Hypixel (Choose Profile on a first visit), TARGET SHARD(S), the
-// profile, INVENTORY, SETTINGS rows that expand in place, Auto Save + Reset Everything. No outer card: uppercase KitLabel
+// profile, INVENTORY, SETTINGS rows (open by default on desktop, each closable and remembered), Auto Save + Reset Everything. No outer card: uppercase KitLabel
 // groups between Dividers (Greenhouse). The shell owns the column's width (17 rem), stickiness and scroll. Phones (layout
 // "stack"): the search on the first screen, one inventory line and one summary row that expands the settings in place;
 // every control 44 px on touch.
@@ -75,7 +76,7 @@ const PhoneSettings = () => {
         onToggle={() => setExpanded((on) => !on)}
       >
         <div className="space-y-3">
-          <SettingRows open={open} onOpen={setOpen} />
+          <SettingRows isOpen={(section) => open === section} onToggle={(section) => setOpen(open === section ? null : section)} />
           <StatButtons className="-ml-2" />
           <Rule />
           <FooterGroup />
@@ -87,8 +88,15 @@ const PhoneSettings = () => {
 
 export const SettingsColumn = () => {
   const { layout, firstRun } = useCalculator();
-  // Which settings row is open (one at a time); kept here so it survives the rows re-rendering.
-  const [open, setOpen] = useState<RailSection | null>(null);
+  // Desktop: every settings row open unless the player closed it (owner, 2026-12-14: "have the settings open by default";
+  // the closed ones are remembered, `calculator_closed_settings`).
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(loadClosedSettings()));
+  const toggleRow = (section: RailSection) => {
+    const next = new Set(closed);
+    if (!next.delete(section)) next.add(section);
+    setClosed(next);
+    saveClosedSettings([...next]);
+  };
   if (layout === "stack")
     return (
       <div data-settings-column="phone" className="flex min-w-0 flex-col gap-4">
@@ -115,7 +123,7 @@ export const SettingsColumn = () => {
       )}
       <InventoryGroup />
       <Rule />
-      <SettingsGroup open={open} onOpen={setOpen} />
+      <SettingsGroup isOpen={(section) => !closed.has(section)} onToggle={toggleRow} />
       <Rule />
       <FooterGroup />
     </div>
