@@ -90,7 +90,11 @@ const AllRow = ({ selected, item, onPick }: { selected: boolean; item: RovingIte
   );
 };
 
-/** "Sort: Longest Time ▾": the picker line's and the All targets tab's order (All targets' roots, the picker list, ‹ ›). */
+/**
+ * The target order (All targets' roots, the picker list, ‹ ›): a quiet "⇅ Longest Time ▾" at the end of All targets' own line
+ * in the card (owner, 2026-12-14: the bordered "Sort: …" button looked out of place and took a row of its own; Greenhouse's
+ * plain sort menu). Its accessible name says what it is: "Sort: Longest Time".
+ */
 export const TargetSortMenu = ({ className }: { className?: string }) => {
   const { ironManView } = useCalculator();
   const { targetSort, setTargetSort } = useTreeState();
@@ -98,14 +102,14 @@ export const TargetSortMenu = ({ className }: { className?: string }) => {
   return (
     <span data-target-sort className={cn("inline-flex shrink-0", className)}>
       <Dropdown
+        look="plain"
         label={`Sort: ${current}`}
         width={180}
         align="end"
-        className="h-8 pointer-coarse:h-11"
+        className="hit-area inline-flex h-7 items-center gap-1 rounded-inner px-1 text-secondary text-fg-muted transition-colors duration-(--duration-hover) hover:text-fg pointer-coarse:h-11"
         button={
           <>
             <ArrowDownUp aria-hidden className="size-3.5 text-fg-meta" />
-            <span className="font-normal text-fg-muted">Sort:</span>
             {current}
           </>
         }
@@ -405,7 +409,6 @@ export const TargetPicker = () => {
         <ChevronRight />
       </IconButton>
       <span className="shrink-0 pl-1 text-secondary whitespace-nowrap tabular-nums text-fg-meta @max-[30rem]/picker:hidden">{position}</span>
-      <TargetSortMenu className="ml-auto pl-2" />
       <Popover
         anchor={anchor}
         open={open}

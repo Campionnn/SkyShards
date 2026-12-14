@@ -21,7 +21,7 @@ import { ownResults, type AnyResult } from "../outcome";
 import { PinnedBar } from "./PinnedBar";
 import { StepsList } from "./StepsList";
 import { ALL_TARGETS } from "./allTargets";
-import { TargetPicker, TargetSortMenu } from "./TargetPicker";
+import { TargetPicker } from "./TargetPicker";
 import { PICKER_MIN_TARGETS } from "./targetPickerModel";
 import { TreeList } from "./TreeList";
 import { useTreeState } from "./treeState";
@@ -127,13 +127,6 @@ const TargetTabs = () => {
     />
   );
 };
-
-/** Under the tabs while All targets is shown: its Sort (a target's tab shows its own numbers there). */
-const AllTabLine = () => (
-  <div className="mt-2 mb-3 flex justify-end">
-    <TargetSortMenu />
-  </div>
-);
 
 /** The shown tab's own numbers (F63): "24x Tiamat · 49 sec per shard · 24 produced · 10 fusions". */
 const TabFacts = () => {
@@ -266,7 +259,7 @@ export const FusionTreeCard = () => {
       ) : (
         <>
           <TargetTabs />
-          {tab === ALL_TARGETS ? <AllTabLine /> : <TabFacts />}
+          {tab === ALL_TARGETS ? <div className="h-3" /> : <TabFacts />}
           <TabPanel idPrefix="calc-target" value={tab} className="focus-visible:ring-offset-2">
             <TreeCard />
           </TabPanel>

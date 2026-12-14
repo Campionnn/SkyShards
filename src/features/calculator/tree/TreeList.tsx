@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent } from "react";
 import { cn, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useCalculator } from "../context";
-import { costText } from "../format";
+import { costText, plural } from "../format";
 import { isTargetRoot } from "./allTargets";
 import { RowPanel } from "./Inspector";
 import { WaysChip } from "./RowParts";
@@ -12,6 +12,7 @@ import { ROW_INDENT, ROW_PAD, RowNumbers, RowPills, TreeRowShell } from "./TreeR
 import { useTreeState } from "./treeState";
 import { useRowMenu } from "./useRowMenu";
 import { ShowAllToggle } from "../ShowAllToggle";
+import { TargetSortMenu } from "./TargetPicker";
 import { chipOf, chipWords, type ChipInfo } from "./ways";
 
 // The Fusion Tree's rows (mockup-spec §3): flat, indent guides, no nested cards. A `role=tree` of treeitems (aria-level,
@@ -99,8 +100,10 @@ const TreeRowView = ({ row, order, expanded, active, selected, inspecting, item,
 
 /** The rows (collapsed branches hidden), one Tab stop, with the row panel (the inspector below 69 rem) under the row it was opened from. */
 export const TreeList = () => {
-  const { layout } = useCalculator();
-  const { visible: shownRows, collapsed, toggle, sel, selFrom, select, inspected, moreRoots } = useTreeState();
+  const { layout, outcomeTargets } = useCalculator();
+  const { visible: shownRows, collapsed, toggle, sel, selFrom, select, inspected, moreRoots, shown } = useTreeState();
+  const allTargets = !!shown?.allTargets;
+  const targetCount = outcomeTargets.length;
   const openMenu = useContextMenu();
   const rowMenu = useRowMenu();
   const byRowId = useMemo(() => new Map(shownRows.map((row) => [row.id, row])), [shownRows]);
@@ -205,13 +208,21 @@ export const TreeList = () => {
       )}
       {/* At the top (owner, 2026-12-14): "Showing 27 of 44 targets · Show all" (the farmed ones count: they are in their heading),
           so the list opens and closes from the same place. */}
-      {moreRoots && (
-        <p className="order-first mb-1 flex items-center gap-2 px-1.5 text-secondary tabular-nums text-fg-meta">
-          {moreRoots.showingAll
-            ? `All ${moreRoots.total.toLocaleString("en-US")} targets`
-            : `Showing ${(moreRoots.total - moreRoots.hidden).toLocaleString("en-US")} of ${moreRoots.total.toLocaleString("en-US")} targets`}
-          <ShowAllToggle all={moreRoots.showingAll} total={moreRoots.total} noun="target" onToggle={moreRoots.toggle} />
-        </p>
+      {/* All targets' own line: how many show (+ Show all past 10) and, at its end, the quiet target order (owner, 2026-12-14). */}
+      {allTargets && (
+        <div className="order-first mb-1 flex min-h-7 flex-wrap items-center gap-x-2 gap-y-1 px-1.5 text-secondary tabular-nums text-fg-meta">
+          {moreRoots ? (
+            <>
+              {moreRoots.showingAll
+                ? `All ${moreRoots.total.toLocaleString("en-US")} targets`
+                : `Showing ${(moreRoots.total - moreRoots.hidden).toLocaleString("en-US")} of ${moreRoots.total.toLocaleString("en-US")} targets`}
+              <ShowAllToggle all={moreRoots.showingAll} total={moreRoots.total} noun="target" onToggle={moreRoots.toggle} />
+            </>
+          ) : (
+            <span>{plural(targetCount, "target")}</span>
+          )}
+          <TargetSortMenu className="ml-auto" />
+        </div>
       )}
     </div>
   );
