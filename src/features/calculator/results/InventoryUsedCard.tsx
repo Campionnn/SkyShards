@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Card, cn, IconButton, KitLabel, LinkButton } from "../../../components/ui";
+import { Card, cn, IconButton, KitLabel } from "../../../components/ui";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
+import { ShowAllToggle } from "../ShowAllToggle";
 import { plural } from "../format";
 import { inventoryUsedRows, showAllText, shownUsedGroups, USED_GROUPS_AT, usedGroups, usedSummary, type UsedRow } from "./derive";
 
@@ -77,7 +78,18 @@ export const InventoryUsedCard = ({ used }: { used: ReadonlyMap<string, number> 
   const showAll = groups ? showAllText(types, all, "shard") : null;
 
   return (
-    <Card title="Inventory Shards Used" headingLevel={2} meta={`${plural(shards, "shard")} from ${plural(types, "type")}`} bodyClassName="@container/used">
+    <Card
+      title="Inventory Shards Used"
+      headingLevel={2}
+      meta={
+        <>
+          {`${plural(shards, "shard")} from ${plural(types, "type")}`}
+          {/* At the top, by the count (owner, 2026-12-14). */}
+          {showAll && <ShowAllToggle all={all} total={types} noun="shard" onToggle={() => setAll((on) => !on)} className="ml-2" />}
+        </>
+      }
+      bodyClassName="@container/used"
+    >
       {groups ? (
         <div className="space-y-3">
           {shownUsedGroups(groups, all).map((group) => (
@@ -89,15 +101,6 @@ export const InventoryUsedCard = ({ used }: { used: ReadonlyMap<string, number> 
         </div>
       ) : (
         <ul className={cn("-mx-1.5", COLS)}>{rows.map(item)}</ul>
-      )}
-      {showAll && (
-        <LinkButton
-          aria-expanded={all}
-          onClick={() => setAll((on) => !on)}
-          className="mt-1 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
-        >
-          {showAll}
-        </LinkButton>
       )}
     </Card>
   );

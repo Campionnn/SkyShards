@@ -6,6 +6,7 @@ import type { Shard } from "../../../types/types";
 import { MAX_TARGET_QUANTITY } from "../../../utilities";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
+import { ShowAllToggle } from "../ShowAllToggle";
 import { ownResults } from "../outcome";
 import { isSingleOnly, type Target } from "../targets";
 import { ShardSearch } from "./ShardSearch";
@@ -174,7 +175,7 @@ export const TargetsGroup = () => {
   // Each target's own time / cost in the shown result (compact rows' meta).
   const own = useMemo(() => (compact ? ownResults(outcome, outcomeTargets) : null), [compact, outcome, outcomeTargets]);
   const maxSlot = compact && shown.some(({ target }) => target.quantity !== targetActions.maxQuantity(target.shard));
-  const showAll = showAllTargetsText(rows.length, shown.length, all);
+  const canToggle = showAllTargetsText(rows.length, shown.length, all) !== null;
   const missing = unfinished.filter((u) => !listed.has(u.shard)).length;
   // Select Shards: today's dialog, unchanged; Chameleon (single-target only) is never offered there.
   const pickable = useMemo(() => shards.filter((s) => !isSingleOnly(s.id)), [shards]);
@@ -185,11 +186,25 @@ export const TargetsGroup = () => {
     <section aria-label={title} className="space-y-2">
       <KitLabel
         actions={
-          <InfoHint title={title} label="About Target Shard">
-            What you want to make, and how many. Click a shard&apos;s name (the pencil) to change it; a shard you pick starts at what is left to max its
-            attribute, and Max sets the full amount. Add a shard plans more of them together; Add all unfinished adds every attribute you own that isn&apos;t
-            maxed yet.
-          </InfoHint>
+          <span className="flex items-center gap-3">
+            {/* At the top, by the count: the list opens and closes from the same place (owner, 2026-12-14). */}
+            {canToggle && (
+              <ShowAllToggle
+                all={all}
+                total={rows.length}
+                noun="target"
+                onToggle={() => {
+                  setAll((on) => !on);
+                  setAdded(new Set());
+                }}
+              />
+            )}
+            <InfoHint title={title} label="About Target Shard">
+              What you want to make, and how many. Click a shard&apos;s name (the pencil) to change it; a shard you pick starts at what is left to max its
+              attribute, and Max sets the full amount. Add a shard plans more of them together; Add all unfinished adds every attribute you own that isn&apos;t
+              maxed yet.
+            </InfoHint>
+          </span>
         }
       >
         {several ? (
@@ -215,18 +230,7 @@ export const TargetsGroup = () => {
           ))}
         </ul>
       )}
-      {showAll && (
-        <LinkButton
-          aria-expanded={all}
-          onClick={() => {
-            setAll((on) => !on);
-            setAdded(new Set());
-          }}
-          className={TOUCH_LINK}
-        >
-          {showAll}
-        </LinkButton>
-      )}
+
       {/* "Add a shard" (owner: was "Search for a shard..."): adds a row at remaining-to-max (F20) and keeps focus for the next. */}
       <div className="flex min-w-0 items-center gap-1.5">
         <ShardSearch

@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, Copy } from "lucide-react";
-import { Card, cn, IconButton, InfoHint, KitButton, KitLabel, LinkButton, Segmented } from "../../../components/ui";
+import { Card, cn, IconButton, InfoHint, KitButton, KitLabel, Segmented } from "../../../components/ui";
 import { CopyTreeModal } from "../../../components/modals";
 import { noFrillsMaterialsString, noFrillsTreesString, skyHanniMaterialsString, skyHanniTreesString } from "../../../components/results/treeExport";
 import { useCopyToClipboard } from "../../../hooks";
@@ -9,6 +9,7 @@ import type { InventoryRecipeTree } from "../../../types/types";
 import { formatLargeNumber, loadMaterialsSort, saveMaterialsSort, type MaterialsSort } from "../../../utilities";
 import { ShardLabel } from "../../shard/ShardLabel";
 import { useCalculator } from "../context";
+import { ShowAllToggle } from "../ShowAllToggle";
 import { costText, plural, rateText } from "../format";
 import {
   craftingParts,
@@ -252,6 +253,8 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
                 <span className={tone}>{costText(materialsTotal(rows), ironManView)}</span>
               </>
             )}
+            {/* At the top, by the count: the list opens and closes from the same place (owner, 2026-12-14). */}
+            {showAll && <ShowAllToggle all={all} total={rows.length} noun="shard" onToggle={() => setAll((on) => !on)} className="ml-2" />}
           </>
         }
         actions={
@@ -269,15 +272,7 @@ export const MaterialsCard = ({ used }: { used: ReadonlyMap<string, number> }) =
         ) : (
           rows.length > 0 && <ul className={cn("-mx-1.5", COLS)}>{sorted.slice(0, budget).map((row) => item(row, false))}</ul>
         )}
-        {showAll && (
-          <LinkButton
-            aria-expanded={all}
-            onClick={() => setAll((on) => !on)}
-            className="mt-1 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
-          >
-            {showAll}
-          </LinkButton>
-        )}
+
         {(essence !== null || crafting) && (
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-2 text-meta tabular-nums text-fg-meta">
             {essence !== null && (
