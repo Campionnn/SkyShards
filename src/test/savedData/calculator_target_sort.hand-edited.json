@@ -1,0 +1,6 @@
+{
+  "key": "calculator_target_sort",
+  "build": "hand-edited (any build)",
+  "notes": "An order this build does not have: falls back to longest.",
+  "raw": "fusions"
+}

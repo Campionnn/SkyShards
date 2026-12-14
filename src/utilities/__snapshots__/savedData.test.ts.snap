@@ -1,5 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`saved data fixtures > calculator_closed_settings.v2026-12-14.json > loads without writing 1`] = `
+[
+  "levels",
+  "kraken",
+]
+`;
+
+exports[`saved data fixtures > calculator_closed_settings.wrong-types.json > loads without writing 1`] = `
+[
+  "craft",
+  "exclude",
+]
+`;
+
 exports[`saved data fixtures > calculator_data.corrupt-truncated.json > loads without writing 1`] = `null`;
 
 exports[`saved data fixtures > calculator_data.hand-edited-wrong-types.json > loads without writing 1`] = `
@@ -242,6 +256,10 @@ exports[`saved data fixtures > calculator_save_enabled.v2025-07-11-enabled.json 
   "saveEnabled": true,
 }
 `;
+
+exports[`saved data fixtures > calculator_target_sort.hand-edited.json > loads without writing 1`] = `"longest"`;
+
+exports[`saved data fixtures > calculator_target_sort.v2026-12-14-name.json > loads without writing 1`] = `"name"`;
 
 exports[`saved data fixtures > calculator_targets.hand-edited.json > loads without writing 1`] = `
 [

@@ -562,6 +562,45 @@ const materialsSortSlot = createStorageSlot<MaterialsSort>("calculator_materials
 
 export const loadMaterialsSort = (): MaterialsSort => materialsSortSlot.read();
 export const saveMaterialsSort = (sort: MaterialsSort): void => materialsSortSlot.write(sort);
+// ─── Target order (S4 follow-up, 2026-12-14) ───
+
+export type TargetSort = "longest" | "shortest" | "name" | "rarity";
+
+/** The Fusion Tree's target order (All targets, the picker, ‹ ›): "Longest Time" (Normal "Highest Cost") by default. */
+const targetSortSlot = createStorageSlot<TargetSort>("calculator_target_sort", {
+  label: "target order",
+  fallback: () => "longest",
+  serialize: (sort) => sort,
+  deserialize: (raw) => (raw === "shortest" || raw === "name" || raw === "rarity" ? raw : "longest"),
+});
+
+export const loadTargetSort = (): TargetSort => targetSortSlot.read();
+export const saveTargetSort = (sort: TargetSort): void => targetSortSlot.write(sort);
+
+// ─── Settings rows closed by the player (S4 follow-up, 2026-12-14) ───
+
+/**
+ * The settings rows the player closed ("fortune", "levels"…): on desktop every row starts open (owner, 2026-12-14) and the
+ * ones closed here stay closed. Section ids are the settings column's own; unknown ones are ignored there. Not tied to
+ * Auto Save (a layout preference, like the tree view).
+ */
+const closedSettingsSlot = createStorageSlot<string[]>("calculator_closed_settings", {
+  label: "closed settings rows",
+  fallback: () => [],
+  deserialize: (raw) => {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return [...new Set(parsed.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 40))].slice(0, 40);
+  },
+});
+
+export const loadClosedSettings = (): string[] => closedSettingsSlot.read();
+/** An empty list clears the entry. */
+export const saveClosedSettings = (ids: readonly string[]): void => {
+  const clean = [...new Set(ids)];
+  if (clean.length === 0) closedSettingsSlot.clear();
+  else closedSettingsSlot.write(clean);
+};
 // ─── Copy Tree dialog ───
 
 /**

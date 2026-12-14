@@ -1,0 +1,6 @@
+{
+  "key": "calculator_closed_settings",
+  "build": "S4 follow-up (2026-12-14) settings rows open by default",
+  "notes": "The player closed Shard Levels and Kraken Shard.",
+  "value": ["levels", "kraken"]
+}

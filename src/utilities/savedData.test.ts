@@ -11,6 +11,7 @@ import {
   isFirstVisit,
   isGreenhousePromoDismissed,
   loadCalculatorTargets,
+  loadClosedSettings,
   loadCustomPrices,
   loadCustomRates,
   loadDisabledShards,
@@ -24,11 +25,13 @@ import {
   loadOwnedAttributes,
   loadRecipeOverrides,
   loadShardIdMap,
+  loadTargetSort,
   loadSpareValuePercent,
   loadTreeExportOptions,
   loadTreeView,
   loadUseInventory,
   saveCalculatorTargets,
+  saveClosedSettings,
   saveCustomPrices,
   saveCustomRates,
   saveDisabledShards,
@@ -42,6 +45,7 @@ import {
   saveProfileType,
   saveRecipeOverrides,
   saveShardIdMap,
+  saveTargetSort,
   saveSpareValuePercent,
   saveTreeExportOptions,
   saveTreeView,
@@ -53,6 +57,7 @@ import {
   type MaterialsSort,
   type OptimizerSettings,
   type SavedTarget,
+  type TargetSort,
   type TreeView,
 } from "./localStorage";
 
@@ -173,6 +178,8 @@ const ADAPTERS: Record<string, Adapter> = {
   },
   calculator_tree_view: { load: loadTreeView, save: (view) => saveTreeView(view as TreeView) },
   calculator_materials_sort: { load: loadMaterialsSort, save: (sort) => saveMaterialsSort(sort as MaterialsSort) },
+  calculator_target_sort: { load: loadTargetSort, save: (sort) => saveTargetSort(sort as TargetSort) },
+  calculator_closed_settings: { load: loadClosedSettings, save: (ids) => saveClosedSettings(ids as string[]) },
   customRates: { load: loadCustomRates, save: (rates) => saveCustomRates(rates as Record<string, number>) },
   // Write-only: the welcome modal stores it and nothing reads it back, so "loaded" is the stored string.
   skyshards_profile_type: {

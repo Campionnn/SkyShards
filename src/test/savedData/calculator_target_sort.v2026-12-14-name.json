@@ -1,0 +1,6 @@
+{
+  "key": "calculator_target_sort",
+  "build": "S4 follow-up (2026-12-14) the Fusion Tree target order",
+  "notes": "Alphabetically picked: a bare string, not JSON.",
+  "raw": "name"
+}

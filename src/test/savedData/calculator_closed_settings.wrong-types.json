@@ -1,0 +1,6 @@
+{
+  "key": "calculator_closed_settings",
+  "build": "hand-edited (any build)",
+  "notes": "Non-strings, an empty id and a duplicate are dropped.",
+  "value": ["craft", 7, "", null, "craft", "exclude"]
+}
