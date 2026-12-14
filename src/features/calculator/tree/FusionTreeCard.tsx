@@ -20,16 +20,18 @@ import { costText, plural } from "../format";
 import { ownResults, type AnyResult } from "../outcome";
 import { PinnedBar } from "./PinnedBar";
 import { StepsList } from "./StepsList";
-import { TargetPicker } from "./TargetPicker";
+import { ALL_TARGETS } from "./allTargets";
+import { TargetPicker, TargetSortMenu } from "./TargetPicker";
 import { PICKER_MIN_TARGETS } from "./targetPickerModel";
 import { TreeList } from "./TreeList";
 import { useTreeState } from "./treeState";
 
-// The Fusion Tree card (P5 build, mockup-spec §3): with 2–4 targets one tab per target ("Tiamat 20 min") and the shown
-// target's own numbers above it; from 5 targets the target picker instead (All targets by default); the card: title +
-// Tree | Steps, Copy Tree (today's dialog, exports unchanged; All targets: every tree, as Copy Materials) · Alternatives
-// (N) (today's Active Alternatives) · Expand All / Collapse All (a "More" menu when the card is narrow), the pinned bar,
-// then the rows or the steps.
+// The Fusion Tree card (P5 build, mockup-spec §3): with 2–4 targets "All targets" + one tab per target ("Tiamat 20 min";
+// the targets in the player's order) and the shown target's own numbers above it; from 5 targets the target picker instead.
+// All targets is the default from 2 targets (owner, 2026-12-14); while it is shown its Sort sits under the tab row, where
+// a target's own numbers go (the tabs keep the player's order; the Sort orders All targets' roots). The card: title + Tree | Steps, Copy Tree (today's
+// dialog, exports unchanged; All targets: every tree, as Copy Materials) · Alternatives (N) (today's Active Alternatives) ·
+// Expand All / Collapse All (a "More" menu when the card is narrow), the pinned bar, then the rows or the steps.
 
 const VIEWS: SegmentOption<TreeView>[] = [
   { value: "tree", label: "Tree" },
@@ -92,12 +94,16 @@ const CopyTree = ({ open, onClose }: { open: boolean; onClose: () => void }) => 
   );
 };
 
-/** 2+ targets: one tab per target ("Tiamat 20 min"; the tabs add up to the total). */
+const TIME_TONE = { time: "text-time", coin: "text-coin" } as const;
+
+/** 2–4 targets: "All targets 1 hr 5 min" + one tab per target ("Tiamat 20 min"; the targets add up to the total). */
 const TargetTabs = () => {
   const { outcome, outcomeTargets, labels, ironManView } = useCalculator();
-  const { tab, setTab } = useTreeState();
+  const { tab, setTab, targetList } = useTreeState();
   if (outcomeTargets.length < 2 || !tab) return null;
   const own = ownResults(outcome, outcomeTargets);
+  const tone = ironManView ? TIME_TONE.time : TIME_TONE.coin;
+  const time = (value: number) => <span className={cn("text-secondary font-normal tabular-nums", tone)}>{costText(value, ironManView)}</span>;
   return (
     <Tabs
       label="Target shown in the Fusion Tree"
@@ -105,21 +111,29 @@ const TargetTabs = () => {
       scroll
       value={tab}
       onChange={setTab}
-      items={outcomeTargets.map((t) => ({
-        value: t.shard,
-        label: (
-          <>
-            {labels[t.shard]?.name ?? t.shard}
-            <span className={cn("text-secondary font-normal tabular-nums", ironManView ? "text-time" : "text-coin")}>
-              {costText(own.get(t.shard)?.totalTime ?? 0, ironManView)}
-            </span>
-          </>
-        ),
-      }))}
+      items={[
+        ...(targetList ? [{ value: ALL_TARGETS, label: <>All targets{outcome && time(outcome.result.totalTime)}</> }] : []),
+        ...outcomeTargets.map((t) => ({
+          value: t.shard,
+          label: (
+            <>
+              {labels[t.shard]?.name ?? t.shard}
+              {time(own.get(t.shard)?.totalTime ?? 0)}
+            </>
+          ),
+        })),
+      ]}
       className="pointer-coarse:[&>button]:min-h-11"
     />
   );
 };
+
+/** Under the tabs while All targets is shown: its Sort (a target's tab shows its own numbers there). */
+const AllTabLine = () => (
+  <div className="mt-2 mb-3 flex justify-end">
+    <TargetSortMenu />
+  </div>
+);
 
 /** The shown tab's own numbers (F63): "24x Tiamat · 49 sec per shard · 24 produced · 10 fusions". */
 const TabFacts = () => {
@@ -232,8 +246,8 @@ const TreeCard = () => {
 };
 
 /**
- * The Fusion Tree block (`#calc-tree`, the phone bar's "Fusion Tree ↓"): 2–4 targets: tabs and the tab's numbers; 5+: the
- * target picker and the shown target's numbers; then the card.
+ * The Fusion Tree block (`#calc-tree`, the phone bar's "Fusion Tree ↓"): 2–4 targets: All targets + tabs and the tab's
+ * numbers; 5+: the target picker and the shown target's numbers; then the card.
  */
 export const FusionTreeCard = () => {
   const { outcomeTargets } = useCalculator();
@@ -252,7 +266,7 @@ export const FusionTreeCard = () => {
       ) : (
         <>
           <TargetTabs />
-          <TabFacts />
+          {tab === ALL_TARGETS ? <AllTabLine /> : <TabFacts />}
           <TabPanel idPrefix="calc-target" value={tab} className="focus-visible:ring-offset-2">
             <TreeCard />
           </TabPanel>

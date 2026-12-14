@@ -8,20 +8,24 @@ import {
   ALL_TARGETS,
   DIRECT_GROUP_ROW,
   allCollapsed,
+  allFlippedTo,
   allPricingRows,
   allTargetRows,
-  allTopRows,
   hiddenRoots,
   isTargetRoot,
   limitRoots,
   pickerOrder,
+  rootsOpenFor,
   stepPicker,
 } from "./allTargets";
 import { flattenTree, pricedShards, usageOf, visibleRows } from "./rows";
 import { orderedEntries, targetEntries, targetListOf, type TargetEntry, type TargetList } from "./targetPickerModel";
 
 // "All targets" on a real many-target outcome (the page's own multi run on the engine worker in-process): every target's
-// rows under prefixed ids, the farmed-directly heading, the closed roots, the first 10 targets, the picker's ‹ › order.
+// rows under prefixed ids, the farmed-directly heading (open), the roots (closed from 5 targets, open with 2–4), the first
+// 10 targets, the picker's ‹ › order.
+
+const NONE = new Set<string>();
 
 const fusionJson = loadFusionJson();
 const runCallbacks = (): RunCallbacks => ({ signal: new AbortController().signal, onStart: () => {}, onProgress: () => {} });
@@ -92,26 +96,43 @@ describe("All targets", () => {
     expect(pricedShards(rows).some((p) => p.shard === "")).toBe(false);
   });
 
-  it("starts with every root closed and opens one target at a time", () => {
+  it("from 5 targets starts with every root closed, the farmed-directly heading open, and opens one target at a time", () => {
+    expect(rootsOpenFor(TARGETS.length)).toBe(false);
     const rows = allTargetRows(list, outcome.data);
-    const closed = allCollapsed(rows, new Set(), new Set());
-    const top = visibleRows(rows, closed);
-    // Closed: one row per fused target (a split root may add its second way) and the heading.
-    expect(top.every((r) => r.depth === 0)).toBe(true);
-    expect(top.filter(isTargetRoot).length).toBe(list.fused.length);
-    const heading = top.findIndex((r) => r.id === DIRECT_GROUP_ROW);
-    expect(top.slice(0, heading).filter(isTargetRoot).length).toBe(list.groupAt);
+    const start = visibleRows(rows, allCollapsed(rows, NONE, NONE, false));
+    // Closed roots: one row per fused target (a split root may add its second way); the heading open: its farmed targets.
+    expect(start.filter((r) => r.depth === 0 && r.id !== DIRECT_GROUP_ROW).every((r) => r.target && !r.ancestors.length)).toBe(true);
+    expect(start.filter((r) => isTargetRoot(r) && r.depth === 0).length).toBe(list.fused.length);
+    expect(start.filter((r) => r.depth === 1).map((r) => r.target)).toEqual(list.direct.map((e) => e.shard));
+    expect(start.every((r) => r.depth <= 1)).toBe(true);
+    const heading = start.findIndex((r) => r.id === DIRECT_GROUP_ROW);
+    expect(start.slice(0, heading).filter(isTargetRoot).length).toBe(list.groupAt);
+    // The heading still folds.
+    const folded = visibleRows(rows, allCollapsed(rows, new Set([DIRECT_GROUP_ROW]), NONE, false));
+    expect(folded.some((r) => r.ancestors[0] === DIRECT_GROUP_ROW)).toBe(false);
     // Opening a root shows its tree (with what was folded inside it still folded).
     const first = list.fused[0].shard;
-    const opened = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set()));
+    const opened = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), NONE, false));
     expect(opened.filter((r) => r.target === first).length).toBe(rows.filter((r) => r.target === first).length);
     const child = rows.find((r) => r.target === first && r.depth === 1 && r.hasChildren);
     if (child) {
-      const inside = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set([child.id])));
+      const inside = visibleRows(rows, allCollapsed(rows, new Set([`${first}:r`]), new Set([child.id]), false));
       expect(inside.some((r) => r.ancestors.includes(child.id))).toBe(false);
     }
-    // Expand All opens every top row.
-    expect(visibleRows(rows, allCollapsed(rows, new Set(allTopRows(rows)), new Set())).length).toBe(rows.length);
+    // Expand All opens every top row; Collapse All closes every one (the heading too).
+    expect(visibleRows(rows, allCollapsed(rows, allFlippedTo(rows, true, false), NONE, false)).length).toBe(rows.length);
+    expect(visibleRows(rows, allCollapsed(rows, allFlippedTo(rows, false, false), NONE, false)).every((r) => r.depth === 0)).toBe(true);
+  });
+
+  it("with 2–4 targets starts with every root open (a few trees read best open)", () => {
+    expect([1, 2, 3, 4].map(rootsOpenFor)).toEqual([true, true, true, true]);
+    const rows = allTargetRows(list, outcome.data);
+    expect(visibleRows(rows, allCollapsed(rows, NONE, NONE, true)).length).toBe(rows.length);
+    // Flipping a root closes it; Collapse All closes every top row, Expand All opens them again.
+    const first = `${list.fused[0].shard}:r`;
+    expect(visibleRows(rows, allCollapsed(rows, new Set([first]), NONE, true)).some((r) => r.ancestors.includes(first))).toBe(false);
+    expect(visibleRows(rows, allCollapsed(rows, allFlippedTo(rows, false, true), NONE, true)).every((r) => r.depth === 0)).toBe(true);
+    expect(visibleRows(rows, allCollapsed(rows, allFlippedTo(rows, true, true), NONE, true)).length).toBe(rows.length);
   });
 
   it("places the farmed-directly heading by its total in the time sorts, last alphabetically", () => {
@@ -131,7 +152,7 @@ describe("All targets", () => {
 
   it("prices what is on screen first, then every other target's own row (never their trees)", () => {
     const rows = allTargetRows(list, outcome.data);
-    const visible = limitRoots(visibleRows(rows, allCollapsed(rows, new Set(), new Set())), list, false);
+    const visible = limitRoots(visibleRows(rows, allCollapsed(rows, NONE, NONE, false)), list, false);
     const pricing = allPricingRows(visible, rows);
     expect(pricing.slice(0, visible.length)).toEqual(visible);
     const rest = pricing.slice(visible.length);
@@ -141,14 +162,14 @@ describe("All targets", () => {
 
   it("shows the first 10 targets until Show all, the heading always", () => {
     const rows = allTargetRows(list, outcome.data);
-    const top = visibleRows(rows, allCollapsed(rows, new Set(), new Set()));
+    const top = visibleRows(rows, allCollapsed(rows, new Set([DIRECT_GROUP_ROW]), NONE, false));
     const limited = limitRoots(top, list, false);
     expect(hiddenRoots(list)).toBe(list.fused.length - ALL_ROOTS_LIMIT);
     expect(limited.filter(isTargetRoot).map((r) => r.target)).toEqual(list.fused.slice(0, ALL_ROOTS_LIMIT).map((e) => e.shard));
     expect(limited.some((r) => r.id === DIRECT_GROUP_ROW)).toBe(true);
     expect(limitRoots(top, list, true)).toEqual(top);
     // The heading's targets stay reachable while the long tail is hidden.
-    const all = visibleRows(rows, allCollapsed(rows, new Set([DIRECT_GROUP_ROW]), new Set()));
+    const all = visibleRows(rows, allCollapsed(rows, NONE, NONE, false));
     expect(limitRoots(all, list, false).filter((r) => r.ancestors[0] === DIRECT_GROUP_ROW).length).toBe(list.direct.length);
   });
 

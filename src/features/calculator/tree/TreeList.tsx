@@ -1,5 +1,5 @@
 import { useMemo, useState, type MouseEvent } from "react";
-import { cn, LinkButton, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
+import { cn, useContextMenu, useRovingFocus, type RovingItemProps } from "../../../components/ui";
 import { useCalculator } from "../context";
 import { costText } from "../format";
 import { isTargetRoot } from "./allTargets";
@@ -11,14 +11,16 @@ import { directGroupLabel } from "./targetPickerModel";
 import { ROW_INDENT, ROW_PAD, RowNumbers, RowPills, TreeRowShell } from "./TreeRowShell";
 import { useTreeState } from "./treeState";
 import { useRowMenu } from "./useRowMenu";
+import { ShowAllToggle } from "../ShowAllToggle";
 import { chipOf, chipWords, type ChipInfo } from "./ways";
 
 // The Fusion Tree's rows (mockup-spec §3): flat, indent guides, no nested cards. A `role=tree` of treeitems (aria-level,
 // aria-expanded, aria-selected) with nothing interactive inside them (audit P2-3); each row's facts are its description.
 // One Tab stop (kit useRovingFocus): ↑ ↓ Home End move, → / ← expand / collapse (or go to the child / parent), Enter opens
 // the inspector, Space folds (a leaf: opens / closes it), Escape closes it. The pointer shortcuts inside a row (chevron,
-// chip, ↺, the name's peek on fine pointers) are aria-hidden or static. All targets (5+ targets): every target's root,
-// closed, with its time; the farmed-directly heading where the sort places it; "Show all N targets" past the first 10.
+// chip, ↺, the name's peek on fine pointers) are aria-hidden or static. All targets (2+ targets): every target's root with
+// its time (open with 2–4 targets, closed from 5); the farmed-directly heading, open, where the sort places it, its targets
+// reading like the other roots; "Showing 27 of 44 targets · Show all" past the first 10.
 
 interface RowProps {
   row: TreeRow;
@@ -201,10 +203,15 @@ export const TreeList = () => {
           onClose={() => closePanel(panelRow.id)}
         />
       )}
+      {/* At the top (owner, 2026-12-14): "Showing 27 of 44 targets · Show all" (the farmed ones count: they are in their heading),
+          so the list opens and closes from the same place. */}
       {moreRoots && (
-        <LinkButton onClick={moreRoots.toggle} className="order-last mt-1 self-start px-1.5 text-secondary pointer-coarse:min-h-11">
-          {moreRoots.showingAll ? "Show fewer" : `Show all ${moreRoots.total.toLocaleString("en-US")} targets`}
-        </LinkButton>
+        <p className="order-first mb-1 flex items-center gap-2 px-1.5 text-secondary tabular-nums text-fg-meta">
+          {moreRoots.showingAll
+            ? `All ${moreRoots.total.toLocaleString("en-US")} targets`
+            : `Showing ${(moreRoots.total - moreRoots.hidden).toLocaleString("en-US")} of ${moreRoots.total.toLocaleString("en-US")} targets`}
+          <ShowAllToggle all={moreRoots.showingAll} total={moreRoots.total} noun="target" onToggle={moreRoots.toggle} />
+        </p>
       )}
     </div>
   );

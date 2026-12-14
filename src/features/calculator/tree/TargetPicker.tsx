@@ -9,13 +9,15 @@ import { Label } from "./RowParts";
 import { directGroupLabel, positionText, searchTargets, sortLabel, TARGET_SORTS, type TargetEntry, type TargetList } from "./targetPickerModel";
 import { useTreeState } from "./treeState";
 
-// The target picker (S4 follow-up; from 5 targets it replaces the tabs): "‹ [94x Grove · 36 min ▾] › 3 of 44" above the
-// Fusion Tree card. The button opens the old "View Fusion Tree" selector as a kit Popover: the search ("Select a shard to
-// view its fusion tree..."), Sort, "All targets" first (every tree at once, the default), and one row per target —
-// quantity · name · its time (cost) · fusions — the shown one marked and scrolled into view, the targets that are one
-// farmed (bought) row in one closed group, placed by its total in the time / cost sorts and last otherwise. ‹ › step
-// through that order. Keyboard: ↓ from the search goes into the list; ↑ ↓ Home End move, Enter picks (on the group: opens
-// / closes it), a letter types into the search, Escape closes and focus goes back to the button.
+// The target picker (S4 follow-up; from 5 targets it replaces the tabs): "‹ [94x Grove · 36 min ▾] › 3 of 44 … Sort:
+// Longest Time ▾" above the Fusion Tree card. The Sort is on the line itself (owner, 2026-12-14: not inside the popover):
+// it orders the list, ‹ › and All targets' roots. The button opens the old "View Fusion Tree" selector as a kit Popover:
+// the search ("Select a shard to view its fusion tree..."), "All targets" first (every tree at once, the default), and one
+// row per target — quantity · name · its time (cost) · fusions (a farmed one: its rate) — the shown one marked and scrolled
+// into view; the targets that are one farmed (bought) row in one group, open, placed by its total in the time / cost sorts
+// and last otherwise. ‹ › step through that order. Keyboard: ↓ from the search goes into the list; ↑ ↓ Home End move,
+// Enter picks (on the group: opens / closes it), a letter types into the search, Escape closes and focus goes back to the
+// button.
 
 /** The farmed-directly group's row id in the list (shard ids never look like this). */
 const GROUP = "~direct";
@@ -43,7 +45,7 @@ const TargetRow = ({
       aria-current={selected || undefined}
       data-target-option={entry.shard}
       onClick={onPick}
-      className={cn("items-center", entry.direct && "pl-6")}
+      className="items-center"
     >
       <span className="flex min-w-0 flex-1 items-center">
         <Label id={entry.shard} quantity={entry.quantity} truncate />
@@ -88,13 +90,53 @@ const AllRow = ({ selected, item, onPick }: { selected: boolean; item: RovingIte
   );
 };
 
-/** The popover's body: search + Sort, All targets, the targets, the farmed-directly group. */
+/** "Sort: Longest Time ▾": the picker line's and the All targets tab's order (All targets' roots, the picker list, ‹ ›). */
+export const TargetSortMenu = ({ className }: { className?: string }) => {
+  const { ironManView } = useCalculator();
+  const { targetSort, setTargetSort } = useTreeState();
+  const current = sortLabel(targetSort, ironManView);
+  return (
+    <span data-target-sort className={cn("inline-flex shrink-0", className)}>
+      <Dropdown
+        label={`Sort: ${current}`}
+        width={180}
+        align="end"
+        className="h-8 pointer-coarse:h-11"
+        button={
+          <>
+            <ArrowDownUp aria-hidden className="size-3.5 text-fg-meta" />
+            <span className="font-normal text-fg-muted">Sort:</span>
+            {current}
+          </>
+        }
+      >
+        {(close) =>
+          TARGET_SORTS.map((sort) => (
+            <MenuItem
+              key={sort}
+              checked={sort === targetSort}
+              onSelect={() => {
+                setTargetSort(sort);
+                close();
+              }}
+            >
+              {sortLabel(sort, ironManView)}
+            </MenuItem>
+          ))
+        }
+      </Dropdown>
+    </span>
+  );
+};
+
+/** The popover's body: search, All targets, the targets, the farmed-directly group (open). */
 const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | null; onPick: (shard: string) => void }) => {
   const { ironManView } = useCalculator();
-  const { shown, targetSort, setTargetSort } = useTreeState();
+  const { shown } = useTreeState();
   const coarse = useMediaQuery("(pointer: coarse)");
   const [query, setQuery] = useState("");
-  const [groupOpen, setGroupOpen] = useState(() => list.direct.some((entry) => entry.shard === tab));
+  // Open (owner, 2026-12-14: "uncollapse the farmed directly shards"); it still folds.
+  const [groupOpen, setGroupOpen] = useState(true);
   const [active, setActive] = useState<string | null>(tab);
   const search = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -169,8 +211,8 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
   const nothing = searching && found.fused.length === 0 && found.direct.length === 0;
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-line p-1.5">
-        <span className="relative flex min-w-48 flex-1 basis-56">
+      <div className="flex items-center border-b border-line p-1.5">
+        <span className="relative flex min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-meta" />
           <KitInput
             ref={search}
@@ -191,33 +233,6 @@ const PickerPanel = ({ list, tab, onPick }: { list: TargetList; tab: string | nu
             className="w-full pl-8 pointer-coarse:h-11"
           />
         </span>
-        <Dropdown
-          label="Sort"
-          width={180}
-          align="end"
-          className="h-8 shrink-0 pointer-coarse:h-11"
-          button={
-            <>
-              <ArrowDownUp aria-hidden className="size-3.5 text-fg-meta" />
-              {sortLabel(targetSort, ironManView)}
-            </>
-          }
-        >
-          {(close) =>
-            TARGET_SORTS.map((sort) => (
-              <MenuItem
-                key={sort}
-                checked={sort === targetSort}
-                onSelect={() => {
-                  setTargetSort(sort);
-                  close();
-                }}
-              >
-                {sortLabel(sort, ironManView)}
-              </MenuItem>
-            ))
-          }
-        </Dropdown>
       </div>
       {/* On phones its last rows scroll clear of the bottom ad (`--ad-bottom`), as the nav sheet's links do. */}
       <div
@@ -333,7 +348,10 @@ const AllFace = ({ position }: { position: string }) => {
   );
 };
 
-/** "‹ [94x Grove · 36 min ▾] › 3 of 44" (All targets: "‹ [All targets 3 d 7 hr ▾] › 44 targets"): from 5 targets, above the Fusion Tree card. */
+/**
+ * "‹ [94x Grove · 36 min ▾] › 3 of 44 … Sort: Longest Time ▾" (All targets: "‹ [All targets 3 d 7 hr ▾] › 44 targets"): from 5
+ * targets, above the Fusion Tree card; the Sort wraps under it on a narrow line.
+ */
 export const TargetPicker = () => {
   const { labels, layout } = useCalculator();
   const { tab, setTab, targetList } = useTreeState();
@@ -351,7 +369,7 @@ export const TargetPicker = () => {
       role="group"
       aria-label="Target shown in the Fusion Tree"
       data-target-picker
-      className={cn("@container/picker flex min-w-0 items-center gap-1", all && "mb-3")}
+      className={cn("@container/picker flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2", all && "mb-3")}
     >
       <IconButton aria-label="Previous target" disabled={!prev} onClick={() => prev && setTab(prev)} className="size-9 pointer-coarse:size-11">
         <ChevronLeft />
@@ -367,7 +385,7 @@ export const TargetPicker = () => {
           setOpen((o) => !o);
         }}
         className={cn(
-          "focus-ring flex min-h-9 max-w-xl min-w-0 flex-1 scroll-mt-3 cursor-pointer items-center gap-2 rounded-control border border-line-control bg-surface-well px-2.5 py-1 text-left transition-colors duration-(--duration-hover) hover:bg-surface-panel pointer-coarse:min-h-11",
+          "focus-ring flex min-h-9 max-w-xl min-w-0 flex-1 basis-40 scroll-mt-3 cursor-pointer items-center gap-2 rounded-control border border-line-control bg-surface-well px-2.5 py-1 text-left transition-colors duration-(--duration-hover) hover:bg-surface-panel pointer-coarse:min-h-11",
           open && "border-select/60",
         )}
       >
@@ -387,6 +405,7 @@ export const TargetPicker = () => {
         <ChevronRight />
       </IconButton>
       <span className="shrink-0 pl-1 text-secondary whitespace-nowrap tabular-nums text-fg-meta @max-[30rem]/picker:hidden">{position}</span>
+      <TargetSortMenu className="ml-auto pl-2" />
       <Popover
         anchor={anchor}
         open={open}

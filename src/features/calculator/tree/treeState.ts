@@ -15,7 +15,7 @@ import type { TargetList, TargetSort } from "./targetPickerModel";
 export interface ShownTree {
   /** The target ("tab") it belongs to; ALL_TARGETS for every target at once. */
   shard: string;
-  /** Every target's tree at once (the picker's "All targets"). */
+  /** Every target's tree at once ("All targets": the first tab, or the picker's first entry). */
   allTargets: boolean;
   /** That target's own result (Copy Tree, the tab's numbers); with All targets the whole outcome's (Step 1's materials). */
   result: AnyResult;
@@ -33,16 +33,19 @@ export type SelectedFrom = "tree" | "steps";
 
 export interface TreeStateApi {
   /**
-   * The target whose tree / steps are shown, or ALL_TARGETS (allTargets.ts; 5+ targets only); null without a result. By
-   * default the first target (2–4 targets: the tabs) or, from 5 targets, All targets.
+   * The target whose tree / steps are shown, or ALL_TARGETS (allTargets.ts; 2+ targets); null without a result. By default
+   * All targets from 2 targets (tabs or the picker), the one target's tree otherwise.
    */
   tab: string | null;
   /** Shows a target's tree, or ALL_TARGETS (stable: the KPI strip's "Most of the time" links use it too). */
   setTab: (tab: string) => void;
   shown: ShownTree | null;
-  /** 2+ targets: the targets sorted for the picker (the farmed-directly ones last); null with fewer. */
+  /** 2+ targets: the targets in the chosen sort (the farmed-directly group at its place); null with fewer. */
   targetList: TargetList | null;
-  /** The picker's Sort ("Longest Time" by default; All targets' roots follow it too). */
+  /**
+   * The Sort on the picker line / under the All targets tab ("Longest Time" by default; saved in `calculator_target_sort`):
+   * All targets' roots, the picker list, ‹ ›.
+   */
   targetSort: TargetSort;
   setTargetSort: (sort: TargetSort) => void;
   /**
@@ -53,8 +56,8 @@ export interface TreeStateApi {
   steps: FuseStep[];
   /** The rows a reader sees: folded branches hidden (All targets: closed roots, and past the first 10 targets until Show all). */
   visible: TreeRow[];
-  /** All targets with more than 10 fused targets: "Show all N targets" / "Show fewer"; null otherwise. */
-  moreRoots: { total: number; showingAll: boolean; toggle: () => void } | null;
+  /** All targets past 10 fused targets: `hidden` of `total` are folded away until "Show all". */
+  moreRoots: { total: number; hidden: number; showingAll: boolean; toggle: () => void } | null;
 
   /** The selected shard (the inspector: the row panel or the rail); cleared when the targets or the tab change. */
   sel: string | null;

@@ -1,13 +1,13 @@
 import type { Data } from "../../../types/types";
 import { flattenTree, type TreeRow } from "./rows";
 import type { FuseStep, StepRoot } from "./steps";
-import { orderedEntries, type TargetEntry, type TargetList } from "./targetPickerModel";
+import { orderedEntries, PICKER_MIN_TARGETS, type TargetEntry, type TargetList } from "./targetPickerModel";
 
-// "All targets" (S4 follow-up; the target picker's first entry and the default from 5 targets): every target's tree in one
-// Fusion Tree — one root row per target, closed, in the picker's sort, the targets that are one farmed (bought) row under a
-// closed "Farmed directly (N)" heading where the picker places the group, the first 10 targets until "Show all N targets". Row ids are prefixed
-// with the target ("L6:r-0") so the same place in two trees never collides; everything else (chips, the inspector, the
-// keyboard) works on them as on one tree. Pure.
+// "All targets" (S4 follow-up; the first tab / picker entry and the default from 2 targets, owner 2026-12-14): every
+// target's tree in one Fusion Tree — one root row per target in the chosen sort (open with 2–4 targets, closed from 5), the
+// targets that are one farmed (bought) row under an open "Farmed directly (N)" heading where the sort places the group, the
+// first 10 targets until "Show all N targets". Row ids are prefixed with the target ("L6:r-0") so the same place in two
+// trees never collides; everything else (chips, the inspector, the keyboard) works on them as on one tree. Pure.
 
 /** The tab that shows every target at once (shard ids are a rarity letter + number, never this). */
 export const ALL_TARGETS = "all";
@@ -52,18 +52,32 @@ export const allTargetRows = (list: TargetList, data: Data): TreeRow[] => {
 /** A target's own top row (it carries the target's time): "<target>:r". */
 export const isTargetRoot = (row: TreeRow): boolean => row.target !== undefined && row.id === `${row.target}:r`;
 
+/** The targets' roots start open with 2–4 targets (a few trees read best open, as the first tab showed them), closed from 5. */
+export const rootsOpenFor = (targetCount: number): boolean => targetCount < PICKER_MIN_TARGETS;
+
+/** Whether a top row starts open: the farmed-directly heading always (owner, 2026-12-14); a target's root when `rootsOpen`. */
+export const opensByDefault = (row: TreeRow, rootsOpen: boolean): boolean => row.kind === "group" || rootsOpen;
+
+/** The top rows that fold: the targets' roots with a tree under them, the heading. */
+const topRows = (rows: readonly TreeRow[]) => rows.filter((row) => row.depth === 0 && row.hasChildren);
+
 /**
- * What is folded with All targets: every top row with children (the targets' roots, the heading) unless opened, plus what
- * was folded inside the trees.
+ * What is folded with All targets: each top row whose state is closed — its default (opensByDefault) unless the reader
+ * flipped it (`flipped`) — plus what was folded inside the trees.
  */
-export const allCollapsed = (rows: readonly TreeRow[], opened: ReadonlySet<string>, inside: ReadonlySet<string>): Set<string> => {
+export const allCollapsed = (rows: readonly TreeRow[], flipped: ReadonlySet<string>, inside: ReadonlySet<string>, rootsOpen: boolean): Set<string> => {
   const folded = new Set(inside);
-  for (const row of rows) if (row.depth === 0 && row.hasChildren && !opened.has(row.id)) folded.add(row.id);
+  for (const row of topRows(rows)) if (opensByDefault(row, rootsOpen) === flipped.has(row.id)) folded.add(row.id);
   return folded;
 };
 
-/** The top rows "Expand All" opens. */
-export const allTopRows = (rows: readonly TreeRow[]): string[] => rows.filter((row) => row.depth === 0 && row.hasChildren).map((row) => row.id);
+/** The flips that leave every top row open ("Expand All", `open` true) or closed ("Collapse All"). */
+export const allFlippedTo = (rows: readonly TreeRow[], open: boolean, rootsOpen: boolean): Set<string> =>
+  new Set(
+    topRows(rows)
+      .filter((row) => opensByDefault(row, rootsOpen) !== open)
+      .map((row) => row.id),
+  );
 
 /** How many fused targets "Show all" reveals (0: none hidden). */
 export const hiddenRoots = (list: TargetList): number => Math.max(0, list.fused.length - ALL_ROOTS_LIMIT);
