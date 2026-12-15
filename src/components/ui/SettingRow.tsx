@@ -138,7 +138,9 @@ export const SettingSwitchRow = ({ label, checked, onChange, hint, disabled, cla
           <label htmlFor={id} className={cn("text-body text-fg-body", disabled ? "opacity-40" : "cursor-pointer")}>
             {label}
           </label>
-          <InfoHint title={label}>{hint}</InfoHint>
+          <InfoHint title={label} label={`About ${label}`}>
+            {hint}
+          </InfoHint>
           <Switch id={id} checked={checked} onChange={onChange} label={label} disabled={disabled} className="ml-auto" />
         </>
       )}
