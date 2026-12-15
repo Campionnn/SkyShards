@@ -489,19 +489,23 @@ export function Tabs<T extends string>({
   );
 }
 
-/** The panel for one tab of `<Tabs idPrefix>`: role=tabpanel, labelled by its tab, focusable. */
-export const TabPanel: React.FC<{ idPrefix: string; value: string; className?: string; children?: React.ReactNode }> = ({
+/**
+ * The panel for one tab of `<Tabs idPrefix>`: role=tabpanel, labelled by its tab, focusable. `focusable={false}` when the
+ * panel starts with focusable content (WAI-ARIA tabs: the panel itself only needs a Tab stop when it has none).
+ */
+export const TabPanel: React.FC<{ idPrefix: string; value: string; className?: string; focusable?: boolean; children?: React.ReactNode }> = ({
   idPrefix,
   value,
   className,
+  focusable = true,
   children,
 }) => (
   <div
     role="tabpanel"
     id={panelId(idPrefix, value)}
     aria-labelledby={tabId(idPrefix, value)}
-    tabIndex={0}
-    className={cn("focus-ring rounded-inner", className)}
+    tabIndex={focusable ? 0 : undefined}
+    className={cn(focusable && "focus-ring rounded-inner", className)}
   >
     {children}
   </div>
