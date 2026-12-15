@@ -69,9 +69,12 @@ const unwrap = <T extends ProfitResponse["type"]>(response: ProfitResponse, type
   return response.type === type ? (response as Extract<ProfitResponse, { type: T }>) : null;
 };
 
-/** One tab's view, worked out in the worker; null when a newer view request replaced it. */
-export const requestView = async (loaded: Loaded, query: ViewQuery): Promise<TableView<unknown> | null> =>
-  unwrap(await ask((id, marketId) => ({ type: "view", id, marketId, query }), loaded), "view")?.view ?? null;
+/**
+ * One tab's view, worked out in the worker; null when a newer view request on the same `channel` replaced it.
+ * Views asked at the same time for different purposes (the table, a one-row headline) use different channels.
+ */
+export const requestView = async (loaded: Loaded, query: ViewQuery, channel?: string): Promise<TableView<unknown> | null> =>
+  unwrap(await ask((id, marketId) => ({ type: "view", id, marketId, query, channel }), loaded), "view")?.view ?? null;
 
 /** The quantified tree of a Fusion chains row (for its details), worked out in the worker. */
 export const requestChainTree = async (loaded: Loaded, settings: MarketSettings, outputId: string): Promise<RecipeTree | null> =>

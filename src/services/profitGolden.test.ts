@@ -530,4 +530,36 @@ describe("profit worker (P6.2): the same rows as building them on the page", () 
     server.receive({ type: "chainTree", id: 4, marketId: 9, settings: state.current.market, outputId: idOf("SHARD_STARBORN") });
     expect(responses[3]).toEqual({ type: "error", id: 4, message: "No market 9" });
   });
+
+  it("keeps views on different channels apart: each channel's newest view is answered", () => {
+    const responses: ProfitResponse[] = [];
+    const scheduled: (() => void)[] = [];
+    const server = createProfitServer(
+      (response) => responses.push(response),
+      (run) => scheduled.push(run),
+    );
+    const query: ViewQuery = {
+      tab: "flips",
+      settings: state.current.market,
+      query: "",
+      onlyProfitable: true,
+      minVolume: 0,
+      maxSpreadPercent: 100,
+      sort: undefined,
+      limit: 3,
+    };
+    server.receive({ type: "market", marketId: 1, loaded: state.current.loaded });
+    server.receive({ type: "view", id: 1, marketId: 1, query });
+    server.receive({ type: "view", id: 2, marketId: 1, query: { ...query, limit: 1 }, channel: "headline" });
+    server.receive({ type: "view", id: 3, marketId: 1, query: { ...query, limit: 4 } });
+    // Only the table channel's older view is dropped; one run answers both channels.
+    expect(responses).toEqual([{ type: "skipped", id: 1 }]);
+    expect(scheduled).toHaveLength(1);
+    scheduled.forEach((run) => run());
+    const answered = responses.slice(1).map((response) => (response.type === "view" ? [response.id, response.view.rows.length] : response));
+    expect(answered).toEqual([
+      [3, 4],
+      [2, 1],
+    ]);
+  });
 });

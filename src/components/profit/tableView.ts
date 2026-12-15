@@ -97,7 +97,11 @@ export const computeView = (loaded: Loaded, request: ViewQuery, cache: ViewCache
 /** Main thread → profit worker. Messages arrive in order, so a market is always there before its views. */
 export type ProfitRequest =
   | { type: "market"; marketId: number; loaded: Loaded }
-  | { type: "view"; id: number; marketId: number; query: ViewQuery }
+  /**
+   * `channel` (default "table"): views on different channels don't replace each other (a page asks for its table, a
+   * one-row headline and the best-path check at once); on one channel only the newest queued view is answered.
+   */
+  | { type: "view"; id: number; marketId: number; query: ViewQuery; channel?: string }
   | { type: "chainTree"; id: number; marketId: number; settings: MarketSettings; outputId: string };
 
 /** Profit worker → main thread: one answer per view or chainTree request. */
@@ -110,12 +114,14 @@ export type ProfitResponse =
 
 /**
  * The profit worker's logic. It keeps the latest market (and its cached rows); of the view
- * requests that pile up while it works, only the newest is answered (the others are "skipped"),
- * so typing in a setting never queues a rebuild per keystroke.
+ * requests that pile up on one channel while it works, only the newest is answered (the others
+ * are "skipped"), so typing in a setting never queues a rebuild per keystroke.
  */
 export const createProfitServer = (post: (response: ProfitResponse) => void, schedule: (run: () => void) => void = (run) => setTimeout(run, 0)) => {
   let market: { id: number; loaded: Loaded } | null = null;
-  let pendingView: Extract<ProfitRequest, { type: "view" }> | null = null;
+  // The newest queued view per channel, answered together on the next scheduled run.
+  let pendingViews = new Map<string, Extract<ProfitRequest, { type: "view" }>>();
+  let scheduled = false;
   const cache = new ViewCache();
 
   const marketFor = (id: number, marketId: number): Loaded | null => {
@@ -132,12 +138,14 @@ export const createProfitServer = (post: (response: ProfitResponse) => void, sch
     }
   };
 
-  const flushView = () => {
-    const request = pendingView;
-    pendingView = null;
-    if (!request) return;
-    const loaded = marketFor(request.id, request.marketId);
-    if (loaded) answer(request.id, () => ({ type: "view", id: request.id, view: computeView(loaded, request.query, cache) }));
+  const flushViews = () => {
+    const requests = [...pendingViews.values()];
+    pendingViews = new Map();
+    scheduled = false;
+    for (const request of requests) {
+      const loaded = marketFor(request.id, request.marketId);
+      if (loaded) answer(request.id, () => ({ type: "view", id: request.id, view: computeView(loaded, request.query, cache) }));
+    }
   };
 
   return {
@@ -146,11 +154,17 @@ export const createProfitServer = (post: (response: ProfitResponse) => void, sch
         case "market":
           market = { id: request.marketId, loaded: request.loaded };
           break;
-        case "view":
-          if (pendingView) post({ type: "skipped", id: pendingView.id });
-          else schedule(flushView);
-          pendingView = request;
+        case "view": {
+          const channel = request.channel ?? "table";
+          const queued = pendingViews.get(channel);
+          if (queued) post({ type: "skipped", id: queued.id });
+          pendingViews.set(channel, request);
+          if (!scheduled) {
+            scheduled = true;
+            schedule(flushViews);
+          }
           break;
+        }
         case "chainTree": {
           const loaded = marketFor(request.id, request.marketId);
           if (loaded) answer(request.id, () => ({ type: "chainTree", id: request.id, tree: chainsFor(loaded, request.settings).treeFor(request.outputId) }));
