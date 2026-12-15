@@ -55,7 +55,8 @@ export function DataList<R>({
     onOpenChange?.(next);
   };
   const closeOnEscape = (key: string) => (event: KeyboardEvent<HTMLLIElement>) => {
-    if (event.key !== "Escape" || event.defaultPrevented) return;
+    // Not from a portal (a peek or popover opened from the row closes on its own Escape).
+    if (event.key !== "Escape" || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
     event.preventDefault();
     toggle(key);
     event.currentTarget.querySelector<HTMLButtonElement>("button[data-row-toggle]")?.focus({ preventScroll: true });
