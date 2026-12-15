@@ -107,7 +107,9 @@ export const MaxSpread = ({ value, onChange, ignored }: { value: number; onChang
       ) : (
         field
       )}
-      <InfoHint title="Max spread">{HELP.maxSpread}</InfoHint>
+      <InfoHint title="Max spread" label="About Max spread">
+        {HELP.maxSpread}
+      </InfoHint>
     </div>
   );
 };

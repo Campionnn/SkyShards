@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn, EmptyState, TabPanel, Tabs } from "../../../components/ui";
 import { InventoryManagementModal } from "../../../components/modals/InventoryManagementModal";
 import { PAGE_TABS, type TabState } from "../../../components/profit/profitSettings";
@@ -41,6 +41,7 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   const highlightKey = focusRow && focus ? focus.id : null;
 
   // ─── Filters ───
+  const search = useRef<HTMLInputElement>(null);
   const { maxSpreadPercent, minVolume } = settings;
   const setQuery = (value: string) => {
     // Typing replaces a focused / linked shard's search.
@@ -66,14 +67,17 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   // Clear filters is per table (review round 1): the search (shared by both Fusions views) and the table's Only profitable.
   // Max spread and Min. volume are page-wide: named with their values, never reset from here.
   const canClear = viewFiltersOn(table, { query, onlyProfitable: asked.onlyProfitable });
+  // The link pressed goes away with what it cleared: focus moves to the search (not to the page).
   const clearFilters = () => {
     if (focus) setFocus(null);
     updateTab(table, { query: "", ...(model.profitOf ? { onlyProfitable: false } : {}) });
+    search.current?.focus({ preventScroll: true });
   };
   // "Show all rows": out of the focus, and its search gone.
   const showAllRows = () => {
     setFocus(null);
     updateTab(table, { query: "" });
+    search.current?.focus({ preventScroll: true });
   };
 
   // ─── Inventory (the You store; the same dialog as today, with the import entry) ───
@@ -84,7 +88,6 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   const hasInventory = inventory.size > 0;
 
   // ─── "/" focuses the search; the sticky bar; the phone tabs line ───
-  const search = useRef<HTMLInputElement>(null);
   useSlashSearch(search);
   const scope = useRef<HTMLDivElement>(null);
   const tabsRow = useRef<HTMLDivElement>(null);
@@ -103,7 +106,9 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   const hidden = ready ? total - matching : 0;
   const shortHidden = phone || width < SHORT_HIDDEN_LINE;
 
-  // "Best path now · Show": Fusions → Best path with that result searched, focused (filters relaxed) and open.
+  // "Best path now · Show": Fusions → Best path with that result searched, focused (filters relaxed) and open; the keyboard
+  // focus goes to that row's toggle once it is there (the Show link is gone with its line).
+  const focusRowToggle = useRef<string | null>(null);
   const showBestPath = () => {
     if (!bestPath) return;
     const name = loaded?.data.shards[bestPath.outputId]?.name;
@@ -111,7 +116,15 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
     if (name) updateTab("chains", { query: name });
     setOpenKey(bestPath.outputId);
     setFocus(bestPath.outputId);
+    focusRowToggle.current = bestPath.outputId;
   };
+  useEffect(() => {
+    const key = focusRowToggle.current;
+    const toggle = key ? scope.current?.querySelector<HTMLElement>(`button[data-row-toggle="${CSS.escape(key)}"]`) : null;
+    if (!toggle) return;
+    focusRowToggle.current = null;
+    toggle.focus();
+  });
 
   // ─── Pieces ───
   // While a shard is focused, Only profitable and Max spread don't apply: shown off + disabled, the reason in a hint.
@@ -236,7 +249,7 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
           )}
         </div>
 
-        <TabPanel idPrefix="prf" value={tab} className="block">
+        <TabPanel idPrefix="prf" value={tab} focusable={false} className="block">
           {phone ? (
             <>
               {/* Phone: the view switch and the filters scroll away; the search + sort chip stay under the tabs. */}

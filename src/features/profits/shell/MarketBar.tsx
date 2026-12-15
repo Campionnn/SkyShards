@@ -21,7 +21,11 @@ const Row = ({ label, hint, htmlFor, children }: { label: string; hint?: ReactNo
     <label htmlFor={htmlFor} className="text-body text-fg-body">
       {label}
     </label>
-    {hint != null && <InfoHint title={label}>{hint}</InfoHint>}
+    {hint != null && (
+      <InfoHint title={label} label={`About ${label}`}>
+        {hint}
+      </InfoHint>
+    )}
     <div className="ml-auto flex items-center">{children}</div>
   </div>
 );
