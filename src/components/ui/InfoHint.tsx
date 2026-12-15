@@ -16,6 +16,10 @@ interface InfoHintProps {
   width?: number;
   /** Accessible name of the trigger. */
   label?: string;
+  /** The trigger's tab stop (default 0): -1 inside a roving group that owns one Tab stop (a DataTable head). */
+  tabIndex?: 0 | -1;
+  /** The trigger element (a roving group focuses it). */
+  ref?: React.Ref<HTMLSpanElement>;
 }
 
 /** Hover intent: how long the pointer must rest on the trigger before the hint opens. */
@@ -31,7 +35,7 @@ let lastClosedAt = 0;
  * click / tap / Enter / Space, closes on Escape, outside press or leaving the trigger. Rendered in a
  * portal so sticky columns and overflow never clip it; inside a modal <dialog> it renders there.
  */
-export const InfoHint: React.FC<InfoHintProps> = ({ title, children, trigger, className, width = 300, label = "More info" }) => {
+export const InfoHint = ({ title, children, trigger, className, width = 300, label = "More info", tabIndex = 0, ref }: InfoHintProps) => {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -42,6 +46,15 @@ export const InfoHint: React.FC<InfoHintProps> = ({ title, children, trigger, cl
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
   const id = useId();
+  // The trigger, for this hint and for the caller's `ref`.
+  const setTrigger = useCallback(
+    (node: HTMLSpanElement | null) => {
+      triggerRef.current = node;
+      if (typeof ref === "function") ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
 
   const clearTimers = () => {
     if (openTimer.current) window.clearTimeout(openTimer.current);
@@ -155,9 +168,9 @@ export const InfoHint: React.FC<InfoHintProps> = ({ title, children, trigger, cl
   return (
     <>
       <span
-        ref={triggerRef}
+        ref={setTrigger}
         role="button"
-        tabIndex={0}
+        tabIndex={tabIndex}
         aria-label={label}
         aria-expanded={open}
         aria-describedby={open ? id : undefined}
