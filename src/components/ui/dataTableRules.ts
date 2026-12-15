@@ -26,6 +26,9 @@ export interface DataColumn<R> {
   sortable?: boolean;
   /** Always shown: the Columns menu can't hide it (name columns). Whatever column is first is locked too. */
   locked?: boolean;
+  /** A fixed width (CSS: "7.5rem"). Any column with one makes the table `table-fixed`: the columns without one share
+   *  what's left, and nothing moves when a cell's content changes (the Shards page). Default: the content decides. */
+  width?: string;
   render: (row: R) => ReactNode;
 }
 

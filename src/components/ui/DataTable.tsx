@@ -8,6 +8,7 @@ import {
   type DragEvent,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, GripVertical } from "lucide-react";
@@ -28,7 +29,11 @@ import { rovingStop } from "./rovingFocus";
 // - The head is ONE Tab stop (roving: ← / → / Home / End over the sort buttons and the column hints; Enter / Space sort or
 //   open the hint). Sorted = `text-fg` + a `select` chevron + `aria-sort`. Drag a head onto another to move it there.
 // - With `renderDetail`, a row opens in place (one at a time): its chevron (the keyboard and screen-reader control) or a
-//   press anywhere on the row except its own controls; the detail spans the visible width; Escape closes it.
+//   press anywhere on the row except its own controls; the detail spans the visible width; Escape closes it (also after a
+//   press: the press moves focus to the row's chevron, a press in the detail to the detail).
+// - S6 (the Shards page): column `width` (any one makes the table `table-fixed`), `groupHead` (a plain group head row before
+//   a row that starts a group, `th scope="rowgroup"`, in the same table so the columns line up across groups), `rowLabel`
+//   (the chevron's name: "Show details: Grove"), `onRowContextMenu` (right-click / Shift+F10 / the Menu key on the row).
 
 export interface DataTableProps<R> {
   /** The columns shown, in order (the page drops hidden ones: `shownColumns`). The first one sticks on the left. */
@@ -56,6 +61,13 @@ export interface DataTableProps<R> {
   emptyText?: ReactNode;
   /** Under the rows (a PagingFooter); not shown while there are no rows. */
   footer?: ReactNode;
+  /** A group head before this row (it starts a group: "Common · 56"), or null. A plain row spanning the visible width. */
+  groupHead?: (row: R, index: number) => ReactNode | null;
+  /** The row's name for its chevron: "Show details: Grove" / "Hide details: Grove". Default "Show details". */
+  rowLabel?: (row: R) => string;
+  /** Right-click, Shift+F10 or the Menu key anywhere on the row but its fields (they keep the browser's copy / paste menu)
+   *  and controls that handle it first (`preventDefault`): the row's object menu. */
+  onRowContextMenu?: (row: R, event: MouseEvent<HTMLElement>) => void;
   className?: string;
 }
 
@@ -90,6 +102,9 @@ export function DataTable<R>({
   stickyTop,
   emptyText = "Nothing to show.",
   footer,
+  groupHead,
+  rowLabel,
+  onRowContextMenu,
   className,
 }: DataTableProps<R>) {
   const sync = useDataTableSync();
@@ -122,6 +137,9 @@ export function DataTable<R>({
         onToggle={toggle}
         renderDetail={renderDetail}
         highlightKey={highlightKey}
+        groupHead={groupHead}
+        rowLabel={rowLabel}
+        onRowContextMenu={onRowContextMenu}
         sync={sync}
       />
       {rows.length === 0 ? <div className="border-t border-line px-2 py-8 text-center text-body text-fg-muted">{emptyText}</div> : footer}
@@ -407,13 +425,32 @@ interface BodyProps<R> {
   onToggle: (key: string) => void;
   renderDetail: ((row: R) => ReactNode) | undefined;
   highlightKey: string | null;
+  groupHead: ((row: R, index: number) => ReactNode | null) | undefined;
+  rowLabel: ((row: R) => string) | undefined;
+  onRowContextMenu: ((row: R, event: MouseEvent<HTMLElement>) => void) | undefined;
   sync: DataTableSync;
 }
 
-function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggle, renderDetail, highlightKey, sync }: BodyProps<R>) {
+function DataTableBody<R>({
+  label,
+  columns,
+  rows,
+  rowKey,
+  sort,
+  openKey,
+  onToggle,
+  renderDetail,
+  highlightKey,
+  groupHead,
+  rowLabel,
+  onRowContextMenu,
+  sync,
+}: BodyProps<R>) {
   const { body, layout, headMins, setLayout, syncFrom } = sync;
   const table = useRef<HTMLTableElement>(null);
   const expandable = renderDetail !== undefined;
+  const fixedWidths = columns.some((column) => column.width !== undefined);
+  const chevronOf = (key: string) => table.current?.querySelector<HTMLButtonElement>(`button[data-row-toggle="${CSS.escape(key)}"]`);
 
   const measure = useCallback(() => {
     const scroller = body.current;
@@ -445,7 +482,7 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
     if (event.key !== "Escape" || event.defaultPrevented || !event.currentTarget.contains(event.target as Node)) return;
     event.preventDefault();
     onToggle(key);
-    table.current?.querySelector<HTMLButtonElement>(`button[data-row-toggle="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+    chevronOf(key)?.focus({ preventScroll: true });
   };
   const firstWidth = layout?.widths[columns[0]?.id] ?? 0;
 
@@ -459,12 +496,19 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
         style={{ scrollPaddingLeft: layout ? firstWidth : undefined }}
         className="peer/body group/scroll relative overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
-        <table ref={table} aria-label={label} className="w-full border-separate border-spacing-0 text-body">
+        <table ref={table} aria-label={label} className={cn("w-full border-separate border-spacing-0 text-body", fixedWidths && "table-fixed")}>
           <thead>
             {/* Invisible (zero height): the column names for screen readers, and each column's minimum (its head label). */}
             <tr>
               {columns.map((column) => (
-                <th key={column.id} data-col={column.id} scope="col" aria-sort={ariaSortOf(sort, column.id)} className="relative h-0 p-0">
+                <th
+                  key={column.id}
+                  data-col={column.id}
+                  scope="col"
+                  aria-sort={ariaSortOf(sort, column.id)}
+                  className="relative h-0 p-0"
+                  style={column.width === undefined ? undefined : { width: column.width }}
+                >
                   <div aria-hidden className="h-0" style={{ width: headMins?.[column.id] }} />
                   <span className="sr-only">{column.label}</span>
                 </th>
@@ -472,18 +516,39 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {rows.map((row, rowIndex) => {
               const key = rowKey(row);
               const open = openKey === key;
               const highlighted = highlightKey === key;
               const tint = open ? TINT.open : highlighted ? TINT.highlight : TINT.none;
+              const head = groupHead?.(row, rowIndex) ?? null;
               return (
                 <Fragment key={key}>
+                  {head !== null && (
+                    <tr data-group-head>
+                      <th colSpan={columns.length} scope="rowgroup" className="border-t border-line p-0 text-left font-normal">
+                        {/* Like an opened row's detail: it stays in the visible part when the table scrolls sideways. */}
+                        <div data-no-reveal className="sticky left-0 px-2 pt-3 pb-1" style={{ width: layout?.viewWidth }}>
+                          {head}
+                        </div>
+                      </th>
+                    </tr>
+                  )}
                   <tr
                     data-row-key={key}
                     onKeyDown={open ? closeOnEscape(key) : undefined}
+                    onContextMenu={
+                      onRowContextMenu
+                        ? (event) => {
+                            // A field keeps the browser's own menu (copy / paste); a name opens its own (handled first).
+                            if (event.defaultPrevented || (event.target as Element).closest("input, textarea")) return;
+                            onRowContextMenu(row, event);
+                          }
+                        : undefined
+                    }
                     // A press anywhere on the row opens / closes it (patterns §3); its own controls keep their press, a text
-                    // selection doesn't count, and the chevron stays the keyboard and screen-reader control.
+                    // selection doesn't count, and the chevron stays the keyboard and screen-reader control. The press moves
+                    // focus to the chevron (no ring after a mouse press), so Escape closes the row then too.
                     onClick={
                       expandable
                         ? (event) => {
@@ -491,6 +556,7 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
                             if (!event.currentTarget.contains(target) || target.closest(ROW_INTERACTIVE)) return;
                             if (window.getSelection()?.toString()) return;
                             onToggle(key);
+                            chevronOf(key)?.focus({ preventScroll: true });
                           }
                         : undefined
                     }
@@ -526,7 +592,7 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
                                   data-row-toggle={key}
                                   onClick={() => onToggle(key)}
                                   aria-expanded={open}
-                                  aria-label={open ? "Hide details" : "Show details"}
+                                  aria-label={`${open ? "Hide details" : "Show details"}${rowLabel ? `: ${rowLabel(row)}` : ""}`}
                                   className="hit-area focus-ring grid size-6 shrink-0 cursor-pointer place-items-center rounded-inner text-fg-meta transition-colors duration-(--duration-hover) hover:bg-surface-hover hover:text-fg"
                                 >
                                   <ChevronRight
@@ -556,8 +622,14 @@ function DataTableBody<R>({ label, columns, rows, rowKey, sort, openKey, onToggl
                   {open && renderDetail && (
                     <tr data-row-detail={key} onKeyDown={closeOnEscape(key)}>
                       <td colSpan={columns.length} className="border-t border-line bg-surface-panel p-0">
-                        {/* The table may be wider than the box: the detail stays in the visible part (above the fade). */}
-                        <div data-no-reveal className="sticky left-0 z-(--z-sticky) min-w-0 bg-surface-panel px-3 py-3" style={{ width: layout?.viewWidth }}>
+                        {/* The table may be wider than the box: the detail stays in the visible part (above the fade). A press
+                            in it focuses it (tabIndex -1, never a Tab stop), so Escape closes the row after a press too. */}
+                        <div
+                          data-no-reveal
+                          tabIndex={-1}
+                          className="sticky left-0 z-(--z-sticky) min-w-0 bg-surface-panel px-3 py-3 outline-none"
+                          style={{ width: layout?.viewWidth }}
+                        >
                           {renderDetail(row)}
                         </div>
                       </td>
@@ -585,24 +657,31 @@ export interface PagingFooterProps {
   pageSize?: number;
   /** "touch": 44 px buttons (the phone list). Default "sm". */
   size?: "sm" | "touch";
+  /** "Show all N" after "Show N more" (when it shows more than that would). */
+  onAll?: () => void;
+  /** The "Showing N of M" text (default true). False when the page's count line already says it: the buttons sit right. */
+  count?: boolean;
   className?: string;
 }
 
-/** The paging line under a table or list, today's texts: "Showing N of M" · "Show less" · "Show N more". Fixed height, so
- *  the page doesn't jump when a button comes or goes. */
-export const PagingFooter = ({ shown, total, onMore, onLess, pageSize, size = "sm", className }: PagingFooterProps) => {
+/** The paging line under a table or list, today's texts: "Showing N of M" · "Show less" · "Show N more" (· "Show all M").
+ *  Fixed height, so the page doesn't jump when a button comes or goes. */
+export const PagingFooter = ({ shown, total, onMore, onLess, pageSize, size = "sm", onAll, count = true, className }: PagingFooterProps) => {
   const { more, less } = pagingActions(shown, total, pageSize);
   return (
     <div
       className={cn(
-        "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line py-1.5 text-secondary text-fg-muted tabular-nums",
+        "flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line py-1.5 text-secondary text-fg-muted tabular-nums",
+        count ? "justify-between" : "justify-end",
         className,
       )}
     >
-      <span>
-        Showing {shown} of {total}
-      </span>
-      <span className="flex items-center gap-2">
+      {count && (
+        <span>
+          Showing {shown} of {total}
+        </span>
+      )}
+      <span className={cn("flex items-center gap-2", onAll && "flex-wrap justify-end")}>
         {less && (
           <KitButton variant="ghost" size={size} onClick={onLess}>
             Show less
@@ -611,6 +690,11 @@ export const PagingFooter = ({ shown, total, onMore, onLess, pageSize, size = "s
         {more > 0 && (
           <KitButton variant="neutral" size={size} onClick={onMore}>
             Show {more} more
+          </KitButton>
+        )}
+        {onAll && total - shown > more && (
+          <KitButton variant="neutral" size={size} onClick={onAll}>
+            Show all {total}
           </KitButton>
         )}
       </span>
