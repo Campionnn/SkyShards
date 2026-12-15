@@ -89,7 +89,8 @@ const OrderSide = ({ side, levels }: { side: Side; levels: OrderLevel[] }) => {
   return (
     <div className="min-w-0">
       <table className="w-full border-separate border-spacing-0 text-secondary tabular-nums" aria-labelledby={titleId}>
-        <thead className="sticky top-0 z-(--z-sticky)">
+        {/* -top-4: sticks at the scroller's edge, over DialogFrame's 1rem top padding (rows don't show through above it). */}
+        <thead className="sticky -top-4 z-(--z-sticky)">
           <tr>
             <th colSpan={4} className="bg-surface-panel pt-0.5 pb-1 text-left">
               {/* h3 under the dialog's h2 title. */}
