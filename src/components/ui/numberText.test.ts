@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampNumber, formatNumberText, parseNumberText, readNumberText } from "./numberText";
+import { clampNumber, finishNumberEdit, formatNumberText, parseNumberText, readNumberEdit, readNumberText, refusalText, valueText } from "./numberText";
 
 describe("parseNumberText", () => {
   it("reads plain numbers, with thousands separators", () => {
@@ -73,5 +73,96 @@ describe("clampNumber / readNumberText", () => {
     expect(readNumberText("150", { min: 0, max: 100 })).toEqual({ kind: "value", value: 100, inRange: false });
     expect(readNumberText("2.4", { integer: true })).toEqual({ kind: "value", value: 2, inRange: true });
     expect(readNumberText("2.5m", { format: "coins", min: 0 })).toEqual({ kind: "value", value: 2_500_000, inRange: true });
+  });
+});
+
+describe("shorthand (plain numbers with k / m / b)", () => {
+  it.each([
+    ["2k", 2000],
+    ["2K", 2000],
+    ["1.5m", 1_500_000],
+    ["2 b", 2_000_000_000],
+    [".5k", 500],
+    ["1.15k", 1150],
+    ["1.2345k", 1234.5],
+    ["+850", 850],
+    ["+2k", 2000],
+    ["1,050", 1050],
+    ["1 050", 1050],
+    ["12.25", 12.25],
+    ["-5", -5],
+    ["−5", -5],
+    ["–2k", -2000],
+  ])("reads %s as %s", (text, value) => {
+    expect(parseNumberText(text, "plain", true)).toBe(value);
+  });
+
+  it.each(["1e5", "2e3k", "12x", "k", "2kk", "2.5.1", "5 /h", "++5", "Infinity", "0x10", ""])("refuses %s", (text) => {
+    expect(parseNumberText(text, "plain", true)).toBeNull();
+  });
+
+  it("is off by default: plain numbers keep today's rules", () => {
+    expect(parseNumberText("2k")).toBeNull();
+    expect(parseNumberText("+5")).toBeNull();
+    expect(parseNumberText("−5")).toBeNull();
+  });
+
+  it("coins with shorthand still round to whole coins and take a leading +", () => {
+    expect(parseNumberText("+1.2345k", "coins", true)).toBe(1235);
+    expect(parseNumberText("+5", "coins")).toBeNull();
+  });
+});
+
+describe("readNumberEdit / finishNumberEdit (the edit rules)", () => {
+  const above0 = (v: number) => (v <= 0 ? "must be above 0" : null);
+  const rate = { shorthand: true, validate: above0, junkReason: () => "not a number (try 2k)" };
+
+  it("empty = emptyValue (default null)", () => {
+    expect(readNumberEdit("")).toEqual({ kind: "empty", value: null });
+    expect(readNumberEdit("   ", { emptyValue: 0 })).toEqual({ kind: "empty", value: 0 });
+  });
+
+  it("refuses junk with the typed text and the reason", () => {
+    expect(readNumberEdit("12x")).toEqual({ kind: "refused", reason: "“12x”: not a number" });
+    expect(readNumberEdit("12x", rate)).toEqual({ kind: "refused", reason: "“12x”: not a number (try 2k)" });
+    expect(readNumberEdit("1e5", rate)).toEqual({ kind: "refused", reason: "“1e5”: not a number (try 2k)" });
+  });
+
+  it("refuses numbers validate turns down, before any clamp", () => {
+    expect(readNumberEdit("-5", rate)).toEqual({ kind: "refused", reason: "“-5”: must be above 0" });
+    expect(readNumberEdit("0", rate)).toEqual({ kind: "refused", reason: "“0”: must be above 0" });
+    expect(readNumberEdit("-5", { ...rate, min: 0 })).toEqual({ kind: "refused", reason: "“-5”: must be above 0" });
+    expect(readNumberEdit("2k", rate)).toEqual({ kind: "value", value: 2000 });
+  });
+
+  it("without validate, min / max still clamp (today's fields)", () => {
+    expect(readNumberEdit("-5", { min: 0 })).toEqual({ kind: "value", value: 0 });
+    expect(readNumberEdit("2.6", { integer: true, max: 2 })).toEqual({ kind: "value", value: 2 });
+  });
+
+  it("validate sees the rounded number with integer", () => {
+    expect(readNumberEdit("0.4", { integer: true, validate: above0 })).toEqual({ kind: "refused", reason: "“0.4”: must be above 0" });
+  });
+
+  it("cuts long refused text to 8 characters", () => {
+    expect(refusalText("  abcdefghijk ", "not a number")).toBe("“abcdefgh…”: not a number");
+    expect(refusalText("abcdefgh", "not a number")).toBe("“abcdefgh”: not a number");
+  });
+
+  it("an unchanged text commits nothing (a rounded default left as it was)", () => {
+    expect(finishNumberEdit("216", "216", rate)).toEqual({ kind: "unchanged" });
+    expect(finishNumberEdit(" 216 ", "216", rate)).toEqual({ kind: "unchanged" });
+    expect(finishNumberEdit("", "", rate)).toEqual({ kind: "unchanged" });
+    expect(finishNumberEdit("215.8", "216", rate)).toEqual({ kind: "value", value: 215.8 });
+    expect(finishNumberEdit("", "216", rate)).toEqual({ kind: "empty", value: null });
+    expect(finishNumberEdit("12x", "216", rate)).toEqual({ kind: "refused", reason: "“12x”: not a number (try 2k)" });
+  });
+
+  it("valueText uses formatValue for numbers and '' for null", () => {
+    const round = (v: number) => String(Math.round(v));
+    expect(valueText(215.8, "plain", round)).toBe("216");
+    expect(valueText(null, "plain", round)).toBe("");
+    expect(valueText(NaN, "plain", round)).toBe("");
+    expect(valueText(2_500_000, "coins")).toBe("2.5m");
   });
 });

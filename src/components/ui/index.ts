@@ -46,7 +46,21 @@ export { EmptyState, ErrorState, ProgressLine, type EmptyStateProps, type ErrorS
 // Settings and fields.
 export { SettingRow, SettingSwitchRow, type SettingRowProps, type SettingSwitchRowProps } from "./SettingRow";
 export { NumberField, type NumberFieldProps } from "./NumberField";
-export { clampNumber, formatNumberText, parseNumberText, readNumberText, type NumberFormat, type NumberRules, type NumberTextRead } from "./numberText";
+export {
+  clampNumber,
+  finishNumberEdit,
+  formatNumberText,
+  parseNumberText,
+  readNumberEdit,
+  readNumberText,
+  refusalText,
+  valueText,
+  type NumberEditRead,
+  type NumberEditRules,
+  type NumberFormat,
+  type NumberRules,
+  type NumberTextRead,
+} from "./numberText";
 export { Combobox, type ComboboxProps } from "./Combobox";
 export { PillButton, type PillButtonProps } from "./PillButton";
 // Results.
