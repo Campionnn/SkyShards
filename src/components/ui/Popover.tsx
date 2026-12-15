@@ -114,6 +114,8 @@ const PopoverBody: React.FC<PopoverProps & { anchor: HTMLElement }> = ({
     (resized = false) => {
       const el = ref.current;
       if (!el) return;
+      // Its trigger left the page (the list under it re-rendered): there is nothing to place it at any more.
+      if (!anchor.isConnected) return closeRef.current();
       const r = anchor.getBoundingClientRect();
       const w = el.offsetWidth;
       // Natural height (not the capped one from a previous placement: flex content shrinks under the cap, and measuring it

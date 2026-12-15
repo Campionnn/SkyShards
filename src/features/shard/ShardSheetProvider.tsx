@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { ShardSheetContext, useShardSheetController, type OpenShardOptions, type ShardSheetApi } from "./sheetContext";
 import { PEEK_MEDIA, mediaMatches, useMediaQuery } from "./sheetHooks";
 
@@ -49,19 +49,24 @@ export const ShardSheetProvider = ({ children }: { children: ReactNode }) => {
   );
   const api = useMemo<ShardSheetApi>(() => ({ ...controller, openShard, close }), [controller, openShard, close]);
 
-  // Going anywhere (an action link, the header, the browser's Back) closes the sheet: the page asked for is what shows.
+  // Going anywhere (an action link, the header, the browser's Back) closes the sheet: the page asked for is what shows. A page
+  // writing its own state into its URL (a replace on the same path: the Shards search once typing pauses, a Recipes pick)
+  // isn't going anywhere, so a peek opened meanwhile stays (S6 verifier P2).
   const { pathname, search } = useLocation();
+  const navigationType = useNavigationType();
   const where = `${pathname}${search}`;
-  const shownAt = useRef(where);
+  const shownAt = useRef({ pathname, where });
   const closeRef = useRef(close);
   useLayoutEffect(() => {
     closeRef.current = close;
   });
   useEffect(() => {
-    if (shownAt.current === where) return;
-    shownAt.current = where;
+    const before = shownAt.current;
+    if (before.where === where) return;
+    shownAt.current = { pathname, where };
+    if (navigationType === "REPLACE" && before.pathname === pathname) return;
     closeRef.current();
-  }, [where]);
+  }, [where, pathname, navigationType]);
 
   return (
     <ShardSheetContext.Provider value={api}>

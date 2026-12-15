@@ -64,6 +64,9 @@ const usesJob = async (params: CalculationParams, shardId: string, ownedAttribut
 
 interface Answer {
   key: string;
+  /** side:shard, without the params: a re-rank of the same case (your settings changed) keeps this answer showing. */
+  caseKey: string;
+  ironman: boolean;
   pricing: Pricing;
 }
 
@@ -74,26 +77,36 @@ export const usePricing = (side: Side | null, shardId: string | null): Pricing =
   const ownedAttributes = useYou((you) => you.ownedAttributes);
   const paramsState = useRecipeParams();
   const params = paramsState.status === "ready" && paramsState.params.rateAsCoinValue === !ironman ? paramsState.params : null;
-  const key = `${side}:${shardId}:${paramsState.status === "ready" ? paramsState.key : ""}`;
+  const caseKey = `${side}:${shardId}`;
+  const key = `${caseKey}:${paramsState.status === "ready" ? paramsState.key : ""}`;
   const [answer, setAnswer] = useState<Answer | null>(null);
 
   useEffect(() => {
     if (!side || !shardId || !params) return;
     const controller = new AbortController();
     const asked = key;
+    const askedCase = caseKey;
     const ironmanNow = !params.rateAsCoinValue;
     const fail = (error: unknown) => {
       // Aborted (the case changed) or superseded on the channel by this page's newer request: nobody wants this answer.
       if (controller.signal.aborted || isAbortError(error)) return;
       console.error("Recipes: the engine couldn't rank the recipes", error);
-      setAnswer({ key: asked, pricing: unpriced(ironmanNow, "failed") });
+      setAnswer({ key: asked, caseKey: askedCase, ironman: ironmanNow, pricing: unpriced(ironmanNow, "failed") });
     };
     if (side === "out")
-      sheetJob(params, shardId, controller.signal).then((result) => setAnswer({ key: asked, pricing: fromShardSheet(shardId, result, ironmanNow) }), fail);
+      sheetJob(params, shardId, controller.signal).then(
+        (result) => setAnswer({ key: asked, caseKey: askedCase, ironman: ironmanNow, pricing: fromShardSheet(shardId, result, ironmanNow) }),
+        fail,
+      );
     else
       usesJob(params, shardId, ownedAttributes, controller.signal).then(
         ({ answer: result, share }) =>
-          setAnswer({ key: asked, pricing: fromShardUses(shardId, result, ironmanNow, { xFuse: result.data.shards[shardId]?.fuse_amount ?? 2, share }) }),
+          setAnswer({
+            key: asked,
+            caseKey: askedCase,
+            ironman: ironmanNow,
+            pricing: fromShardUses(shardId, result, ironmanNow, { xFuse: result.data.shards[shardId]?.fuse_amount ?? 2, share }),
+          }),
         fail,
       );
     return () => controller.abort();
@@ -103,6 +116,10 @@ export const usePricing = (side: Side | null, shardId: string | null): Pricing =
 
   return useMemo(() => {
     if (paramsState.status === "failed") return unpriced(ironman, "unavailable");
-    return answer && answer.key === key ? answer.pricing : unpriced(ironman);
-  }, [paramsState.status, answer, key, ironman]);
+    if (answer && answer.key === key) return answer.pricing;
+    // Re-ranking the same case (your stats, rates or prices changed): the last ranking stays until the new one arrives, so the
+    // rows don't drop to bones under an open peek or a focused row (design rule 8; S6 verifier P2).
+    if (answer && answer.caseKey === caseKey && answer.ironman === ironman && answer.pricing.status !== "failed") return answer.pricing;
+    return unpriced(ironman);
+  }, [paramsState.status, answer, key, caseKey, ironman]);
 };

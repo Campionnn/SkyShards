@@ -123,6 +123,8 @@ export const NumberField = ({
   if (!Object.is(field.value, value)) {
     text = shown(value);
     setField({ value, text });
+    // A new value from outside (a reset, Undo, a profile switch) ends a refusal: its reason no longer describes the field.
+    if (problem !== null) setProblem(null);
   }
   if (onBlurMode) text = draft ?? shown(value);
 
