@@ -142,8 +142,9 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   const onlyProfitableChip = model.profitOf ? <OnlyProfitable pressed={onlyProfitable} onChange={setOnlyProfitable} ignored={ignoredHint} /> : null;
   const maxSpread = model.spreadOf ? <MaxSpread value={maxSpreadPercent} onChange={setMaxSpread} ignored={ignoredHint} /> : null;
   const inventoryButton = table === "inventory" && hasInventory && <InventoryButton hasInventory onClick={() => setInventoryOpen(true)} />;
-  // Inventory without one: only the empty state and its action (no search over nothing, no Columns).
-  const filtersShown = !noInventory;
+  // No filters over nothing to filter: Inventory without one (only the empty state and its action, no Columns), or a first
+  // load that failed (verifier P2-4: the search box sat over the error).
+  const filtersShown = !noInventory && !error;
 
   // Shown only when a path's Profit/h beats the best fusion's Profit/h (useProfitsViews). Hidden while a shard is focused:
   // the focus note takes that line, and the player asked for one shard.

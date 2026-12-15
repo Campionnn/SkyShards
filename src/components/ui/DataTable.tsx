@@ -184,6 +184,13 @@ function DataTableHead<R>({ label, columns, sort, onSort, onMoveColumn, expandab
     setHeadMins(mins);
   });
 
+  // Once the head has taken the body's new widths, line its sideways position up again: the body syncs while it measures,
+  // when the head may still have the old (narrower) table and can't scroll that far yet (verifier P2: the head trailed the
+  // body until the next scroll event after the rows changed width).
+  useLayoutEffect(() => {
+    if (layout) syncFrom("body");
+  }, [layout, syncFrom]);
+
   // A sideways wheel / trackpad swipe over the head scrolls the body (the head has no scrollbar); vertical wheels keep
   // scrolling the page.
   useEffect(() => {
