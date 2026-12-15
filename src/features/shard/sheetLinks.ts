@@ -11,7 +11,10 @@ export interface SheetLinks {
   /** Recipes, "what it makes". */
   usedIn: string;
   fusionLine: string;
+  /** Profits showing the shard. */
   market: string;
+  /** Profits showing the shard with its order book open (the Market section's "Depth chart in Profits", S-LABEL-07). */
+  depthChart: string;
   /** /shards/<slug> (D9). */
   page: string;
 }
@@ -22,5 +25,6 @@ export const sheetLinks = (shard: Pick<Shard, "name">, calculateQuantity: number
   usedIn: recipesLink(shard, "in"),
   fusionLine: fusionLinesLink(shard),
   market: profitsLink({ shard }),
+  depthChart: profitsLink({ shard, book: true }),
   page: shardPageLink(shard),
 });

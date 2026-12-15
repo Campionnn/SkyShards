@@ -127,6 +127,9 @@ describe("link builders", () => {
     [profitsLink({ tab: "fusions" }), "/profits?tab=fusions"],
     [profitsLink({ tab: "farmFusions", shard: walker }), "/profits?tab=farmFusions&shard=glacite-walker"],
     [profitsLink({ shard: tiamat }), "/profits?shard=tiamat"],
+    [profitsLink({ tab: "fusions", view: "path", shard: tiamat }), "/profits?tab=fusions&view=path&shard=tiamat"],
+    [profitsLink({ shard: tiamat, book: true }), "/profits?shard=tiamat&book=1"],
+    [profitsLink({ book: true }), "/profits"],
     [shardsLink(), "/shards"],
     [shardsLink({ q: "lava fish", rarity: "epic", type: "direct" }), "/shards?q=lava+fish&rarity=epic&type=direct"],
     [shardsLink({ q: "  ", rarity: "all", type: "all" }), "/shards"],
@@ -140,7 +143,14 @@ describe("link builders", () => {
       expect(single).toEqual({ kind: "single", shard, quantity: 7 });
       expect(parseRecipesParams(search(recipesLink(shard, "in")), SHARDS).selection).toEqual({ side: "in", shard });
       expect(parseFusionLinesParams(search(fusionLinesLink(shard)), SHARDS).shard).toBe(shard);
-      expect(parseProfitsParams(search(profitsLink({ tab: "flips", shard })), SHARDS)).toEqual({ tab: "flips", shard, unknown: [] });
+      expect(parseProfitsParams(search(profitsLink({ tab: "flips", shard })), SHARDS)).toEqual({ tab: "flips", view: null, shard, book: false, unknown: [] });
+      expect(parseProfitsParams(search(profitsLink({ tab: "fusions", view: "path", shard, book: true })), SHARDS)).toEqual({
+        tab: "fusions",
+        view: "path",
+        shard,
+        book: true,
+        unknown: [],
+      });
       expect(resolveShardParam(shardPageLink(shard).split("/").at(-1), SHARDS)).toBe(shard);
     }
     const targets = SHARDS.slice(0, 40).map((shard, i) => ({ shard, quantity: i + 1 }));
@@ -246,7 +256,17 @@ describe("parseProfitsParams", () => {
 
   it("reads the shard and reports an unknown one", () => {
     expect(parseProfitsParams("?shard=tiamat", SHARDS).shard).toBe(byName("Tiamat"));
-    expect(parseProfitsParams("?shard=nope", SHARDS)).toEqual({ tab: null, shard: null, unknown: ["nope"] });
+    expect(parseProfitsParams("?shard=nope", SHARDS)).toEqual({ tab: null, view: null, shard: null, book: false, unknown: ["nope"] });
+  });
+
+  it("reads Fusions' view and the order book flag (only with a shard)", () => {
+    expect(parseProfitsParams("?tab=fusions&view=Path", SHARDS).view).toBe("path");
+    expect(parseProfitsParams("?view=sideways", SHARDS).view).toBeNull();
+    expect(parseProfitsParams("?shard=tiamat&book=1", SHARDS).book).toBe(true);
+    expect(parseProfitsParams("?shard=tiamat&book=yes", SHARDS).book).toBe(false);
+    expect(parseProfitsParams("?book=1", SHARDS).book).toBe(false);
+    // "chains" (Fusion chains before the merge) still reads as a tab: the page opens Fusions → Best path for it.
+    expect(parseProfitsParams("?tab=chains", SHARDS).tab).toBe("chains");
   });
 });
 

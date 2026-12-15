@@ -588,7 +588,7 @@ export const MarketSection = ({ data, prefix }: SectionProps) => {
                 {all ? "Show the top 5" : `Show all ${fmtInt(depth)} levels`}
               </LinkButton>
             )}
-            <ButtonLink to={links.market} variant="ghost" className="-ml-2.5 pointer-coarse:h-11">
+            <ButtonLink to={links.depthChart} variant="ghost" className="-ml-2.5 pointer-coarse:h-11">
               Depth chart in Profits →
             </ButtonLink>
           </div>

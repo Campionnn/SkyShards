@@ -478,6 +478,7 @@ describe("yours", () => {
       usedIn: "/recipes?in=ghost",
       fusionLine: "/fusion-lines?shard=ghost",
       market: "/profits?shard=ghost",
+      depthChart: "/profits?shard=ghost&book=1",
       page: "/shards/ghost",
     });
     expect(sheetLinks({ name: "Ghost" }).calculate).toBe("/?shard=ghost");

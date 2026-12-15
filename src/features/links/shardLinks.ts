@@ -135,9 +135,16 @@ export const parseLinkQuantity = (value: string | null | undefined, fallback = 1
 
 // ─── Page vocabularies ────────────────────────────────────────────────────────────────────────────
 
-/** The Profits tabs (the same ids as `TABLE_IDS` in components/profit/profitSettings.ts; a test keeps them equal). */
+/**
+ * The Profits tables (the same ids as `TABLE_IDS` in components/profit/profitSettings.ts; a test keeps them equal).
+ * "chains" (Fusion chains before the P6.4 merge) still links: it opens Fusions → Best path.
+ */
 export const PROFIT_TABS = ["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const;
 export type ProfitTab = (typeof PROFIT_TABS)[number];
+
+/** The Fusions tab's views (`FUSIONS_VIEWS` in profitSettings.ts): one row per recipe, or each result's best path. */
+export const PROFIT_VIEWS = ["one", "path"] as const;
+export type ProfitView = (typeof PROFIT_VIEWS)[number];
 
 export const SHARD_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] as const;
 export type ShardRarity = (typeof SHARD_RARITIES)[number];
@@ -175,9 +182,12 @@ export const recipesLink = (shard: Named, side: RecipeSide = "out"): string => l
 
 export const fusionLinesLink = (shard: Named): string => linkTo("/fusion-lines", { shard: shardSlug(shard) });
 
-/** Profits on `tab` (else the visitor's last tab), searched for `shard`. */
-export const profitsLink = ({ tab, shard }: { tab?: ProfitTab; shard?: Named } = {}): string =>
-  linkTo("/profits", { tab, shard: shard ? shardSlug(shard) : undefined });
+/**
+ * Profits on `tab` (else the visitor's last tab; `view` picks Fusions' One fusion / Best path), showing `shard`; `book`
+ * also opens that shard's order book (the shard sheet's "Depth chart in Profits").
+ */
+export const profitsLink = ({ tab, view, shard, book }: { tab?: ProfitTab; view?: ProfitView; shard?: Named; book?: boolean } = {}): string =>
+  linkTo("/profits", { tab, view, shard: shard ? shardSlug(shard) : undefined, book: book && shard ? "1" : undefined });
 
 export interface ShardsFilters {
   q?: string;
@@ -280,10 +290,19 @@ const parseShard = <T extends ShardRef>(params: URLSearchParams, key: string, sh
 export const parseFusionLinesParams = <T extends ShardRef>(search: SearchInput, shards: readonly T[]): { shard: T | null } & Unknown =>
   parseShard(toParams(search), "shard", shards);
 
-/** `?tab=` (null when missing or not a tab) and `?shard=`. */
-export const parseProfitsParams = <T extends ShardRef>(search: SearchInput, shards: readonly T[]): { tab: ProfitTab | null; shard: T | null } & Unknown => {
+/** `?tab=` and `?view=` (null when missing or junk), `?shard=`, and `?book=1` (open the shard's order book). */
+export const parseProfitsParams = <T extends ShardRef>(
+  search: SearchInput,
+  shards: readonly T[],
+): { tab: ProfitTab | null; view: ProfitView | null; shard: T | null; book: boolean } & Unknown => {
   const params = toParams(search);
-  return { tab: oneOf(param(params, "tab"), PROFIT_TABS), ...parseShard(params, "shard", shards) };
+  const shard = parseShard(params, "shard", shards);
+  return {
+    tab: oneOf(param(params, "tab"), PROFIT_TABS),
+    view: oneOf(param(params, "view"), PROFIT_VIEWS),
+    ...shard,
+    book: shard.shard !== null && param(params, "book") === "1",
+  };
 };
 
 /**
