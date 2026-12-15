@@ -605,6 +605,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-chains-mayor-tax
   "applyMayorTax": false,
   "buyMode": "instant",
   "columnOrder": {},
+  "fusionsView": "one",
   "hiddenColumns": [],
   "marketSharePercent": 10,
   "maxSpreadPercent": 0,
@@ -622,6 +623,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-11-20-first-release.js
   "applyMayorTax": true,
   "buyMode": "order",
   "columnOrder": {},
+  "fusionsView": "one",
   "hiddenColumns": [
     "farming:margin",
     "flips:tenPercentOffer",
@@ -652,6 +654,7 @@ exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.jso
       "name",
     ],
   },
+  "fusionsView": "one",
   "hiddenColumns": [
     "fusions:margin",
   ],
@@ -665,12 +668,50 @@ exports[`saved data fixtures > profit_page_settings.v2026-12-05-column-order.jso
 }
 `;
 
+exports[`saved data fixtures > profit_page_settings.v2026-12-14-best-path.json > loads without writing 1`] = `
+{
+  "activeTab": "fusions",
+  "applyMayorTax": true,
+  "buyMode": "instant",
+  "columnOrder": {
+    "chains": [
+      "output",
+      "profitPerHour",
+      "margin",
+    ],
+  },
+  "fusionsView": "path",
+  "hiddenColumns": [
+    "chains:fillHours",
+  ],
+  "marketSharePercent": 10,
+  "maxSpreadPercent": 100,
+  "minVolume": 0,
+  "sellMode": "instant",
+  "tabs": {
+    "chains": {
+      "query": "tiamat",
+      "sort": {
+        "column": "margin",
+        "direction": "desc",
+      },
+    },
+    "fusions": {
+      "query": "tiamat",
+    },
+  },
+  "taxPercent": 1.25,
+  "useOverrides": true,
+}
+`;
+
 exports[`saved data fixtures > profit_page_settings.wrong-types.json > loads without writing 1`] = `
 {
   "activeTab": "farming",
   "applyMayorTax": true,
   "buyMode": "instant",
   "columnOrder": {},
+  "fusionsView": "one",
   "hiddenColumns": [],
   "marketSharePercent": 10,
   "maxSpreadPercent": 300,

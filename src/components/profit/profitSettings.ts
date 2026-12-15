@@ -2,9 +2,20 @@ import type { BuyMode, SellMode } from "../../services";
 import { loadProfitSettings, saveProfitSettings } from "../../utilities";
 import type { SortState } from "./types";
 
-/** The Profits page tabs, in the order they are shown. */
+/**
+ * The Profits tables (the worker's views and the ids saved per table). Since the P6.4 revamp "chains" is no longer a tab
+ * of its own: it is Fusions → Best path (`fusionsView: "path"`), and keeps its saved sort, search and columns under "chains".
+ */
 export const TABLE_IDS = ["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const;
 export type TableId = (typeof TABLE_IDS)[number];
+
+/** The page's tabs, in the order they are shown (D7: Fusion chains merged into Fusions). */
+export const PAGE_TABS = ["farming", "fusions", "flips", "farmFusions", "inventory"] as const;
+export type PageTab = (typeof PAGE_TABS)[number];
+
+/** Fusions shows one row per recipe ("one", today's Fusions) or each result's cheapest path ("path", today's Fusion chains). */
+export const FUSIONS_VIEWS = ["one", "path"] as const;
+export type FusionsView = (typeof FUSIONS_VIEWS)[number];
 
 /** One tab's search, filter and sort, kept while switching tabs and between visits. Missing = the tab's default. */
 export interface TabState {
@@ -37,8 +48,10 @@ export interface ProfitSettings {
   maxSpreadPercent: number;
   /** Use the price overrides from the Shards page; off means live Bazaar prices only. */
   useOverrides: boolean;
-  /** The tab that is shown. */
+  /** The tab that is shown. "chains" (saved before the merge) means Fusions → Best path: see `pageTabOf`. */
   activeTab: TableId;
+  /** Fusions: One fusion or Best path (P6.4). */
+  fusionsView: FusionsView;
   /** Switched-off columns, as "table:column" keys (see columnKey). */
   hiddenColumns: string[];
   /** Column order per tab, as column ids; tabs or columns missing here keep their default place. */
@@ -59,6 +72,7 @@ export const DEFAULT_PROFIT_SETTINGS: ProfitSettings = {
   maxSpreadPercent: 100,
   useOverrides: true,
   activeTab: "farming",
+  fusionsView: "one",
   hiddenColumns: [],
   columnOrder: {},
   tabs: {},
@@ -125,11 +139,26 @@ export const parseProfitSettings = (raw: Record<string, unknown> | null): Profit
     maxSpreadPercent: numberIn(raw.maxSpreadPercent, Number.MAX_VALUE, defaults.maxSpreadPercent),
     useOverrides: typeof raw.useOverrides === "boolean" ? raw.useOverrides : defaults.useOverrides,
     activeTab: oneOf(raw.activeTab, TABLE_IDS, defaults.activeTab),
+    fusionsView: oneOf(raw.fusionsView, FUSIONS_VIEWS, defaults.fusionsView),
     hiddenColumns: stringList(raw.hiddenColumns),
     columnOrder: parseColumnOrder(raw.columnOrder),
     tabs: parseTabs(raw.tabs),
   };
 };
+
+/**
+ * The merged tabs (D7, read-old-write-new): a saved `activeTab: "chains"` opens Fusions → Best path and is written back as
+ * that; the per-table state saved under "chains" (sort, search, Only profitable, column order, hidden columns) stays where
+ * it is and is what Best path reads.
+ */
+export const withMergedTabs = (settings: ProfitSettings): ProfitSettings =>
+  settings.activeTab === "chains" ? { ...settings, activeTab: "fusions", fusionsView: "path" } : settings;
+
+/** The page tab a saved or linked table id opens ("chains" → Fusions). */
+export const pageTabOf = (id: TableId): PageTab => (id === "chains" ? "fusions" : id);
+
+/** The table a page tab shows: Fusions → Best path is the "chains" table. */
+export const tableOf = (tab: PageTab, fusionsView: FusionsView): TableId => (tab === "fusions" && fusionsView === "path" ? "chains" : tab);
 
 export const loadSettings = (): ProfitSettings => parseProfitSettings(loadProfitSettings());
 export const saveSettings = (settings: ProfitSettings): void => saveProfitSettings(settings);

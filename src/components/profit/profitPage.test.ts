@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_PROFIT_SETTINGS, parseProfitSettings } from "./profitSettings";
+import { DEFAULT_PROFIT_SETTINGS, PAGE_TABS, pageTabOf, parseProfitSettings, tableOf, withMergedTabs } from "./profitSettings";
 import { taxMultiplierFrom, taxMultiplierSource } from "./tax";
 import type { ElectionData } from "../../types/hypixelApiTypes";
 import { effectiveSort, filterRows, formatHours, moveColumn, orderColumns, sortRows, toggleSort } from "./tableState";
@@ -32,6 +32,41 @@ describe("parseProfitSettings", () => {
       hiddenColumns: ["flips:spread"],
       columnOrder: { flips: ["profit", "name"] },
     });
+  });
+});
+
+describe("Fusion chains merged into Fusions (D7, P6.4)", () => {
+  it("reads the Fusions view, falling back to One fusion", () => {
+    expect(parseProfitSettings({ fusionsView: "path" }).fusionsView).toBe("path");
+    expect(parseProfitSettings({ fusionsView: "chains" }).fusionsView).toBe("one");
+    expect(parseProfitSettings({}).fusionsView).toBe("one");
+  });
+
+  it("opens a saved Fusion chains tab as Fusions → Best path, keeping what was saved for it", () => {
+    const saved = parseProfitSettings({
+      activeTab: "chains",
+      hiddenColumns: ["chains:fillHours", "fusions:margin"],
+      columnOrder: { chains: ["output", "margin"] },
+      tabs: { chains: { query: "tiamat", onlyProfitable: false, sort: { column: "margin", direction: "desc" } } },
+    });
+    const migrated = withMergedTabs(saved);
+    expect(migrated).toEqual({ ...saved, activeTab: "fusions", fusionsView: "path" });
+    // Best path is the "chains" table: its saved state is untouched.
+    expect(tableOf(pageTabOf(saved.activeTab), migrated.fusionsView)).toBe("chains");
+    expect(migrated.tabs.chains).toEqual(saved.tabs.chains);
+    expect(migrated.hiddenColumns).toEqual(["chains:fillHours", "fusions:margin"]);
+    // Any other tab is left alone.
+    const flips = parseProfitSettings({ activeTab: "flips", fusionsView: "path" });
+    expect(withMergedTabs(flips)).toBe(flips);
+  });
+
+  it("maps page tabs and tables both ways", () => {
+    expect(PAGE_TABS).toEqual(["farming", "fusions", "flips", "farmFusions", "inventory"]);
+    expect(tableOf("fusions", "one")).toBe("fusions");
+    expect(tableOf("fusions", "path")).toBe("chains");
+    expect(tableOf("flips", "path")).toBe("flips");
+    expect(pageTabOf("chains")).toBe("fusions");
+    expect(pageTabOf("inventory")).toBe("inventory");
   });
 });
 

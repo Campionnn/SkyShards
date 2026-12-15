@@ -1,0 +1,20 @@
+{
+  "key": "profit_page_settings",
+  "build": "S5 P6.4 (2026-12-14) Fusion chains merged into Fusions",
+  "notes": "Adds fusionsView (One fusion | Best path). Best path keeps the state saved under the old chains table: sort, search, columns.",
+  "value": {
+    "buyMode": "instant",
+    "sellMode": "instant",
+    "taxPercent": 1.25,
+    "applyMayorTax": true,
+    "marketSharePercent": 10,
+    "minVolume": 0,
+    "maxSpreadPercent": 100,
+    "useOverrides": true,
+    "activeTab": "fusions",
+    "fusionsView": "path",
+    "hiddenColumns": ["chains:fillHours"],
+    "columnOrder": { "chains": ["output", "profitPerHour", "margin"] },
+    "tabs": { "chains": { "query": "tiamat", "sort": { "column": "margin", "direction": "desc" } }, "fusions": { "query": "tiamat" } }
+  }
+}
