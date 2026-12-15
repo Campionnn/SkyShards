@@ -8,4 +8,3 @@ export { usePageTitle } from "./usePageTitle";
 export { useRecipeState } from "./useRecipeState";
 export { useShardIconPreload } from "./useShardIconPreload";
 export { useShards } from "./useShards";
-export { useShardsWithRecipes } from "./useShardsWithRecipes";
