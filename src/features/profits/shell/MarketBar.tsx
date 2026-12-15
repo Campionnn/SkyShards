@@ -1,11 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
-import { cn, InfoHint, NumberField, Popover, Segmented, SettingSwitchRow } from "../../../components/ui";
+import { BottomSheet, cn, InfoHint, NumberField, Popover, Segmented, SettingSwitchRow } from "../../../components/ui";
 import { DEFAULT_PROFIT_SETTINGS, type ProfitSettings } from "../../../components/profit/profitSettings";
 import { TAX_PRESETS } from "../../../components/profit/tax";
 import type { BuyMode, SellMode } from "../../../services";
 import { useProfits, type ProfitsMarket } from "../context";
-import { BottomSheet } from "./BottomSheet";
 import { BUY_OPTIONS, customPricesText, HELP, modeText, plainNumber, SELL_OPTIONS } from "./text";
 
 // The market bar (approved mockup, spec §1.2 / §2). Desktop: "Buy inputs via" / "Sell via" in the open (the most changed
@@ -295,7 +294,7 @@ export const MarketButton = () => {
         <Chevron open={open} className="size-4" />
       </button>
       {open && (
-        <BottomSheet title="Market" onClose={() => setOpen(false)}>
+        <BottomSheet title="Market" onClose={() => setOpen(false)} data-prf-sheet>
           <MarketPanel market={market} settings={settings} update={update} modes />
         </BottomSheet>
       )}

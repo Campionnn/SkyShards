@@ -42,6 +42,7 @@ export { DialogFrame, ModalDialog } from "./ModalDialog";
 export { StickyRail, ToolLayout, type StickyRailProps, type ToolLayoutProps } from "./ToolLayout";
 export { TOOL_LAYOUT_THREE_REM, TOOL_LAYOUT_TWO_REM, toolLayoutModeOf, useToolLayoutMode, type ToolLayoutMode } from "./toolLayoutMode";
 export { MobileActionBar, type MobileActionBarProps } from "./MobileActionBar";
+export { BottomSheet, type BottomSheetProps } from "./BottomSheet";
 export { EmptyState, ErrorState, ProgressLine, type EmptyStateProps, type ErrorStateProps, type ProgressLineProps } from "./States";
 // Settings and fields.
 export { SettingRow, SettingSwitchRow, type SettingRowProps, type SettingSwitchRowProps } from "./SettingRow";

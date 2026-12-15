@@ -1,13 +1,25 @@
 import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { BodyPortal, IconButton } from "../../../components/ui";
-import { floatingLayers, focusablesIn } from "../../../components/ui/contextMenuContext";
+import { floatingLayers, focusablesIn } from "./contextMenuContext";
+import { IconButton } from "./kit";
+import { BodyPortal } from "./Portal";
 
-// The phone's Market sheet (approved mockup; the profile chip's ProfileSheet pattern, Greenhouse StatsDrawer): docked above
-// Mediavine's adhesion ad (`bottom: var(--ad-bottom)`), modal (focus moves in, Tab stays inside, Escape and the scrim close
-// it, the page behind doesn't scroll, focus returns to the button), its body scrolls on its own (overscroll contained).
+// The phone's bottom sheet (docs/design-system/components.md "BottomSheet"; promoted in S6 from Profits' Market sheet, the
+// profile chip's ProfileSheet pattern, Greenhouse StatsDrawer): docked above Mediavine's adhesion ad
+// (`bottom: var(--ad-bottom)`), modal (focus moves in, Tab stays inside, Escape and the scrim close it, the page behind
+// doesn't scroll, focus returns to where it was), its body scrolls on its own (overscroll contained). Mount it while open.
 
-export const BottomSheet = ({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) => {
+export interface BottomSheetProps {
+  /** The sheet's name: its heading and the dialog's accessible name ("Market", "Filters"). */
+  title: string;
+  /** Escape, the scrim, the ✕. */
+  onClose: () => void;
+  children: ReactNode;
+  /** Data attributes on the sheet's root, for tests ("data-prf-sheet"). Every sheet also carries `data-bottom-sheet`. */
+  [data: `data-${string}`]: string | boolean | undefined;
+}
+
+export const BottomSheet = ({ title, onClose, children, ...data }: BottomSheetProps) => {
   const panel = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   useLayoutEffect(() => {
@@ -53,7 +65,7 @@ export const BottomSheet = ({ title, onClose, children }: { title: string; onClo
 
   return (
     <BodyPortal>
-      <div className="fixed inset-0 z-(--z-drawer)" data-prf-sheet>
+      <div {...data} data-bottom-sheet className="fixed inset-0 z-(--z-drawer)">
         <div aria-hidden className="kit-fade-in absolute inset-x-0 top-0 bg-surface-page/70" style={{ bottom: "var(--ad-bottom, 0px)" }} onClick={onClose} />
         <aside
           ref={panel}

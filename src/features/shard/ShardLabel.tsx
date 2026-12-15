@@ -21,6 +21,9 @@ interface LabelOptions {
   wrap?: boolean;
   /** false: no icon (the caller draws its own). */
   icon?: boolean;
+  /** The button's tabIndex: -1 where the row is the keyboard's way in (the Shards rows: the chevron → Details / the shard
+   *  menu), so the name stays a mouse shortcut and not one more Tab stop. Default: a Tab stop. */
+  tabIndex?: number;
   className?: string;
   /**
    * Legacy callers only; revamped UI uses `size`. Classes merged after the size's (so they win), for pages that keep
@@ -49,7 +52,7 @@ const lookUp = (props: ShardLabelProps): LabelShard | null => {
  * nothing; outside a ContextMenuProvider the browser's own menu shows.
  */
 export const ShardLabel = (props: ShardLabelProps) => {
-  const { size = "m", quantity, interactive = true, truncate = false, wrap = false, icon = true, classNames } = props;
+  const { size = "m", quantity, interactive = true, truncate = false, wrap = false, icon = true, tabIndex, classNames } = props;
   const className = cn(props.className, classNames?.root);
   const sheet = useShardSheet();
   const openMenu = useContextMenu();
@@ -85,6 +88,7 @@ export const ShardLabel = (props: ShardLabelProps) => {
       // The visible text first (label in name), then what pressing it does.
       aria-label={`${qty !== null ? `${qty} ` : ""}${shard.name}, details`}
       title={title}
+      tabIndex={tabIndex}
       onClick={(e) => sheet.openShard(shard.id, { anchor: e.currentTarget })}
       onContextMenu={(e) => openMenu(e, menu(shard, e.currentTarget))}
       className={cn(
