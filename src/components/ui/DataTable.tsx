@@ -13,7 +13,16 @@ import {
 } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, GripVertical } from "lucide-react";
 import { cn } from "./cn";
-import { ariaSortOf, headKeyIndex, pagingActions, ROW_INTERACTIVE, SHORT_HEAD_LABEL, type DataColumn, type DataSort } from "./dataTableRules";
+import {
+  ariaSortOf,
+  fixedTableMinWidth,
+  headKeyIndex,
+  pagingActions,
+  ROW_INTERACTIVE,
+  SHORT_HEAD_LABEL,
+  type DataColumn,
+  type DataSort,
+} from "./dataTableRules";
 import { revealFocused, useDataTableSync, type DataTableSync } from "./dataTableSync";
 import { InfoHint } from "./InfoHint";
 import { KitButton } from "./kit";
@@ -449,7 +458,8 @@ function DataTableBody<R>({
   const { body, layout, headMins, setLayout, syncFrom } = sync;
   const table = useRef<HTMLTableElement>(null);
   const expandable = renderDetail !== undefined;
-  const fixedWidths = columns.some((column) => column.width !== undefined);
+  // Fixed widths: the columns without one share the rest, each at least FLEX_COLUMN_MIN (else the body scrolls sideways).
+  const fixedMin = fixedTableMinWidth(columns);
   const chevronOf = (key: string) => table.current?.querySelector<HTMLButtonElement>(`button[data-row-toggle="${CSS.escape(key)}"]`);
 
   const measure = useCallback(() => {
@@ -496,7 +506,12 @@ function DataTableBody<R>({
         style={{ scrollPaddingLeft: layout ? firstWidth : undefined }}
         className="peer/body group/scroll relative overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
-        <table ref={table} aria-label={label} className={cn("w-full border-separate border-spacing-0 text-body", fixedWidths && "table-fixed")}>
+        <table
+          ref={table}
+          aria-label={label}
+          className={cn("w-full border-separate border-spacing-0 text-body", fixedMin !== undefined && "table-fixed")}
+          style={fixedMin === undefined ? undefined : { minWidth: fixedMin }}
+        >
           <thead>
             {/* Invisible (zero height): the column names for screen readers, and each column's minimum (its head label). */}
             <tr>

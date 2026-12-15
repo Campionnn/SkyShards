@@ -144,5 +144,13 @@ export const pagingActions = (shown: number, total: number, pageSize = DATA_PAGE
 /** What takes its own press inside a row: a press there doesn't open or close the row. */
 export const ROW_INTERACTIVE = "button, a, input, select, textarea, label, summary, [role=button], [role=menuitem], [role=link], [data-row-ignore]";
 
+/** In a table with fixed column `width`s, each column without one keeps at least this much: when the box is narrower than
+ *  the fixed columns plus this, the body scrolls sideways instead of squeezing the name column to nothing. */
+export const FLEX_COLUMN_MIN = "10rem";
+
+/** The `min-width` of a table with fixed column widths (CSS), or undefined when no column has one. */
+export const fixedTableMinWidth = (columns: readonly { width?: string }[]) =>
+  columns.some((column) => column.width !== undefined) ? `calc(${columns.map((column) => column.width ?? FLEX_COLUMN_MIN).join(" + ")})` : undefined;
+
 /** Labels up to this many characters never wrap in the head ("Buy at", "Spread %"); longer ones wrap at their spaces. */
 export const SHORT_HEAD_LABEL = 10;

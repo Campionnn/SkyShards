@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ariaSortOf,
+  fixedTableMinWidth,
   headKeyIndex,
   isColumnLocked,
   moveColumnBy,
@@ -140,5 +141,15 @@ describe("pagingActions", () => {
   });
   it("pages by 25 by default", () => {
     expect(pagingActions(25, 30)).toEqual({ more: 5, less: false });
+  });
+});
+
+describe("fixedTableMinWidth", () => {
+  it("is undefined without fixed widths (auto layout, Profits)", () => {
+    expect(fixedTableMinWidth([{}, {}])).toBeUndefined();
+  });
+
+  it("adds the fixed widths and a floor for each column without one", () => {
+    expect(fixedTableMinWidth([{}, { width: "7rem" }, { width: "21rem" }])).toBe("calc(10rem + 7rem + 21rem)");
   });
 });

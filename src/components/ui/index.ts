@@ -88,6 +88,8 @@ export { SortMenu, type SortMenuProps } from "./SortMenu";
 export {
   ariaSortOf,
   DATA_PAGE_SIZE,
+  FLEX_COLUMN_MIN,
+  fixedTableMinWidth,
   isColumnLocked,
   moveColumnBy,
   moveColumnId,
