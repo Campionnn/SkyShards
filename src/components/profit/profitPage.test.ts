@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFIT_SETTINGS, PAGE_TABS, pageTabOf, parseProfitSettings, tableOf, withMergedTabs } from "./profitSettings";
 import { taxMultiplierFrom, taxMultiplierSource } from "./tax";
 import type { ElectionData } from "../../types/hypixelApiTypes";
-import { effectiveSort, filterRows, formatHours, moveColumn, orderColumns, sortRows, toggleSort } from "./tableState";
+import { effectiveSort, filterRows, formatHours, sortRowsBy, toggleSort } from "./tableState";
 import { formatAge, isStale, pricesAge } from "./freshness";
-import type { ColumnDef, TableConfig } from "./types";
+import type { TableModel } from "./tableModels";
 
 describe("parseProfitSettings", () => {
   it("uses the defaults when nothing is stored", () => {
@@ -72,14 +72,14 @@ describe("Fusion chains merged into Fusions (D7, P6.4)", () => {
 
 type Row = { id: string; volume: number; profit: number; spread: number };
 
-const config = (overrides: Partial<TableConfig<Row>> = {}): TableConfig<Row> =>
+const config = (overrides: Partial<TableModel<Row>> = {}): TableModel<Row> =>
   ({
     id: "flips",
     shardIdsOf: (row: Row) => [row.id],
     profitOf: (row: Row) => row.profit,
     spreadOf: (row: Row) => row.spread,
     ...overrides,
-  }) as TableConfig<Row>;
+  }) as TableModel<Row>;
 
 const rows: Row[] = [
   { id: "a", volume: 100, profit: 10, spread: 0.5 },
@@ -145,19 +145,10 @@ describe("filterRows", () => {
   });
 });
 
-describe("sortRows", () => {
-  const columns: ColumnDef<Row>[] = [
-    { id: "profit", label: "", sortValue: (row) => row.profit, render: () => null },
-    { id: "name", label: "", sortValue: (row) => row.id, render: () => null },
-  ];
-
+describe("sortRowsBy", () => {
   it("sorts numbers and names in both directions", () => {
-    expect(ids(sortRows(rows, { column: "profit", direction: "desc" }, columns))).toEqual(["d", "b", "a", "c"]);
-    expect(ids(sortRows(rows, { column: "name", direction: "asc" }, columns))).toEqual(["a", "b", "c", "d"]);
-  });
-
-  it("leaves the order alone for a column it can't sort", () => {
-    expect(ids(sortRows(rows, { column: "missing", direction: "desc" }, columns))).toEqual(["a", "b", "c", "d"]);
+    expect(ids(sortRowsBy(rows, "desc", (row) => row.profit))).toEqual(["d", "b", "a", "c"]);
+    expect(ids(sortRowsBy(rows, "asc", (row) => row.id))).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -208,27 +199,5 @@ describe("formatHours", () => {
     expect(formatHours(5)).toBe("5.0h");
     expect(formatHours(72)).toBe("3d");
     expect(formatHours(Infinity)).toBe("–");
-  });
-});
-
-describe("column order", () => {
-  const column = (id: string): ColumnDef<Row> => ({ id, label: id, render: () => null });
-  const columns = ["name", "a", "b", "c"].map(column);
-  const order = (list: ColumnDef<Row>[]) => list.map((item) => item.id);
-
-  it("keeps the default order when nothing is saved", () => {
-    expect(order(orderColumns(columns, undefined))).toEqual(["name", "a", "b", "c"]);
-    expect(order(orderColumns(columns, []))).toEqual(["name", "a", "b", "c"]);
-  });
-
-  it("follows the saved order, dropping unknown ids and placing new columns after their default neighbour", () => {
-    expect(order(orderColumns(columns, ["c", "name", "gone", "a", "c"]))).toEqual(["c", "name", "a", "b"]);
-    expect(order(orderColumns(columns, ["b", "a"]))).toEqual(["name", "b", "c", "a"]);
-  });
-
-  it("moves a column to where another one is", () => {
-    expect(moveColumn(["a", "b", "c", "d"], "a", "c")).toEqual(["b", "c", "a", "d"]);
-    expect(moveColumn(["a", "b", "c", "d"], "d", "b")).toEqual(["a", "d", "b", "c"]);
-    expect(moveColumn(["a", "b"], "a", "missing")).toEqual(["a", "b"]);
   });
 });

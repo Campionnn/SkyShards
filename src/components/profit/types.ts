@@ -1,8 +1,5 @@
-import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
-import type { MarketData, MarketSettings } from "../../services";
+import type { MarketData } from "../../services";
 import type { Data } from "../../types/types";
-import type { TableModel } from "./tableModels";
 
 /** Shard data plus the Bazaar view the calculations read (prices with overrides, volumes, order books). */
 export interface Loaded extends MarketData {
@@ -18,49 +15,9 @@ export interface Loaded extends MarketData {
   updatedAt: number | null;
 }
 
-/** Opens a shard's order book. */
-export type OpenBook = (shardId: string) => void;
-
 export type SortDirection = "asc" | "desc";
 
 export interface SortState {
   column: string;
   direction: SortDirection;
-}
-
-/** One table column. The id is unique per table and is what the Columns menu stores. */
-export interface ColumnDef<R> {
-  id: string;
-  label: string;
-  /** Tooltip on the header. */
-  title?: string;
-  align?: "left" | "right";
-  /** Value to sort by; columns without one can't be sorted. */
-  sortValue?: (row: R) => number | string;
-  render: (row: R) => ReactNode;
-  /**
-   * With it, the column shows these side by side, one table cell each, under its one header,
-   * instead of `render`. Used for "A + B" inputs, so the parts line up in every row.
-   */
-  cells?: ((row: R) => ReactNode)[];
-  /** Columns that identify a row (shard, inputs, result) always stay visible. */
-  alwaysVisible?: boolean;
-}
-
-/**
- * Everything that makes one tab: its data side (rows, filters, sort keys: `TableModel`, which the
- * profit worker runs) plus its texts and columns.
- */
-export interface TableConfig<R> extends TableModel<R> {
-  label: string;
-  icon: LucideIcon;
-  description: string;
-  /** The columns; their `sortValue` comes from the model's `sortKeys`. */
-  columns: (loaded: Loaded, openBook: OpenBook) => ColumnDef<R>[];
-  searchPlaceholder: string;
-  emptyText: string;
-  /** A line above the table, from the model's `totals` over all rows. */
-  summary?: (totals: Record<string, number>) => ReactNode;
-  /** With it, a row can be clicked open to show this below it (e.g. a fusion tree). */
-  details?: (row: R, loaded: Loaded, settings: MarketSettings) => ReactNode;
 }

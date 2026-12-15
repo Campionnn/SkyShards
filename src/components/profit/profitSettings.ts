@@ -52,7 +52,7 @@ export interface ProfitSettings {
   activeTab: TableId;
   /** Fusions: One fusion or Best path (P6.4). */
   fusionsView: FusionsView;
-  /** Switched-off columns, as "table:column" keys (see columnKey). */
+  /** Switched-off columns, as "table:column" keys. */
   hiddenColumns: string[];
   /** Column order per tab, as column ids; tabs or columns missing here keep their default place. */
   columnOrder: Partial<Record<TableId, string[]>>;

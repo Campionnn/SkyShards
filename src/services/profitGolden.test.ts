@@ -1,11 +1,20 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DEFAULT_PROFIT_SETTINGS, type ProfitSettings } from "../components/profit/profitSettings";
-import { chainTable, farmFusionTable, farmingTable, flipTable, fusionTable, inventoryTable } from "../components/profit/tables";
-import { PAGE_SIZE, filterRows, orderColumns, sortRows } from "../components/profit/tableState";
+import {
+  chainModel as chainTable,
+  farmFusionModel as farmFusionTable,
+  farmingModel as farmingTable,
+  flipModel as flipTable,
+  fusionModel as fusionTable,
+  inventoryModel as inventoryTable,
+  type TableModel,
+} from "../components/profit/tableModels";
+import { PAGE_SIZE, filterRows, sortRowsBy } from "../components/profit/tableState";
 import { computeView, createProfitServer, type ProfitResponse, type ViewQuery } from "../components/profit/tableView";
 import { TAX_PRESETS, taxMultiplierFrom } from "../components/profit/tax";
-import type { Loaded, TableConfig } from "../components/profit/types";
+import type { Loaded } from "../components/profit/types";
+import { COLUMN_SPECS } from "../features/profits/columnSpecs";
 import type { CalculationFormData } from "../schemas";
 import { loadFusionJson } from "../test/fixtures";
 import type { ElectionData } from "../types/hypixelApiTypes";
@@ -34,7 +43,7 @@ import {
  * The snapshot goes through the page's own load path: DataService fetches it (fetch is stubbed
  * for the Bazaar URL only), CalculationService builds the Ironman rates from the real
  * public/*.json, the market is assembled exactly like ProfitPage.tsx:121-182, and each tab is
- * built, filtered and sorted with its TableConfig and the tableState helpers like ActiveTable.
+ * built, filtered and sorted with its TableModel and the tableState helpers like the page (since P6.4 in the profit worker).
  * The snapshots are the first page (PAGE_SIZE rows) a player sees with the default filters.
  *
  * These pin TODAY's numbers, including behaviour the review in
@@ -216,12 +225,12 @@ const inventoryLine = (data: Data, r: InventoryRow) =>
 type ScenarioState = Awaited<ReturnType<typeof loadScenario>>;
 
 /**
- * ActiveTable.tsx:76-105 with no search, "Only profitable" on (its default) and the scenario's
+ * The page's first page (before P6.2: ActiveTable.tsx) with no search, "Only profitable" on (its default) and the scenario's
  * filters, sorted by the tab's default column. `filters: false` shows every row, as with the
  * filters switched off (for pinning one particular row).
  */
 const firstPage = <R extends { volume: number }>(
-  config: TableConfig<R>,
+  config: TableModel<R>,
   { loaded, market, settings }: ScenarioState,
   line: (row: R) => string,
   { limit = PAGE_SIZE, where = () => true, filters = true }: { limit?: number; where?: (row: R) => boolean; filters?: boolean } = {},
@@ -235,11 +244,8 @@ const firstPage = <R extends { volume: number }>(
     minVolume: filters ? settings.minVolume : 0,
     maxSpreadPercent: filters && config.spreadOf ? settings.maxSpreadPercent : 0,
   }).filter(where);
-  const columns = orderColumns(
-    config.columns(loaded, () => undefined),
-    settings.columnOrder[config.id],
-  );
-  const sorted = sortRows(filtered, { column: config.initialSort, direction: "desc" }, columns);
+  const sortKey = config.sortKeys[config.initialSort];
+  const sorted = sortRowsBy(filtered, "desc", (row) => sortKey(row, loaded.data));
   return [
     `${config.id}: ${rows.length} rows, ${filtered.length} shown, sorted by ${config.initialSort} desc (tax ${market.taxPercent} %, share ${market.marketShare})`,
     ...sorted.slice(0, limit).map(line),
@@ -319,16 +325,22 @@ scenario(
 describe("sorting by any column (defaults, no filters)", () => {
   const state = useScenario({});
 
-  /** The first rows (by row key) each sortable column puts on top, both ways: pins every column's sort key. */
-  const sortTops = <R extends { volume: number }>(config: TableConfig<R>): string[] => {
+  /**
+   * The first rows (by row key) each sortable column puts on top, both ways: pins every column's sort key. Columns in
+   * the tables' own order (COLUMN_SPECS: today's column lists), sortable when the model has a sort key for them.
+   */
+  const sortTops = <R extends { volume: number }>(config: TableModel<R>): string[] => {
     const { loaded, market } = state.current;
     const rows = config.rows(loaded, market);
-    return config
-      .columns(loaded, () => undefined)
-      .filter((column) => column.sortValue)
+    return COLUMN_SPECS[config.id]
+      .filter((column) => Object.hasOwn(config.sortKeys, column.id))
       .map((column) => {
+        const sortKey = config.sortKeys[column.id];
         const top = (direction: "asc" | "desc", count: number) =>
-          sortRows(rows, { column: column.id, direction }, [column]).slice(0, count).map(config.rowKey).join(", ");
+          sortRowsBy(rows, direction, (row) => sortKey(row, loaded.data))
+            .slice(0, count)
+            .map(config.rowKey)
+            .join(", ");
         return `${column.id}: desc ${top("desc", 3)} | asc ${top("asc", 2)}`;
       });
   };
@@ -341,7 +353,7 @@ describe("sorting by any column (defaults, no filters)", () => {
       flips: flipTable,
       farmFusions: farmFusionTable,
       inventory: inventoryTable,
-    }[tab] as unknown as TableConfig<{ volume: number }>;
+    }[tab] as unknown as TableModel<{ volume: number }>;
     expect(sortTops(config)).toMatchSnapshot();
   });
 });
@@ -467,7 +479,7 @@ describe("profit worker (P6.2): the same rows as building them on the page", () 
 
   it.each(Object.keys(TABS) as (keyof typeof TABS)[])("%s, defaults and Buy order + Sell offer", (tab) => {
     for (const s of [state.current, patient.current]) {
-      const config = TABS[tab] as unknown as TableConfig<{ volume: number }>;
+      const config = TABS[tab] as unknown as TableModel<{ volume: number }>;
       const page = firstPage(config, s, config.rowKey);
       const view = viewOf(s, tab);
       expect(view.rows.map((row) => config.rowKey(row as { volume: number }))).toEqual(page.slice(1));
@@ -481,11 +493,7 @@ describe("profit worker (P6.2): the same rows as building them on the page", () 
     const rows = config.rows(s.loaded, s.market);
     const lowerNames = new Map(Object.entries(s.loaded.data.shards).map(([id, shard]) => [id, shard.name.toLowerCase()]));
     const filtered = filterRows(rows, config, { query: "salmon", lowerNames, onlyProfitable: false, minVolume: 0, maxSpreadPercent: 0 });
-    const expected = sortRows(
-      filtered,
-      { column: "cost", direction: "asc" },
-      config.columns(s.loaded, () => undefined),
-    ).slice(0, 10);
+    const expected = sortRowsBy(filtered, "asc", (row) => config.sortKeys.cost(row, s.loaded.data)).slice(0, 10);
     const view = viewOf(s, "fusions", {
       query: "  Salmon ",
       onlyProfitable: false,
