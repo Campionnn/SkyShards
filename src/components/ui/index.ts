@@ -65,6 +65,28 @@ export {
   type ListRowButtonProps,
   type RemovableChipProps,
 } from "./RowButtons";
+// Tables (the Profits revamp, P6.4): the data table, its phone list, the Columns and sort menus, the paging footer.
+export { DataTable, PagingFooter, type DataTableProps, type PagingFooterProps } from "./DataTable";
+export { DataList, type DataListProps } from "./DataList";
+export { ColumnsMenu, type ColumnsMenuProps } from "./ColumnsMenu";
+export { SortMenu, type SortMenuProps } from "./SortMenu";
+export {
+  ariaSortOf,
+  DATA_PAGE_SIZE,
+  isColumnLocked,
+  moveColumnBy,
+  moveColumnId,
+  nextSort,
+  pagingActions,
+  shownColumns,
+  sortArrow,
+  sortMenuLabel,
+  type DataColumn,
+  type DataColumnInfo,
+  type DataListRowParts,
+  type DataSort,
+  type DataSortDirection,
+} from "./dataTableRules";
 
 export { ToastProvider } from "./Toast";
 export { useToast, type ToastAction } from "./toastContext";
