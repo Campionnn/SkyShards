@@ -95,7 +95,5 @@ export { useToast, type ToastAction } from "./toastContext";
 // until every caller is migrated; the design guard keeps them in PENDING.
 /** @deprecated use `InfoHint` (explanations), `KitTooltip` (name + shortcut) or a native `title`. */
 export { Tooltip } from "./Tooltip";
-/** @deprecated use `Switch` (with an accessible `label`). */
-export { ToggleSwitch } from "./ToggleSwitch";
 /** @deprecated use `Pill`. */
 export { RecipeCountBadge } from "./RecipeCountBadge";
