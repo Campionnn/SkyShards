@@ -19,7 +19,7 @@ type Arranged = { ordered: ProfitColumn[]; visible: ProfitColumn[] };
 
 export const ProfitsPage = () => {
   const page = useRef<HTMLDivElement>(null);
-  const { phone } = useContentWidth(page);
+  const { phone, width } = useContentWidth(page);
   const state = useProfitsState();
   const market = useProfitsMarket(state.settings);
   const { loaded } = market;
@@ -61,7 +61,7 @@ export const ProfitsPage = () => {
   return (
     <div ref={page} className="@container/prf min-w-0 pb-2" data-prf-page>
       <ProfitsContext.Provider value={api}>
-        <ProfitsShell moves={moves} />
+        <ProfitsShell moves={moves} width={width} />
       </ProfitsContext.Provider>
     </div>
   );
