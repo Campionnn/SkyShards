@@ -129,7 +129,8 @@ export const chainsFor = (loaded: Loaded, settings: MarketSettings): ChainResult
 export const chainModel: TableModel<ChainRow> = {
   id: "chains",
   rows: (loaded, settings) => chainsFor(loaded, settings).rows,
-  initialSort: "profit",
+  // Profit/h like every other view (owner, P6.4 gate 2: "Best path" ranks by Profit/h; Profit/shard sits next to it).
+  initialSort: "profitPerHour",
   rowKey: (row) => row.outputId,
   shardIdsOf: (row) => [row.outputId, ...row.materials.keys()],
   profitOf: (row) => row.profit,
