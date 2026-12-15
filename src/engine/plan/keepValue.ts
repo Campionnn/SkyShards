@@ -19,6 +19,9 @@ export interface KeepValueInputs {
   sellPrices?: Readonly<Record<ShardId, number>>;
 }
 
+/** A sell price the keep value can use: listed, finite and positive. */
+const sellable = (price: number | undefined): price is number => price !== undefined && Number.isFinite(price) && price > 0;
+
 /**
  * λ, the value of keeping one owned unit (calculator-audit §2.6 Stage B, decision D5),
  * in the plan's cost units:
@@ -33,9 +36,19 @@ export const keepValues = ({ minCosts, freelyUsable, share, coinMode, sellPrices
     if (freelyUsable.has(shard)) return 0;
     if (coinMode) {
       const price = sellPrices?.[shard];
-      if (price !== undefined && Number.isFinite(price) && price > 0) return price * (1 - BAZAAR_SALE_TAX);
+      if (sellable(price)) return price * (1 - BAZAAR_SALE_TAX);
     }
     const minCost = minCosts.get(shard) ?? Infinity;
     return Number.isFinite(minCost) ? share * minCost : 0;
   };
+};
+
+/** Which rule `keepValues` prices a shard by: "maxed" (its fusion line is maxed: 0), "sell" (coin mode, its sell price after tax), "share" (of its min cost). */
+export type KeepValueSource = "maxed" | "sell" | "share";
+
+/** The branch `keepValues` takes for `shard` (for texts that say what a spare shard was counted at). */
+export const keepValueSource = ({ freelyUsable, coinMode, sellPrices }: KeepValueInputs, shard: ShardId): KeepValueSource => {
+  if (freelyUsable.has(shard)) return "maxed";
+  if (coinMode && sellable(sellPrices?.[shard])) return "sell";
+  return "share";
 };

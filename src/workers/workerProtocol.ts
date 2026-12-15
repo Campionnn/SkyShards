@@ -1,6 +1,7 @@
 import type { GroupedAlternatives } from "../engine/alternatives";
 import type { ShardFusionLine } from "../engine/engine";
 import type { RecipeOptionCost, ShardRecipes } from "../engine/recipeOptions";
+import type { ShardUses } from "../engine/shardUses";
 import type { AttributeOptimization } from "../services/attributeOptimizer";
 import type {
   AlternativeSelectionContext,
@@ -33,8 +34,9 @@ export type CalculationTarget = { shard: string; quantity: number };
  * Independent lanes of work. A new request supersedes the previous one on its channel
  * (latest request wins); requests on different channels don't affect each other.
  * `sheet`: the global ShardSheet, open next to the calculator's modals and inspector.
+ * `recipes`: the Recipes page's ranking, so a sheet peek or the inspector opened over it never cancels it.
  */
-export type EngineChannel = "calculation" | "alternatives" | "optimizer" | "sheet";
+export type EngineChannel = "calculation" | "alternatives" | "optimizer" | "sheet" | "recipes";
 
 interface JobBase {
   params: CalculationParams;
@@ -88,6 +90,13 @@ export type EngineJob =
    * don't change them). Own channel, so opening a sheet never cancels the override modal or the inspector.
    */
   | (JobBase & { kind: "shardSheet"; shardId: string })
+  /**
+   * The Recipes page's "What can you make with X" (engine/shardUses): every recipe that takes `shardId` (mirrored pairs
+   * once), priced per result shard with nothing owned and with your X at its keep value (the valuation the calculator's
+   * Use Inventory jobs carry: `ownedAttributes`, the "Value of spare shards" share, coin-mode sell prices), plus each
+   * result's usual way, the calculator's pick and its Bazaar price. Own channel "recipes".
+   */
+  | (JobBase & InventoryValuation & { kind: "shardUses"; shardId: string })
   /** "Optimize Inventory" (services/attributeOptimizer on engine/plan). Long: reports progress and stops when cancelled. */
   | (JobBase &
       InventoryValuation & {
@@ -107,6 +116,7 @@ export const CHANNEL_OF_JOB: Record<EngineJobKind, EngineChannel> = {
   alternatives: "alternatives",
   recipeOptions: "alternatives",
   shardSheet: "sheet",
+  shardUses: "recipes",
   optimize: "optimizer",
 };
 
@@ -137,6 +147,7 @@ export type EngineResult =
   | (ResultBase & { kind: "alternatives"; alternatives: GroupedAlternatives })
   | (ResultBase & { kind: "recipeOptions"; options: RecipeOptionCost[] })
   | (ResultBase & ShardRecipes & { kind: "shardSheet"; line: ShardFusionLine })
+  | (ResultBase & ShardUses & { kind: "shardUses" })
   | (ResultBase & { kind: "optimize"; plan: AttributeOptimization });
 
 export type EngineResultFor<K extends EngineJobKind> = Extract<EngineResult, { kind: K }>;

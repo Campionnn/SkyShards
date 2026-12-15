@@ -16,7 +16,11 @@ import { keepValues, planTargets, projectTree, type PlanContext } from "./plan";
 import { computeFreelyUsableShards } from "../utilities";
 import { buildFusionGraph } from "../utilities/fusionLines";
 import { fusionDataToData } from "../utilities/fusionGraphLayout";
-import type { Data } from "../types/types";
+import { categorizeAndGroupRecipes, type PairRecipe } from "../utilities/recipeUtils";
+import { areRecipesEqual, calculateMultipliers, getDirectCost, getEffectiveOutputQuantity } from "../services/fusionMath";
+import type { Data, FusionJson } from "../types/types";
+import { BAZAAR_SALE_TAX } from "./plan/keepValue";
+import { recipeUses, type ShardUse } from "./shardUses";
 
 /**
  * The persistent engine (P3.1) against today's services: for the same inputs it must
@@ -429,6 +433,288 @@ describe("recipe options and saved overrides (P3.7)", () => {
   });
 });
 
+describe("shardUses: the Recipes page's “What can you make with X” (S6)", () => {
+  const GROVE = "C1";
+  const TIAMAT = "L6";
+  const ANANKE = "L24";
+  type UsesJob = Extract<EngineJob, { kind: "shardUses" }>;
+  const usesJob = (params: CalculationParams, shardId: string, extra: Partial<UsesJob> = {}): UsesJob => ({
+    kind: "shardUses",
+    params,
+    overrides: [],
+    shardId,
+    ownedAttributes: new Map(),
+    keepValueShare: 0.25,
+    ...extra,
+  });
+
+  /** recipeUtils' identity of a recipe: output, inputs in either order, output quantity. */
+  const keyOf = (output: string, a: string, b: string, quantity: number) => `${output}:${[a, b].sort().join("+")}x${quantity}`;
+  const keyOfUse = ({ output, recipe }: Pick<ShardUse, "output" | "recipe">) => keyOf(output, recipe.inputs[0], recipe.inputs[1], recipe.outputQuantity);
+
+  /** Today's input-mode list (pages/RecipePage getInputRecipes) grouped by recipeUtils: the recipes the page shows, deduplicated. */
+  const pageRecipes = (fusion: FusionJson, shardId: string): string[] => {
+    const pairs: PairRecipe[] = [];
+    for (const [output, byQuantity] of Object.entries(fusion.recipes)) {
+      for (const [quantity, list] of Object.entries(byQuantity)) {
+        for (const [input1, input2] of list) {
+          if (input1 === shardId || input2 === shardId) pairs.push({ input1, input2, quantity: parseInt(quantity, 10), output });
+        }
+      }
+    }
+    const grouped = categorizeAndGroupRecipes(pairs, fusion);
+    return [...grouped.special, ...grouped.id, ...grouped.chameleon].flatMap((group) =>
+      group.recipes.map((r) => keyOf(r.output, r.input1, r.input2, r.quantity)),
+    );
+  };
+
+  /** Normal's sell prices for the tests: 80 % of the stand-in buy prices, plus Tiamat (not sold) at a fixed price. */
+  const sellPricesFor = (): Record<string, number> => ({
+    ...Object.fromEntries(Object.entries(coinValueRates()).map(([id, price]) => [id, Math.round(price * 0.8)])),
+    [TIAMAT]: 250_000,
+  });
+
+  /**
+   * The approved mockup's arithmetic (src/dev-local/recMock/pricing.ts, the reference): λ as the calculator values a spare
+   * shard, capped at X's min cost; per recipe, recipeOptions' unitCost − (minCost(X) − λ) × fuse(X) × copies / effective output.
+   */
+  const mockupLambda = (params: CalculationParams, minX: number, share: number, sell: number | undefined): number => {
+    const cap = (value: number) => (Number.isFinite(minX) && value > minX ? minX : value);
+    if (params.rateAsCoinValue) {
+      if (sell !== undefined && Number.isFinite(sell) && sell > 0) return cap(sell * (1 - BAZAAR_SALE_TAX));
+      return cap(0.25 * minX);
+    }
+    return cap(share * minX);
+  };
+
+  const CASES = [
+    { profile: "ironman", params: PROFILES.ironman, sellPrices: undefined },
+    { profile: "normal", params: PROFILES.coin, sellPrices: sellPricesFor() },
+  ] as const;
+
+  it("runs on its own channel", () => {
+    expect(CHANNEL_OF_JOB.shardUses).toBe("recipes");
+    expect(Object.entries(CHANNEL_OF_JOB).filter(([, channel]) => channel === "recipes")).toEqual([["shardUses", "recipes"]]);
+  });
+
+  it("lists every recipe that takes X once, exactly the recipes the page groups (recipeUtils' dedup), results in first-use order", async () => {
+    const engine = new Engine(engineData);
+    for (const shardId of [GROVE, ANANKE, TIAMAT]) {
+      const { result } = await run(engine, usesJob(PROFILES.ironman, shardId));
+      const keys = result.uses.map(keyOfUse);
+      const expected = pageRecipes(engineData.fusionJson, shardId);
+      expect(keys.length, shardId).toBe(expected.length);
+      expect(new Set(keys).size, shardId).toBe(keys.length);
+      expect([...keys].sort(), shardId).toEqual([...expected].sort());
+      for (const use of result.uses) {
+        expect(use.recipe.inputs, shardId).toContain(shardId);
+        expect(use.partner).toBe(use.recipe.inputs[0] === shardId ? use.recipe.inputs[1] : use.recipe.inputs[0]);
+        expect(engineData.recipes[use.output]).toContain(use.recipe);
+      }
+      expect([...result.results.keys()]).toEqual([...new Set(result.uses.map((use) => use.output))]);
+    }
+    const grove = await run(engine, usesJob(PROFILES.ironman, GROVE));
+    const groveResults = new Set(
+      Object.entries(engineData.fusionJson.recipes).flatMap(([output, byQuantity]) =>
+        Object.values(byQuantity)
+          .flat()
+          .some((pair) => pair.includes(GROVE))
+          ? [output]
+          : [],
+      ),
+    );
+    expect(grove.result.results.size).toBe(groveResults.size);
+    expect(grove.result.results.size).toBeGreaterThan(100);
+  });
+
+  it("counts a mirrored pair once (B + A beside A + B, or the same pair twice), keeping the first in data order", () => {
+    const fusion = structuredClone(engineData.fusionJson);
+    const [output, quantity] = Object.entries(fusion.recipes)
+      .flatMap(([out, byQuantity]) => Object.keys(byQuantity).map((q) => [out, q] as const))
+      .find(([out, q]) => fusion.recipes[out][q].some(([a, b]) => a !== b && (a === GROVE || b === GROVE)))!;
+    const list = fusion.recipes[output][quantity];
+    const first = list.find(([a, b]) => a !== b && (a === GROVE || b === GROVE))!;
+    list.push([first[1], first[0]], [first[0], first[1]]);
+
+    const mirrored = createEngineData(fusion, engineData.defaultRates);
+    const index = recipeUses(mirrored.recipes);
+    expect(recipeUses(mirrored.recipes)).toBe(index);
+    expect(recipeUses(engineData.recipes)).not.toBe(index);
+    const uses = index.get(GROVE)!;
+    expect(uses).toHaveLength(recipeUses(engineData.recipes).get(GROVE)!.length);
+    expect(uses.map(keyOfUse).sort()).toEqual(pageRecipes(fusion, GROVE).sort());
+    const kept = uses.filter((use) => use.output === output && keyOfUse(use) === keyOf(output, first[0], first[1], Number(quantity)));
+    expect(kept).toHaveLength(1);
+    expect(kept[0].recipe.inputs).toEqual(first);
+    // The partner lists the pair once too.
+    const partner = first[0] === GROVE ? first[1] : first[0];
+    expect(index.get(partner)!.filter((use) => use.output === output && keyOfUse(use) === keyOfUse(kept[0]))).toHaveLength(1);
+  });
+
+  for (const { profile, params, sellPrices } of CASES) {
+    it(`prices every use and result like the mockup: unitCost, held (X at the keep value), xPerShard, best, chosen, Bazaar — ${profile}`, async () => {
+      const engine = new Engine(engineData);
+      const ctx = engine.context(params, []).context;
+      const { craftPenalty, crocodileMultiplier } = calculateMultipliers(params);
+      for (const shardId of [GROVE, ANANKE, TIAMAT]) {
+        const { result } = await run(engine, usesJob(params, shardId, { sellPrices }));
+        const minX = ctx.minCosts.get(shardId)!;
+        const fuseX = ctx.data.shards[shardId].fuse_amount;
+        const lambda = mockupLambda(params, minX, 0.25, sellPrices?.[shardId]);
+        expect(result.minCost, shardId).toBe(minX);
+        expect(Number.isFinite(minX), shardId).toBe(true);
+        expect(result.keepValue, shardId).toBe(lambda);
+        expect(result.keepSource, shardId).toBe(params.rateAsCoinValue && sellPrices?.[shardId] ? "sell" : "share");
+
+        // One recipeOptions per result, as the mockup asks: its unit costs, its first option (the result's usual way).
+        const optionsOf = new Map([...result.results.keys()].map((output) => [output, recipeOptions(ctx, { shardId: output, currentRecipe: null })]));
+        let compared = 0;
+        for (const use of result.uses) {
+          const option = optionsOf.get(use.output)!.find((o) => o.recipe === use.recipe)!;
+          expect(use.unitCost, keyOfUse(use)).toBe(option.unitCost);
+          const copies = Number(use.recipe.inputs[0] === shardId) + Number(use.recipe.inputs[1] === shardId);
+          const effective = getEffectiveOutputQuantity(use.recipe, crocodileMultiplier);
+          const subtraction = option.unitCost - ((minX - lambda) * fuseX * copies) / effective;
+          const mockup = Number.isFinite(subtraction) ? Math.max(0, subtraction) : Infinity;
+          if (Number.isFinite(mockup)) {
+            expect(Math.abs(use.held - mockup), keyOfUse(use)).toBeLessThanOrEqual(1e-9 * Math.max(1, mockup));
+            compared++;
+          } else {
+            expect(use.held, keyOfUse(use)).toBe(Infinity);
+          }
+          expect(use.held).toBeLessThanOrEqual(use.unitCost * (1 + 1e-12));
+          expect(use.xPerShard).toBe((fuseX * copies) / effective);
+          // Held, written out: the partner at its min cost (nothing when it is X again), every X at λ.
+          const partnerCost = use.partner === shardId ? 0 : ctx.minCosts.get(use.partner)! * ctx.data.shards[use.partner].fuse_amount;
+          expect(use.held).toBe((partnerCost + lambda * fuseX * copies + craftPenalty) / effective);
+        }
+        expect(compared, shardId).toBeGreaterThan(result.uses.length / 2);
+
+        for (const [output, way] of result.results) {
+          const [first] = optionsOf.get(output)!;
+          expect(way.best.unitCost, output).toBe(first.unitCost);
+          expect(way.best.recipe, output).toBe(first.recipe);
+          expect(way.chosen, output).toBe(ctx.choices.get(output)!.recipe);
+          const direct = getDirectCost(ctx.data.shards[output], params.rateAsCoinValue);
+          expect(way.bazaar, output).toBe(params.rateAsCoinValue && Number.isFinite(direct) ? direct : null);
+        }
+      }
+    });
+  }
+
+  it("X + X: both copies are yours (at λ), nothing else to pay for but the fusion", async () => {
+    const engine = new Engine(engineData);
+    for (const { params, sellPrices } of CASES) {
+      const ctx = engine.context(params, []).context;
+      const { craftPenalty, crocodileMultiplier } = calculateMultipliers(params);
+      for (const shardId of [GROVE, ANANKE, TIAMAT]) {
+        const { result } = await run(engine, usesJob(params, shardId, { sellPrices }));
+        const doubles = result.uses.filter((use) => use.recipe.inputs[0] === shardId && use.recipe.inputs[1] === shardId);
+        expect(doubles.length, shardId).toBeGreaterThan(0);
+        const fuseX = ctx.data.shards[shardId].fuse_amount;
+        for (const use of doubles) {
+          const effective = getEffectiveOutputQuantity(use.recipe, crocodileMultiplier);
+          expect(use.partner).toBe(shardId);
+          expect(use.xPerShard).toBe((2 * fuseX) / effective);
+          expect(use.held).toBe((result.keepValue * fuseX * 2 + craftPenalty) / effective);
+          expect(use.unitCost).toBe((result.minCost * fuseX + result.minCost * fuseX + craftPenalty) / effective);
+        }
+      }
+    }
+  });
+
+  it("values X as the calculator does: the share of its min cost, its sell price after tax, never above its min cost, 0 once its line is maxed", async () => {
+    const engine = new Engine(engineData);
+    const ironman = engine.context(PROFILES.ironman, []).context;
+    const half = await run(engine, usesJob(PROFILES.ironman, GROVE, { keepValueShare: 0.5 }));
+    expect(half.result).toMatchObject({ keepSource: "share", keepValue: 0.5 * ironman.minCosts.get(GROVE)! });
+
+    const normal = engine.context(PROFILES.coin, []).context;
+    const minTiamat = normal.minCosts.get(TIAMAT)!;
+    const sold = await run(engine, usesJob(PROFILES.coin, TIAMAT, { sellPrices: { [TIAMAT]: minTiamat / 2 } }));
+    expect(sold.result).toMatchObject({ keepSource: "sell", keepValue: (minTiamat / 2) * (1 - BAZAAR_SALE_TAX) });
+    // Sells for more than another one costs: counted at what another one costs, so held = the usual unit cost.
+    const dear = await run(engine, usesJob(PROFILES.coin, TIAMAT, { sellPrices: { [TIAMAT]: minTiamat * 10 } }));
+    expect(dear.result).toMatchObject({ keepSource: "sell", keepValue: minTiamat });
+    for (const use of dear.result.uses) {
+      if (Number.isFinite(use.unitCost)) expect(Math.abs(use.held - use.unitCost)).toBeLessThanOrEqual(1e-9 * use.unitCost);
+    }
+    // Normal without a sell price for X: the share covers it (the calculator passes 0.25 there).
+    const unsold = await run(engine, usesJob(PROFILES.coin, ANANKE, { sellPrices: {} }));
+    expect(unsold.result).toMatchObject({ keepSource: "share", keepValue: 0.25 * normal.minCosts.get(ANANKE)! });
+
+    // Every fusion line maxed: X has nothing left to be kept for.
+    const maxedAll = new Map(Object.keys(engineData.fusionJson.shards).map((id) => [id, maxQuantityForRarity(engineData.fusionJson.shards[id].rarity)]));
+    const { craftPenalty, crocodileMultiplier } = calculateMultipliers(PROFILES.ironman);
+    const maxed = await run(engine, usesJob(PROFILES.ironman, GROVE, { ownedAttributes: maxedAll }));
+    expect(maxed.result).toMatchObject({ keepSource: "maxed", keepValue: 0 });
+    expect(ironman.freelyUsable(maxedAll).has(GROVE)).toBe(true);
+    for (const use of maxed.result.uses) {
+      const partnerCost = use.partner === GROVE ? 0 : ironman.minCosts.get(use.partner)! * ironman.data.shards[use.partner].fuse_amount;
+      expect(use.held).toBe((partnerCost + craftPenalty) / getEffectiveOutputQuantity(use.recipe, crocodileMultiplier));
+    }
+  });
+
+  it("reads the calculator's pick with recipe overrides, and stays finite on Normal when X itself isn't sold", async () => {
+    const engine = new Engine(engineData);
+    const plain = await run(engine, usesJob(PROFILES.ironman, GROVE));
+    const [output, way] = [...plain.result.results].find(([id]) => engineData.recipes[id].length > 1)!;
+    const pin = engineData.recipes[output].find((recipe) => !areRecipesEqual(recipe, way.chosen))!;
+    const pinned = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: output, recipe: pin }] }));
+    expect(pinned.stats.contextCreated).toBe(true);
+    expect(pinned.result.results.get(output)!.chosen).toBe(pin);
+    const direct = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: output, recipe: null }] }));
+    expect(direct.result.results.get(output)!.chosen).toBeNull();
+
+    // Normal, X not sold and not made (a shard no recipe makes, its price removed): the mockup's subtraction has nothing to
+    // subtract from; held still prices the partner.
+    const unsold = Object.keys(engineData.fusionJson.shards).find(
+      (id) => (engineData.recipes[id]?.length ?? 0) === 0 && (recipeUses(engineData.recipes).get(id)?.length ?? 0) > 0,
+    )!;
+    expect(unsold).toBeDefined();
+    const customRates = Object.fromEntries(Object.entries(coinValueRates()).filter(([id]) => id !== unsold));
+    const params = makeParams({ rateAsCoinValue: true, customRates, craftPenalty: 1000 });
+    const ctx = engine.context(params, []).context;
+    const { result } = await run(engine, usesJob(params, unsold, { sellPrices: {} }));
+    expect(result.minCost).toBe(Infinity);
+    expect(result.keepValue).toBe(0);
+    expect(result.uses.every((use) => use.unitCost === Infinity)).toBe(true);
+    const partnersPriced = result.uses.filter((use) => use.partner !== unsold && Number.isFinite(ctx.minCosts.get(use.partner)!));
+    expect(partnersPriced.length).toBeGreaterThan(0);
+    for (const use of partnersPriced) expect(Number.isFinite(use.held), keyOfUse(use)).toBe(true);
+  });
+
+  it("answers an unknown shard with nothing", async () => {
+    const { result } = await run(new Engine(engineData), usesJob(PROFILES.ironman, "not-a-shard"));
+    expect(result).toMatchObject({ minCost: Infinity, keepValue: 0, keepSource: "share", uses: [] });
+    expect(result.results.size).toBe(0);
+  });
+
+  it("is fast: in=grove (every result) well under 100 ms on a solved context, the index built once per recipe graph", async () => {
+    const engine = new Engine(engineData);
+    engine.context(PROFILES.ironman, []);
+    engine.context(PROFILES.coin, []);
+    // A fresh recipe graph: the first job also builds its reverse index.
+    const fresh = createEngineData(loadFusionJson(), loadDefaultRates());
+    const freshEngine = new Engine(fresh);
+    freshEngine.context(PROFILES.ironman, []);
+    const cold = await run(freshEngine, usesJob(PROFILES.ironman, GROVE));
+    expect(cold.stats.contextCreated).toBe(false);
+    expect(cold.stats.ms).toBeLessThan(250);
+
+    for (const { params, sellPrices } of CASES) {
+      const timings: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        const { result, stats } = await run(engine, usesJob(params, GROVE, { sellPrices }));
+        expect(stats.contextCreated).toBe(false);
+        expect(result.results.size).toBeGreaterThan(100);
+        timings.push(stats.ms);
+      }
+      expect(Math.min(...timings)).toBeLessThan(50);
+    }
+  });
+});
+
 describe("contexts", () => {
   const params = PROFILES.ironman;
 
@@ -536,6 +822,17 @@ describe("contexts", () => {
       { kind: "single", params: CYCLE_PARAMS, overrides: cycleOverrides, target: "C1", quantity: 100 },
       { kind: "shardSheet", params: PROFILES.coin, overrides: [], shardId: "L15" },
       { kind: "shardSheet", params: CYCLE_PARAMS, overrides: cycleOverrides, shardId: "C1" },
+      { kind: "shardUses", params: PROFILES.ironman, overrides: [], shardId: "C1", ownedAttributes: new Map(), keepValueShare: 0.25 },
+      {
+        kind: "shardUses",
+        params: PROFILES.coin,
+        overrides: [],
+        shardId: "L6",
+        ownedAttributes: new Map([["C1", 64]]),
+        keepValueShare: 0.25,
+        sellPrices: coinValueRates(),
+      },
+      { kind: "shardUses", params: CYCLE_PARAMS, overrides: cycleOverrides, shardId: "C4", ownedAttributes: new Map(), keepValueShare: 0.5 },
       {
         kind: "plan",
         params: PROFILES.maxed,

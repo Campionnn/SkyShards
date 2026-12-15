@@ -12,17 +12,20 @@ import { recipeOptions, shardRecipes } from "./recipeOptions";
 import { EngineContext, contextKey } from "./context";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
-import { keepValues, planTargets, projectTree, type Plan } from "./plan";
+import { keepValues, planTargets, projectTree, type KeepValueInputs, type Plan } from "./plan";
+import { shardUses } from "./shardUses";
+
+/** What a job's owned shards are valued by (decision D5): see engine/plan/keepValue.ts. */
+const keepInputsFor = (context: EngineContext, { ownedAttributes, keepValueShare, sellPrices }: InventoryValuation): KeepValueInputs => ({
+  minCosts: context.minCosts,
+  freelyUsable: context.freelyUsable(ownedAttributes),
+  share: keepValueShare,
+  coinMode: context.params.rateAsCoinValue,
+  sellPrices,
+});
 
 /** λ per owned shard for a job (decision D5): see engine/plan/keepValue.ts. */
-const keepValueFor = (context: EngineContext, { ownedAttributes, keepValueShare, sellPrices }: InventoryValuation) =>
-  keepValues({
-    minCosts: context.minCosts,
-    freelyUsable: context.freelyUsable(ownedAttributes),
-    share: keepValueShare,
-    coinMode: context.params.rateAsCoinValue,
-    sellPrices,
-  });
+const keepValueFor = (context: EngineContext, job: InventoryValuation) => keepValues(keepInputsFor(context, job));
 
 /** One target's share of a plan as the result the calculator shows, with its projected tree. */
 const targetResult = (context: EngineContext, plan: Plan, t: number, remainingInventory: Map<string, number>): InventoryCalculationResult => {
@@ -242,6 +245,9 @@ export class Engine {
             line: shardFusionLine(fusionLineGraph(this.engineData), job.shardId),
             ...table,
           };
+
+        case "shardUses":
+          return { kind: "shardUses", ...shardUses(context, job.shardId, keepInputsFor(context, job)), ...table };
 
         case "optimize": {
           const planner = createOptimizerPlanner(context, {

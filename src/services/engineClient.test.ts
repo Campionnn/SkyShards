@@ -128,6 +128,28 @@ describe("engineClient", () => {
     client.dispose();
   });
 
+  it("the Recipes page's shardUses has its own channel: a sheet peek or the inspector opened meanwhile never cancels it", async () => {
+    const client = new EngineClient();
+    const uses = client.request({ kind: "shardUses", params: PARAMS, overrides: [], shardId: "C1", ownedAttributes: new Map(), keepValueShare: 0.25 });
+    const peek = client.request({ kind: "shardSheet", params: PARAMS, overrides: [], shardId: "R13" });
+    const inspector = client.request({ kind: "recipeOptions", params: PARAMS, overrides: [], shardId: "L6", currentRecipe: null });
+    const [outcome, sheet, options] = await Promise.all([uses, peek, inspector]);
+    expect(outcome.uses.length).toBeGreaterThan(0);
+    expect(outcome.results.size).toBeGreaterThan(0);
+    // Maps survive the trip; the shard table comes back as Data like every outcome.
+    expect(outcome.results).toBeInstanceOf(Map);
+    expect(outcome.data.shards.C1.name).toBe("Grove");
+    expect(sheet.options.length).toBeGreaterThan(0);
+    expect(options.options.length).toBeGreaterThan(0);
+
+    // A newer shardUses supersedes the older one (latest wins on its channel).
+    const stale = client.request({ kind: "shardUses", params: PARAMS, overrides: [], shardId: "L6", ownedAttributes: new Map(), keepValueShare: 0.25 });
+    const fresh = client.request({ kind: "shardUses", params: PARAMS, overrides: [], shardId: "L24", ownedAttributes: new Map(), keepValueShare: 0.25 });
+    await expectAborted(stale);
+    expect((await fresh).uses.every((use) => use.recipe.inputs.includes("L24"))).toBe(true);
+    client.dispose();
+  });
+
   it("stops a running optimizer when a newer plan is requested", async () => {
     const client = new EngineClient();
     const data = await CalculationService.getInstance().parseData(PARAMS);

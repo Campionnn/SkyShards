@@ -21,7 +21,9 @@ export type { EngineJob, EngineStats } from "../workers/workerProtocol";
  * (workers/engine.worker.ts), spawned on the first request, does all the work off the
  * main thread and keeps solved contexts between requests.
  *
- * Latest request wins, per channel (CHANNEL_OF_JOB): a new request rejects the one
+ * Latest request wins, per channel (CHANNEL_OF_JOB: "calculation", "alternatives" for the
+ * override modal and the inspector, "optimizer", "sheet" for the ShardSheet, "recipes" for
+ * the Recipes page's `shardUses`): a new request rejects the one
  * still pending on its channel with an AbortError and cancels it in the worker. At most
  * one request per channel is in the worker at a time; a newer one waits until the
  * cancelled one has ended, and only the newest waiting request is ever sent. Aborting a
