@@ -11,7 +11,7 @@ import { resolveShardParam } from "../links/shardLinks";
 import { ShardLabel } from "../shard/ShardLabel";
 import { BrowseShards } from "./BrowseShards";
 import { FilterField } from "./FilterField";
-import { useFocusRescue, useNamesOutOfTabOrder } from "./focus";
+import { useFocusRescue } from "./focus";
 import { countText, nameOf, questionOf, swapText } from "./format";
 import { HowHeadline, JumpChips, UseHeadline } from "./Headline";
 import { allRows, buildResult, countRecipes, type RecipeResult, type Side } from "./model";
@@ -177,8 +177,6 @@ export const RecipesPage = () => {
   const swapRef = useRef<HTMLButtonElement>(null);
   const fieldIn = useRef<HTMLInputElement>(null);
   const fieldOut = useRef<HTMLInputElement>(null);
-  const question = useRef<HTMLParagraphElement>(null);
-  useNamesOutOfTabOrder(question);
   const rescue = useFocusRescue();
   const fieldOf = (of: Side) => (of === "in" ? fieldIn.current : fieldOut.current);
   // After anything that swaps the page's content: keep focus near (the swap, then the filter, then the field).
@@ -266,10 +264,10 @@ export const RecipesPage = () => {
         </div>
         {showQuestion && (
           <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line pt-3" data-question-line>
-            <p ref={question} className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-title text-fg" data-question={side}>
+            <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-title text-fg" data-question={side}>
               <span>{questionOf(side)}</span>
               <span className="inline-flex items-center whitespace-nowrap">
-                <ShardLabel shardId={shardId} shards={fusion.shards} size="l" />?
+                <ShardLabel shardId={shardId} shards={fusion.shards} size="l" tabIndex={-1} />?
               </span>
             </p>
             <span className="text-secondary text-fg-meta tabular-nums" data-count>

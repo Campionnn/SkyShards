@@ -1,20 +1,8 @@
-import { useCallback, useLayoutEffect, type RefObject } from "react";
+import { useCallback } from "react";
 
-// Focus helpers for the Recipes page.
-// · Names that are not Tab stops: on a row's summary line (and the question, the headline) a shard name stays a button you
-//   can click (peek, right-click menu) but leaves the Tab order to the row's own button (one stop per row; the row's
-//   Shift+F10 menu lists its shards for keyboards).
-// · Focus rescue: an action that removes the focused control (filter ✕, Clear filter, Show less, the no-recipes button, a
-//   pick that swaps the page) hands focus to the obvious next control instead of letting it fall to <body>.
-
-/** Every shard name inside `ref` stays clickable but is not a Tab stop. Runs after every render (names come and go). */
-export const useNamesOutOfTabOrder = (ref: RefObject<HTMLElement | null>) => {
-  useLayoutEffect(() => {
-    ref.current?.querySelectorAll<HTMLButtonElement>("button[data-shard-label]").forEach((button) => {
-      if (button.tabIndex !== -1) button.tabIndex = -1;
-    });
-  });
-};
+// Focus rescue for the Recipes page: an action that removes the focused control (filter ✕, Clear filter, Show less, the
+// no-recipes button, a pick that swaps the page) hands focus to the obvious next control instead of letting it fall to
+// <body>. (Names that are not Tab stops: ShardLabel `tabIndex={-1}` on a row's summary line, the question, the headline.)
 
 const lost = () => !document.activeElement || document.activeElement === document.body;
 

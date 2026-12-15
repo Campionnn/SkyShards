@@ -27,6 +27,8 @@ const Others = ({ count }: { count: number }) =>
 interface LineProps {
   fusion: FusionJson;
   size?: Size;
+  /** -1: the names stay clickable (peek, menu) but are not Tab stops (a row's summary line, the headline: the row is the stop). */
+  tabIndex?: number;
   /** Inside the line's wrap, after the last term: a row's numbers end the equation's last line on phones. */
   trailing?: ReactNode;
   className?: string;
@@ -43,6 +45,7 @@ export const OutEquation = ({
   rightOthers,
   fusion,
   size = "m",
+  tabIndex,
   trailing,
   className,
 }: LineProps & { lead: PairRecipe; leftOthers: number; rightOthers: number }) => (
@@ -52,11 +55,11 @@ export const OutEquation = ({
       className="contents"
       terms={[
         <>
-          <ShardLabel shardId={lead.input1} shards={fusion.shards} quantity={fuseOf(fusion, lead.input1)} size={size} />
+          <ShardLabel shardId={lead.input1} shards={fusion.shards} quantity={fuseOf(fusion, lead.input1)} size={size} tabIndex={tabIndex} />
           <Others count={leftOthers} />
         </>,
         <>
-          <ShardLabel shardId={lead.input2} shards={fusion.shards} quantity={fuseOf(fusion, lead.input2)} size={size} />
+          <ShardLabel shardId={lead.input2} shards={fusion.shards} quantity={fuseOf(fusion, lead.input2)} size={size} tabIndex={tabIndex} />
           <Others count={rightOthers} />
         </>,
       ]}
@@ -94,6 +97,7 @@ export const InEquation = ({
   quantity,
   fusion,
   size = "m",
+  tabIndex,
   trailing,
   className,
 }: LineProps & { held: string; partner: string; others: number; output: string; quantity: number }) => (
@@ -107,14 +111,14 @@ export const InEquation = ({
           : [
               <HeldIcon key="x" shardId={held} fusion={fusion} />,
               <>
-                <ShardLabel shardId={partner} shards={fusion.shards} quantity={fuseOf(fusion, partner)} size={size} />
+                <ShardLabel shardId={partner} shards={fusion.shards} quantity={fuseOf(fusion, partner)} size={size} tabIndex={tabIndex} />
                 <Others count={others} />
               </>,
             ]
       }
     />
     <Term op="→" word="makes">
-      <ShardLabel shardId={output} shards={fusion.shards} quantity={quantity} size={size} />
+      <ShardLabel shardId={output} shards={fusion.shards} quantity={quantity} size={size} tabIndex={tabIndex} />
     </Term>
     {trailing}
   </span>

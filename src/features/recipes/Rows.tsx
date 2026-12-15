@@ -6,7 +6,7 @@ import type { PairRecipe } from "../../utilities/recipeUtils";
 import { calculatorLink, shardPageLink } from "../links/shardLinks";
 import { ShardLabel } from "../shard/ShardLabel";
 import { useShardSheet } from "../shard/sheetContext";
-import { useFocusRescue, useNamesOutOfTabOrder } from "./focus";
+import { useFocusRescue } from "./focus";
 import { bestWord, deltaOf, fmtInt, fuseOf, nameOf, outcomeOf, pickWord, sectionMeta, unitText, type Outcome } from "./format";
 import { partnerOf, type Side } from "./model";
 import { InEquation, OutEquation, Price } from "./parts";
@@ -74,9 +74,6 @@ interface RowProps {
 
 const Row = ({ shown, side, shardId, fusion, pricing, rank, open, onToggle, onHowToMake }: RowProps) => {
   const button = useRef<HTMLButtonElement>(null);
-  const summary = useRef<HTMLDivElement>(null);
-  // Names on the summary line are not Tab stops (the row is); inside an opened row they are (the player opened it).
-  useNamesOutOfTabOrder(summary);
   const openMenu = useContextMenu();
   const sheet = useShardSheet();
   const { row, variants, lead } = shown;
@@ -165,10 +162,7 @@ const Row = ({ shown, side, shardId, fusion, pricing, rank, open, onToggle, onHo
           onContextMenu={(event) => openMenu(event, rowMenu)}
           className="absolute inset-0 min-h-0 rounded-none p-0 pointer-coarse:min-h-0 pointer-coarse:py-0"
         />
-        <div
-          ref={summary}
-          className="pointer-events-none relative flex min-h-14 min-w-0 items-start gap-x-1.5 py-1 @[48rem]/recipes:min-h-0 @[48rem]/recipes:gap-x-2 @[48rem]/recipes:pl-1.5"
-        >
+        <div className="pointer-events-none relative flex min-h-14 min-w-0 items-start gap-x-1.5 py-1 @[48rem]/recipes:min-h-0 @[48rem]/recipes:gap-x-2 @[48rem]/recipes:pl-1.5">
           <span aria-hidden className="w-4 shrink-0 pt-1.5 text-right text-secondary text-fg-meta tabular-nums @[48rem]/recipes:hidden">
             {rank}
           </span>
@@ -178,6 +172,7 @@ const Row = ({ shown, side, shardId, fusion, pricing, rank, open, onToggle, onHo
               leftOthers={facts.left}
               rightOthers={facts.right}
               fusion={fusion}
+              tabIndex={-1}
               trailing={numbers}
               className="min-h-7 flex-1 py-0.5 [&_[data-shard-label]]:pointer-events-auto"
             />
@@ -189,6 +184,7 @@ const Row = ({ shown, side, shardId, fusion, pricing, rank, open, onToggle, onHo
               output={row.output}
               quantity={lead.recipe.quantity}
               fusion={fusion}
+              tabIndex={-1}
               trailing={numbers}
               className="min-h-7 flex-1 py-0.5 [&_[data-shard-label]]:pointer-events-auto"
             />

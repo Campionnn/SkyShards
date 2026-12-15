@@ -1,9 +1,7 @@
-import { useRef } from "react";
 import { Bone, ButtonLink, ChipButton } from "../../components/ui";
 import type { FusionJson } from "../../types/types";
 import { calculatorLink } from "../links/shardLinks";
 import { ShardLabel } from "../shard/ShardLabel";
-import { useNamesOutOfTabOrder } from "./focus";
 import { fmtInt, nameOf, unitHead } from "./format";
 import type { RecipeResult } from "./model";
 import { OutEquation, Price } from "./parts";
@@ -29,14 +27,12 @@ const Ranking = ({ pricing }: { pricing: Pricing }) =>
   );
 
 export const HowHeadline = ({ shardId, fusion, pricing, result }: { shardId: string; fusion: FusionJson; pricing: Pricing; result: RecipeResult }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  useNamesOutOfTabOrder(ref);
   const ironman = pricing.ironman;
   const best = pricing.status === "ready" ? pricing.best.get(shardId) : undefined;
   const recipe = best ? bestRecipe(result, pricing, shardId) : null;
   const name = nameOf(fusion, shardId);
   return (
-    <div ref={ref} className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body" data-headline="out">
+    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body" data-headline="out">
       {best ? (
         <>
           <span className="text-fg-meta">{ironman ? "Fastest way" : "Cheapest way"}</span>
@@ -46,7 +42,7 @@ export const HowHeadline = ({ shardId, fusion, pricing, result }: { shardId: str
           {recipe ? (
             <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
               <span className="text-fg-meta">via</span>
-              <OutEquation lead={recipe} leftOthers={0} rightOthers={0} fusion={fusion} size="s" />
+              <OutEquation lead={recipe} leftOthers={0} rightOthers={0} fusion={fusion} size="s" tabIndex={-1} />
             </span>
           ) : (
             <span className="text-fg-body">{ironman ? "Hunt it" : "Buy it"}</span>
@@ -63,12 +59,10 @@ export const HowHeadline = ({ shardId, fusion, pricing, result }: { shardId: str
 };
 
 export const UseHeadline = ({ shardId, fusion, pricing, top }: { shardId: string; fusion: FusionJson; pricing: Pricing; top: ShownRow | null }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  useNamesOutOfTabOrder(ref);
   const ironman = pricing.ironman;
   const name = nameOf(fusion, shardId);
   const hint = <HolderHint name={name} ironman={ironman} keep={pricing.keep} />;
-  const x = <ShardLabel shardId={shardId} shards={fusion.shards} size="s" />;
+  const x = <ShardLabel shardId={shardId} shards={fusion.shards} size="s" tabIndex={-1} />;
   let content;
   if (pricing.status !== "ready") content = <Ranking pricing={pricing} />;
   else if (top && top.outcome?.kind === "saves") {
@@ -80,10 +74,10 @@ export const UseHeadline = ({ shardId, fusion, pricing, top }: { shardId: string
           {x}
           <span className="-ml-1.5 text-fg-meta">:</span>
         </span>
-        <ShardLabel shardId={top.row.output} shards={fusion.shards} quantity={recipe.quantity} size="s" />
+        <ShardLabel shardId={top.row.output} shards={fusion.shards} quantity={recipe.quantity} size="s" tabIndex={-1} />
         <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
           <span className="text-fg-meta">via</span>
-          <OutEquation lead={recipe} leftOthers={0} rightOthers={0} fusion={fusion} size="s" />
+          <OutEquation lead={recipe} leftOthers={0} rightOthers={0} fusion={fusion} size="s" tabIndex={-1} />
         </span>
         <span className="whitespace-nowrap font-medium text-gain tabular-nums">
           {top.outcome.text} <span className="font-normal text-fg-meta">per shard</span>
@@ -101,7 +95,7 @@ export const UseHeadline = ({ shardId, fusion, pricing, top }: { shardId: string
       </span>
     );
   return (
-    <div ref={ref} className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body" data-headline="in">
+    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-body" data-headline="in">
       {content}
     </div>
   );
