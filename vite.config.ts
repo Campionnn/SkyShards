@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
+import { pageBodies } from "./src/seo/pageBodies";
 import { shardPageMetas } from "./src/seo/shardPages";
 import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap } from "./src/seo/staticPages";
 
@@ -12,6 +13,7 @@ import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap } fro
 // Search Console reports 404s and Analytics records every deep link as the home page.
 // Writes dist/<route>.html, dist/shards/<slug>.html (one per shard), dist/404.html (noindex app
 // shell), dist/_redirects (old URLs) and dist/sitemap.xml, from src/seo/routes.ts and shardPages.ts.
+// The shard pages, /shards and /recipes get their own <noscript> text (src/seo/pageBodies.ts).
 const staticPagesPlugin = () => ({
   name: "static-pages",
   apply: "build" as const,
@@ -19,13 +21,16 @@ const staticPagesPlugin = () => ({
   writeBundle(options: { dir?: string }) {
     const dist = options.dir ?? resolve(__dirname, "dist");
     const template = readFileSync(resolve(dist, "index.html"), "utf-8");
-    // Hand-written pages in public/ (client-privacy-policy.html, linked for advertisers) win.
-    const pages = buildRoutePages(template).filter((page) => !existsSync(resolve(dist, page.file)));
-    for (const page of pages) writeFileSync(resolve(dist, page.file), page.html);
-    // One page per shard (/shards/<slug>), written from the same data files the app ships.
+    // Written from the same data files the app ships.
     const readJson = (file: string) => JSON.parse(readFileSync(resolve(__dirname, file), "utf-8"));
-    const shards = shardPageMetas(readJson("public/fusion-data.json"), readJson("public/rates.json"), readJson("src/desc.json"));
-    const shardPages = buildShardPages(template, shards);
+    const data = { fusion: readJson("public/fusion-data.json"), rates: readJson("public/rates.json"), descriptions: readJson("src/desc.json") };
+    const bodies = pageBodies(data);
+    // Hand-written pages in public/ (client-privacy-policy.html, linked for advertisers) win.
+    const pages = buildRoutePages(template, SITE_URL, bodies).filter((page) => !existsSync(resolve(dist, page.file)));
+    for (const page of pages) writeFileSync(resolve(dist, page.file), page.html);
+    // One page per shard (/shards/<slug>).
+    const shards = shardPageMetas(data.fusion, data.rates, data.descriptions);
+    const shardPages = buildShardPages(template, shards, bodies);
     mkdirSync(resolve(dist, "shards"), { recursive: true });
     for (const page of shardPages) writeFileSync(resolve(dist, page.file), page.html);
     writeFileSync(resolve(dist, "404.html"), buildNotFoundPage(template));

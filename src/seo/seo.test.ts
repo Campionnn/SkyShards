@@ -2,8 +2,9 @@ import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 import { DISCORD_INVITE_URL, DISCORD_PATH, LEGACY_REDIRECTS, SITE_ROUTES, buildRedirects, titleForPath } from "./routes";
+import { MADE_FROM_SHOWN, RECIPES_H1, SHARDS_H1, USED_IN_SHOWN, pageBodies, type PageBodyData } from "./pageBodies";
 import { DYNAMIC_ROUTES, isShardPagePath, segmentsText, shardPageDescription, shardPageMetas, shardPageTitle } from "./shardPages";
-import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap } from "./staticPages";
+import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, escapeHtml, withNoscriptBody } from "./staticPages";
 import type { ShardDescriptions } from "../types/shardDescription";
 import type { FusionJson } from "../types/types";
 
@@ -140,5 +141,190 @@ describe("404 and sitemap", () => {
     const sitemap = buildSitemap(["https://example.com/", "https://example.com/recipes"], "2026-01-01T00:00:00+00:00");
     expect(sitemap).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(sitemap.match(/<loc>/g)).toHaveLength(2);
+  });
+});
+
+describe("noscript bodies (pageBodies.ts)", () => {
+  const read = (file: string) => JSON.parse(readFileSync(resolve(__dirname, "../..", file), "utf-8"));
+  const data: PageBodyData = { fusion: read("public/fusion-data.json") as FusionJson, rates: read("public/rates.json"), descriptions: read("src/desc.json") };
+  const { fusion } = data;
+  // The real shell, so the swap is checked against index.html's own noscript.
+  const shell = readFileSync(resolve(__dirname, "../../index.html"), "utf-8");
+  const GENERIC_H1 = "<h1>SkyShards - Hypixel SkyBlock Fusion Calculator</h1>";
+  const bodies = pageBodies(data);
+  const metas = shardPageMetas(fusion, data.rates, data.descriptions, "https://example.com");
+  const shardPaths = new Set(metas.map((m) => m.path));
+  const shardPages = buildShardPages(shell, metas, bodies);
+  const routePages = buildRoutePages(shell, "https://example.com", bodies);
+  const routePage = (file: string) => routePages.find((p) => p.file === file)!;
+  const noscripts = (html: string) => [...html.matchAll(/<noscript>([\s\S]*?)<\/noscript>/g)].map((m) => m[1]);
+  const hrefs = (html: string) => [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+  const bytes = (html: string) => Buffer.byteLength(html, "utf-8");
+  const recipeCount = (id: string) => Object.values(fusion.recipes[id] ?? {}).reduce((sum, pairs) => sum + pairs.length, 0);
+
+  it("index.html still has the generic noscript the other pages keep", () => {
+    expect(noscripts(shell)).toHaveLength(1);
+    expect(noscripts(shell)[0]).toContain(GENERIC_H1);
+  });
+
+  it("gives every shard page exactly one noscript with its own h1", () => {
+    expect(shardPages).toHaveLength(metas.length);
+    for (const [i, page] of shardPages.entries()) {
+      const found = noscripts(page.html);
+      expect(found, page.file).toHaveLength(1);
+      expect(found[0].match(/<h1>/g), page.file).toHaveLength(1);
+      expect(found[0], page.file).toContain(`<h1>${escapeHtml(fusion.shards[metas[i].id].name)} Shard</h1>`);
+      expect(page.html, page.file).not.toContain(GENERIC_H1);
+    }
+  });
+
+  it("links only to shard pages that exist, and to the shard's recipes, the calculator and the Shards page", () => {
+    for (const meta of metas) {
+      const body = bodies.get(meta.path)!;
+      const links = hrefs(body);
+      const own = [`/recipes?out=${meta.slug}`, `/?shard=${meta.slug}`, "/shards"];
+      for (const href of own) expect(links, meta.slug).toContain(href);
+      for (const href of links) expect(shardPaths.has(href) || own.includes(href) || href === `/recipes?in=${meta.slug}`, `${meta.slug}: ${href}`).toBe(true);
+    }
+  });
+
+  it("writes the shard's attribute, lore, source, recipes and uses", () => {
+    const tiamat = bodies.get("/shards/tiamat")!;
+    expect(tiamat).toContain('<strong>Echo of Echoes I → X</strong>: Your "Echo" Attributes are 5→50% stronger.');
+    expect(tiamat).toContain("<li>Rarity: Legendary</li><li>Family: Reptile and Croco Family</li><li>Type: Hunting</li><li>2 per fusion</li>");
+    expect(tiamat).toContain("<li>Only from fusion</li>");
+    expect(tiamat).toContain("<h2>How to get it</h2><ul><li>Fusing Caiman Shard with Combat Category and Epic or higher.</li></ul>");
+    expect(tiamat).toContain(`<p>${recipeCount("L6")} recipes make Tiamat, for example:</p>`);
+    expect(tiamat).toContain('2x <a href="/shards/caiman">Caiman</a> (makes 2)');
+    expect(tiamat.match(/<h2>Made from<\/h2>.*?<\/ul>/)![0].match(/<li>/g)).toHaveLength(MADE_FROM_SHOWN);
+    expect(tiamat.match(/<h2>Used in<\/h2>.*?<\/ul>/)![0].match(/<li>/g)).toHaveLength(USED_IN_SHOWN);
+    expect(tiamat).toMatch(/Tiamat is used in [\d,]+ recipes for [\d,]+ shards, for example:/);
+    const ghost = bodies.get("/shards/ghost")!;
+    expect(ghost).toContain("<li>Base rate 850 per hour</li>");
+    expect(ghost).toContain("<h2>How to get it</h2><ul><li>Catch with Pocket Black Hole.</li><li>Charm Ghost.</li></ul>");
+  });
+
+  it("has no stat glyphs (private-use characters) and no raw markup from the data", () => {
+    for (const [path, body] of bodies) {
+      expect(body, path).not.toMatch(/[\uE000-\uF8FF]/);
+      // Only the tags the builder writes.
+      for (const tag of body.match(/<\/?([a-z0-9]+)/g) ?? []) expect(["h1", "h2", "p", "ul", "li", "a", "strong"], path).toContain(tag.replace(/[</]/g, ""));
+    }
+  });
+
+  it("is deterministic and does not depend on the data's key or list order", () => {
+    expect([...pageBodies(data)]).toEqual([...bodies]);
+    const reversed: PageBodyData = {
+      ...data,
+      fusion: {
+        shards: Object.fromEntries(Object.entries(fusion.shards).reverse()),
+        recipes: Object.fromEntries(
+          Object.entries(fusion.recipes)
+            .reverse()
+            .map(([output, byQuantity]) => [
+              output,
+              Object.fromEntries(
+                Object.entries(byQuantity).map(([quantity, pairs]) => [quantity, [...pairs].reverse().map(([a, b]) => [b, a] as [string, string])]),
+              ),
+            ]),
+        ),
+      },
+    };
+    expect([...pageBodies(reversed)]).toEqual([...bodies]);
+  });
+
+  it("lists every shard page once on /shards, grouped by rarity", () => {
+    const body = bodies.get("/shards")!;
+    expect(body.startsWith(`<h1>${SHARDS_H1}</h1><p>${SITE_ROUTES.find((r) => r.path === "/shards")!.description}</p>`)).toBe(true);
+    const links = hrefs(body);
+    expect(links).toHaveLength(metas.length);
+    expect([...links].sort()).toEqual([...shardPaths].sort());
+    expect(body.match(/<h2>[^<]*<\/h2>/g)).toEqual(["Common", "Uncommon", "Rare", "Epic", "Legendary"].map((r) => `<h2>${r} shards</h2>`));
+    expect(body).toContain('<a href="/shards/ghost">Ghost</a>: Veil');
+    const page = routePage("shards.html").html;
+    expect(noscripts(page)).toHaveLength(1);
+    expect(page).toContain(body);
+  });
+
+  it("links every shard page on /recipes, grouped by rarity", () => {
+    const body = bodies.get("/recipes")!;
+    expect(body.startsWith(`<h1>${RECIPES_H1}</h1><p>${SITE_ROUTES.find((r) => r.path === "/recipes")!.description}</p>`)).toBe(true);
+    expect([...hrefs(body)].sort()).toEqual([...shardPaths].sort());
+    expect(body).toContain(`<a href="/shards/tiamat">How to make Tiamat</a> (${recipeCount("L6")} recipes)`);
+    expect(body.match(/<h2>[^<]*<\/h2>/g)).toHaveLength(5);
+    const page = routePage("recipes.html").html;
+    expect(noscripts(page)).toHaveLength(1);
+    expect(page).toContain(body);
+  });
+
+  it("leaves the other routes with index.html's noscript", () => {
+    for (const page of routePages.filter((p) => p.file !== "shards.html" && p.file !== "recipes.html")) {
+      expect(noscripts(page.html), page.file).toEqual(noscripts(shell));
+    }
+    expect(noscripts(buildNotFoundPage(shell))).toEqual(noscripts(shell));
+  });
+
+  it("keeps each page a sensible size", () => {
+    for (const [path, body] of bodies) {
+      if (path.startsWith("/shards/")) expect(bytes(body), path).toBeGreaterThan(500);
+      expect(bytes(body), path).toBeLessThan(path.startsWith("/shards/") ? 4_000 : 40_000);
+    }
+  });
+
+  it("escapes names and lore, and counts a mirrored pair once", () => {
+    const shard = (name: string, family: string) => ({
+      id: "",
+      name,
+      family,
+      type: "Fishing",
+      rarity: "common" as const,
+      fuse_amount: 2,
+      internal_id: "",
+      rate: 0,
+    });
+    const tiny = pageBodies({
+      fusion: {
+        shards: { C1: shard("Fish & <Chips>", "Fry & Co"), C2: shard("Plain", "Plain Family") },
+        recipes: {
+          C1: {
+            1: [["C2", "C2"]],
+            2: [
+              ["C1", "C2"],
+              ["C2", "C1"],
+            ],
+          },
+        },
+      },
+      rates: { C2: 5 },
+      descriptions: {
+        C1: {
+          title: "Sharp <Teeth>",
+          id: "sharp_teeth",
+          description: [{ t: "Deals \uE001 " }, { range: [1, 10], unit: "%" }, { t: " more & <b>damage</b>." }],
+          how_to_hunt: [[{ t: " " }, { t: "- " }, { t: "Catch with a <Net> & luck." }]],
+        },
+      },
+    });
+    const body = tiny.get("/shards/fish-chips")!;
+    expect(body).toContain("<h1>Fish &amp; &lt;Chips&gt; Shard</h1>");
+    expect(body).toContain("<strong>Sharp &lt;Teeth&gt; I → X</strong>: Deals 1→10% more &amp; &lt;b&gt;damage&lt;/b&gt;.");
+    expect(body).toContain("<li>Family: Fry &amp; Co</li>");
+    expect(body).toContain("<li>Catch with a &lt;Net&gt; &amp; luck.</li>");
+    expect(body).toContain("<p>2 recipes make Fish &amp; &lt;Chips&gt;:</p>");
+    expect(body).toContain('2x <a href="/shards/fish-chips">Fish &amp; &lt;Chips&gt;</a> + 2x <a href="/shards/plain">Plain</a> (makes 2)');
+    expect(body).not.toMatch(/<b>|<Chips>|<Teeth>|<Net>|[\uE000-\uF8FF]/);
+    expect(tiny.get("/shards/plain")).toContain("<p>Plain is used in 2 recipes for 1 shard:</p>");
+    expect(tiny.get("/shards/plain")).toContain("<li>Base rate 5 per hour</li>");
+    expect(tiny.get("/shards")).toContain('<a href="/shards/fish-chips">Fish &amp; &lt;Chips&gt;</a>: Sharp &lt;Teeth&gt;');
+  });
+
+  it("puts the body in the shell's noscript, or adds one when it has none", () => {
+    expect(noscripts(withNoscriptBody(shell, "<h1>X</h1>"))).toEqual([expect.stringContaining("<h1>X</h1>")]);
+    const added = withNoscriptBody(template, "<h1>X</h1>");
+    expect(noscripts(added)).toHaveLength(1);
+    expect(added.indexOf("<noscript>")).toBeLessThan(added.indexOf("</body>"));
+    // A noscript without an h1 (a tracking pixel) is left alone.
+    const pixel = template.replace("<body>", '<body><noscript><img src="p.gif" /></noscript>');
+    expect(noscripts(withNoscriptBody(pixel, "<h1>X</h1>"))).toEqual(['<img src="p.gif" />', expect.stringContaining("<h1>X</h1>")]);
   });
 });

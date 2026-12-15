@@ -51,7 +51,8 @@ export const clip = (text: string, max: number): string => {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
 };
 
-const rateText = (rate: number): string =>
+/** A base rate (shards per hour) for text: "1,200", "42.5", "0.85". */
+export const rateText = (rate: number): string =>
   rate >= 100 ? Math.round(rate).toLocaleString("en-US") : rate >= 10 ? String(Math.round(rate * 10) / 10) : String(Math.round(rate * 100) / 100);
 
 /**

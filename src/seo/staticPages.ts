@@ -1,6 +1,6 @@
 // Build-time HTML for each route and each shard page: the app shell (dist/index.html)
-// with the page's own title, description and canonical URL. Pure string work; the
-// file I/O is in vite.config.ts.
+// with the page's own title, description and canonical URL, and (for the pages in
+// pageBodies.ts) its own <noscript> body. Pure string work; the file I/O is in vite.config.ts.
 
 import { SITE_ROUTES, SITE_URL } from "./routes";
 import type { ShardPageMeta } from "./shardPages";
@@ -11,6 +11,9 @@ export interface StaticPage {
   url: string;
   html: string;
 }
+
+/** Noscript bodies by path ("/shards/ghost"), from pageBodies.ts. */
+export type PageBodies = ReadonlyMap<string, string>;
 
 /** The app shell with a page's own title, description, canonical URL and social tags. */
 function pageHtml(template: string, page: { url: string; title: string; description: string; indexed: boolean }): string {
@@ -28,21 +31,43 @@ function pageHtml(template: string, page: { url: string; title: string; descript
   return html;
 }
 
-/** dist/<route>.html for every route except "/" (that is index.html itself). */
-export function buildRoutePages(template: string, siteUrl: string = SITE_URL): StaticPage[] {
+/** index.html's page text for crawlers: the <noscript> that holds an <h1> (not a tracking pixel's). */
+const BODY_NOSCRIPT = /<noscript>(?:(?!<\/noscript>)[\s\S])*?<h1>[\s\S]*?<\/noscript>/;
+
+/**
+ * The page's own body (pageBodies.ts) in place of index.html's generic <noscript> text; added before </body> when the
+ * shell has none. `body` must already be HTML-escaped.
+ */
+export function withNoscriptBody(html: string, body: string): string {
+  const noscript = `<noscript>\n      <div style="padding: 2rem; font-family: Arial, sans-serif">${body}</div>\n    </noscript>`;
+  return BODY_NOSCRIPT.test(html) ? html.replace(BODY_NOSCRIPT, () => noscript) : html.replace(/<\/body>/, () => `  ${noscript}\n  </body>`);
+}
+
+/** dist/<route>.html for every route except "/" (that is index.html itself); a route in `bodies` gets its own noscript body. */
+export function buildRoutePages(template: string, siteUrl: string = SITE_URL, bodies: PageBodies = new Map()): StaticPage[] {
   return SITE_ROUTES.filter((route) => route.path !== "/").map((route) => {
     const url = `${siteUrl}${route.path}`;
-    return { file: `${route.path.slice(1)}.html`, url, html: pageHtml(template, { ...route, url }) };
+    const html = pageHtml(template, { ...route, url });
+    const body = bodies.get(route.path);
+    return { file: `${route.path.slice(1)}.html`, url, html: body ? withNoscriptBody(html, body) : html };
   });
 }
 
 /**
  * dist/shards/<slug>.html for every shard page (src/seo/shardPages.ts), so Cloudflare Pages serves /shards/<slug> with
- * a 200 and the shard's own title, description and canonical URL. Other ids and spellings (/shards/E33) get the 404
- * shell and the app replaces them with the canonical URL.
+ * a 200 and the shard's own title, description, canonical URL and (from `bodies`) noscript body. Other ids and spellings
+ * (/shards/E33) get the 404 shell and the app replaces them with the canonical URL.
  */
-export function buildShardPages(template: string, metas: readonly Pick<ShardPageMeta, "path" | "url" | "title" | "description">[]): StaticPage[] {
-  return metas.map((meta) => ({ file: `${meta.path.slice(1)}.html`, url: meta.url, html: pageHtml(template, { ...meta, indexed: true }) }));
+export function buildShardPages(
+  template: string,
+  metas: readonly Pick<ShardPageMeta, "path" | "url" | "title" | "description">[],
+  bodies: PageBodies = new Map(),
+): StaticPage[] {
+  return metas.map((meta) => {
+    const html = pageHtml(template, { ...meta, indexed: true });
+    const body = bodies.get(meta.path);
+    return { file: `${meta.path.slice(1)}.html`, url: meta.url, html: body ? withNoscriptBody(html, body) : html };
+  });
 }
 
 /**
@@ -69,10 +94,10 @@ function setMeta(html: string, attr: "name" | "property", key: string, value: st
   return pattern.test(html) ? html.replace(pattern, () => tag) : html.replace(/<\/head>/, `  ${tag}\n  </head>`);
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function escapeAttr(value: string): string {
+export function escapeAttr(value: string): string {
   return escapeHtml(value).replace(/"/g, "&quot;");
 }
