@@ -345,17 +345,22 @@ describe("sorting by any column (defaults, no filters)", () => {
       });
   };
 
-  it.each(["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const)("%s", (tab) => {
-    const config = {
-      farming: farmingTable,
-      fusions: fusionTable,
-      chains: chainTable,
-      flips: flipTable,
-      farmFusions: farmFusionTable,
-      inventory: inventoryTable,
-    }[tab] as unknown as TableModel<{ volume: number }>;
-    expect(sortTops(config)).toMatchSnapshot();
-  });
+  it.each(["farming", "fusions", "chains", "flips", "farmFusions", "inventory"] as const)(
+    "%s",
+    (tab) => {
+      const config = {
+        farming: farmingTable,
+        fusions: fusionTable,
+        chains: chainTable,
+        flips: flipTable,
+        farmFusions: farmFusionTable,
+        inventory: inventoryTable,
+      }[tab] as unknown as TableModel<{ volume: number }>;
+      expect(sortTops(config)).toMatchSnapshot();
+      // 130,000+ rows sorted both ways by every column: ~2 s alone, more under the full suite's parallel load.
+    },
+    30_000,
+  );
 });
 
 // Before A1 was fixed, the chains tab missed outputs here whose buy-order price is below their best
