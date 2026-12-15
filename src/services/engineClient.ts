@@ -33,6 +33,12 @@ export type { EngineJob, EngineStats } from "../workers/workerProtocol";
 export interface RequestOptions {
   signal?: AbortSignal;
   onProgress?: (progress: WorkerProgress) => void;
+  /**
+   * Run on this channel instead of the job's own (CHANNEL_OF_JOB): a page that asks the same kind of job as another
+   * surface (the Recipes page's `shardSheet` ranking next to the ShardSheet's peek) must not supersede it, nor be
+   * superseded by it.
+   */
+  channel?: EngineChannel;
 }
 
 /** A job's result, with the shard table as the `Data` the UI components take. */
@@ -101,7 +107,7 @@ export class EngineClient {
 
   private send(job: EngineJob, options: RequestOptions): Promise<Settled> {
     if (options.signal?.aborted) return Promise.reject(abortedError());
-    const channel = CHANNEL_OF_JOB[job.kind];
+    const channel = options.channel ?? CHANNEL_OF_JOB[job.kind];
     const state = this.channelState(channel);
 
     return new Promise<Settled>((resolve, reject) => {

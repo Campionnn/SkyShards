@@ -150,6 +150,21 @@ describe("engineClient", () => {
     client.dispose();
   });
 
+  it("a request can name its channel: the Recipes page's shardSheet ranking and a sheet peek never supersede each other", async () => {
+    const client = new EngineClient();
+    const page = client.request({ kind: "shardSheet", params: PARAMS, overrides: [], shardId: "L6" }, { channel: "recipes" });
+    const peek = client.request({ kind: "shardSheet", params: PARAMS, overrides: [], shardId: "R13" });
+    const [ranked, sheet] = await Promise.all([page, peek]);
+    expect(ranked.options.length).toBeGreaterThan(0);
+    expect(sheet.options.length).toBeGreaterThan(0);
+    // On the named channel, latest still wins.
+    const stale = client.request({ kind: "shardSheet", params: PARAMS, overrides: [], shardId: "L6" }, { channel: "recipes" });
+    const fresh = client.request({ kind: "shardSheet", params: PARAMS, overrides: [], shardId: "L24" }, { channel: "recipes" });
+    await expectAborted(stale);
+    expect((await fresh).options.length).toBeGreaterThan(0);
+    client.dispose();
+  });
+
   it("stops a running optimizer when a newer plan is requested", async () => {
     const client = new EngineClient();
     const data = await CalculationService.getInstance().parseData(PARAMS);

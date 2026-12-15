@@ -13,7 +13,7 @@ import { fromShardSheet, fromShardUses, unpriced, type Pricing } from "./pricing
 
 // The engine's prices for one case, at the player's settings (the calculator's form + the You store's rates and prices,
 // exactly as the shard sheet builds them; recipe overrides are only read, per request, like the sheet).
-// · How to make X: the `shardSheet` job (channel "sheet"): the sheet's own ranking.
+// · How to make X: the `shardSheet` job (on the "recipes" channel, not the sheet's): the sheet's own ranking.
 // · What can you make with X: the `shardUses` job (channel "recipes": a peek or the inspector never cancels it), with X
 //   valued as the calculator values an owned shard (pages/calculator/calculations.ts `valuation`, decision D5): Ironman
 //   the "Value of spare shards" share of its min cost, Normal its instant-sell price after tax (or 25 % of its min cost
@@ -46,29 +46,10 @@ const useRecipeParams = (): ParamsState => {
   return state;
 };
 
-/** Superseded on the shared "sheet" channel (a peek opened from a row asks too): ask again after a moment, a few times. */
-const RETRIES = 4;
-const RETRY_MS = 250;
-
-const sleep = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    const timer = window.setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      window.clearTimeout(timer);
-      reject(new DOMException("The request was aborted", "AbortError"));
-    });
-  });
-
-const sheetJob = async (params: CalculationParams, shardId: string, signal: AbortSignal) => {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await engineClient.request({ kind: "shardSheet", params, overrides: loadRecipeOverrides(), shardId }, { signal });
-    } catch (error) {
-      if (signal.aborted || !isAbortError(error) || attempt >= RETRIES) throw error;
-      await sleep(RETRY_MS * (attempt + 1), signal);
-    }
-  }
-};
+/** How to make X: the sheet's own ranking, on the page's channel ("recipes"), so a peek opened from a row (channel "sheet")
+ *  and this ranking never supersede each other. */
+const sheetJob = (params: CalculationParams, shardId: string, signal: AbortSignal) =>
+  engineClient.request({ kind: "shardSheet", params, overrides: loadRecipeOverrides(), shardId }, { signal, channel: "recipes" });
 
 /** What you can make with X: X valued as the calculator values an owned shard. */
 const usesJob = async (params: CalculationParams, shardId: string, ownedAttributes: Map<string, number>, signal: AbortSignal) => {
@@ -102,7 +83,8 @@ export const usePricing = (side: Side | null, shardId: string | null): Pricing =
     const asked = key;
     const ironmanNow = !params.rateAsCoinValue;
     const fail = (error: unknown) => {
-      if (controller.signal.aborted) return;
+      // Aborted (the case changed) or superseded on the channel by this page's newer request: nobody wants this answer.
+      if (controller.signal.aborted || isAbortError(error)) return;
       console.error("Recipes: the engine couldn't rank the recipes", error);
       setAnswer({ key: asked, pricing: unpriced(ironmanNow, "failed") });
     };
