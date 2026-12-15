@@ -22,8 +22,8 @@ import { SITE_ROUTES } from "./routes";
 import { rateText, segmentsText } from "./shardPages";
 import { escapeAttr, escapeHtml } from "./staticPages";
 
-/** The Recipes page's h1 in its noscript body (the page's real h1 is decided in the Recipes mockup). */
-export const RECIPES_H1 = "Shard Fusion Recipes";
+/** The Recipes page's h1 in its noscript body: the page's own h1 (owner, S6 decision 6). */
+export const RECIPES_H1 = "Recipes";
 /** The Shards page's h1 (SettingsPage). */
 export const SHARDS_H1 = "Shard Overview, Rates and Prices";
 

@@ -248,6 +248,8 @@ describe("noscript bodies (pageBodies.ts)", () => {
 
   it("links every shard page on /recipes, grouped by rarity", () => {
     const body = bodies.get("/recipes")!;
+    // The page's own h1 (S6 decision 6).
+    expect(RECIPES_H1).toBe("Recipes");
     expect(body.startsWith(`<h1>${RECIPES_H1}</h1><p>${SITE_ROUTES.find((r) => r.path === "/recipes")!.description}</p>`)).toBe(true);
     expect([...hrefs(body)].sort()).toEqual([...shardPaths].sort());
     expect(body).toContain(`<a href="/shards/tiamat">How to make Tiamat</a> (${recipeCount("L6")} recipes)`);
