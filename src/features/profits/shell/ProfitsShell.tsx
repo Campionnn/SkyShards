@@ -106,14 +106,13 @@ export const ProfitsShell = ({ moves, width }: { moves: ColumnMoves; width: numb
   const hidden = ready ? total - matching : 0;
   const shortHidden = phone || width < SHORT_HIDDEN_LINE;
 
-  // "Best path now · Show": Fusions → Best path with that result searched, focused (filters relaxed) and open; the keyboard
-  // focus goes to that row's toggle once it is there (the Show link is gone with its line).
+  // "Best path now · Show": Fusions → Best path with that result focused (shown by name with the filters relaxed) and open;
+  // the player's own search is left alone, so going back to One fusion shows what it showed before (verifier P2). The
+  // keyboard focus goes to that row's toggle once it is there (the Show link is gone with its line).
   const focusRowToggle = useRef<string | null>(null);
   const showBestPath = () => {
     if (!bestPath) return;
-    const name = loaded?.data.shards[bestPath.outputId]?.name;
     setFusionsView("path");
-    if (name) updateTab("chains", { query: name });
     setOpenKey(bestPath.outputId);
     setFocus(bestPath.outputId);
     focusRowToggle.current = bestPath.outputId;

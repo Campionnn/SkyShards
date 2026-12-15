@@ -48,7 +48,7 @@ const BookButtons = ({ loaded, ids, openBook }: { loaded: Loaded; ids: string[];
 };
 
 export const RowDetail = ({ table, row }: { table: TableId; row: AnyRow }) => {
-  const { market, columnsOf, openBook, setFusionsView, updateTab, setFocus, setOpenKey } = useProfits();
+  const { market, columnsOf, openBook, setFusionsView, setFocus, setOpenKey } = useProfits();
   const loaded = market.loaded;
   if (!loaded) return null;
   const groups = groupColumns(table, columnsOf(table).ordered);
@@ -58,10 +58,10 @@ export const RowDetail = ({ table, row }: { table: TableId; row: AnyRow }) => {
 
   const showBestPath = () => {
     if (!shard) return;
-    // Fusions → Best path, searched for the result, its row open (the chains rowKey is the result's id), and focused: the
-    // page shows it even when Only profitable / Max spread / Min. volume would hide it (owner, gate 3).
+    // Fusions → Best path with the result focused (shown by name even when Only profitable / Max spread / Min. volume would
+    // hide it; owner, gate 3) and its row open (the chains rowKey is the result's id). The player's own search is left
+    // alone, so One fusion shows what it showed before once the focus is left (verifier P2).
     setFusionsView("path");
-    updateTab("chains", { query: shard.name });
     setFocus(main);
     setOpenKey(main);
   };
