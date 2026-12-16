@@ -123,7 +123,7 @@ export const ProfilePanel = ({ summary, now, onProfile, onManage, onNavigate, im
                 {ironmanStats}
                 <KuudraFact tier={stats.kuudraTier} />
               </div>
-              <InfoHint title="Ironman only" label="About the Ironman-only stats" width={280}>
+              <InfoHint title="Ironman only" label="About the Ironman-only stats" width={280} guide="profile">
                 Hunting Fortune, Safari Hunting Fortune, Kuudra and 8 of the 9 shard levels change how fast you hunt shards, which only the Ironman profile
                 counts. The Normal profile buys shards on the Bazaar, so they don't change its numbers.
               </InfoHint>

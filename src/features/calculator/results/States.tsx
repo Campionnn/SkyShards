@@ -7,7 +7,7 @@ import { Bone, cn, EmptyState, ErrorState, surface } from "../../../components/u
 export const EmptyResults = () => (
   <EmptyState title="Pick a shard to see how to make it" className="@min-[36rem]/tool-main:min-h-56">
     New here?{" "}
-    <Link to="/guide" className="hit-area focus-ring rounded-inner text-go-fg underline underline-offset-[3px] hover:text-fg">
+    <Link to="/guide#start" className="hit-area focus-ring rounded-inner text-go-fg underline underline-offset-[3px] hover:text-fg">
       Read the Guide
     </Link>
   </EmptyState>

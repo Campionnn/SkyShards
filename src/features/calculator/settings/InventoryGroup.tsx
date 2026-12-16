@@ -27,7 +27,7 @@ const UseInventory = () => {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
       <Switch checked={useInventory} onChange={setUseInventory} label="Use Inventory" showLabel className="pointer-coarse:min-h-11" />
-      <InfoHint title="Use Inventory" label="About Use Inventory">
+      <InfoHint title="Use Inventory" label="About Use Inventory" guide="inventory">
         {USE_INVENTORY_HINT}
       </InfoHint>
     </span>
@@ -65,7 +65,7 @@ const SpareValue = () => {
       <label htmlFor="rail-spare-value" className={cn("min-w-0 truncate text-body text-fg-body", normal && "opacity-40")}>
         Value of spare shards
       </label>
-      <InfoHint title="Value of spare shards" label="About Value of spare shards">
+      <InfoHint title="Value of spare shards" label="About Value of spare shards" guide="spare-value">
         {normal ? SPARE_NORMAL : SPARE_HINT_IRONMAN}
       </InfoHint>
       <span className="ml-auto flex shrink-0">

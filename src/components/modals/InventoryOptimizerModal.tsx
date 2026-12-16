@@ -367,7 +367,7 @@ const RarityOrderPicker = ({ order, disabled, onChange }: { order: Rarity[]; dis
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <span className="flex w-32 shrink-0 items-center gap-1 whitespace-nowrap text-fg-muted">
           Max in this order:
-          <InfoHint title="Max in this order" label="About the rarity order">
+          <InfoHint title="Max in this order" label="About the rarity order" guide="optimize">
             Drag the rarities into the order to max them in. Drop one in the row below to skip it.
           </InfoHint>
         </span>

@@ -24,7 +24,7 @@ export const FooterGroup = () => {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2">
       <Switch checked={saveEnabled} onChange={setSaveEnabled} label="Auto Save" showLabel className="pointer-coarse:min-h-11" />
-      <InfoHint title="Auto Save" label="About Auto Save">
+      <InfoHint title="Auto Save" label="About Auto Save" guide="auto-save">
         Automatically saves all your settings (fortune, shard levels, etc.) in your browser. Data is restored when the page reloads.
       </InfoHint>
       <span ref={anchorRef} className="ml-auto inline-flex">

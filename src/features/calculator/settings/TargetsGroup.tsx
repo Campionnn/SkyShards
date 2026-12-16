@@ -199,7 +199,7 @@ export const TargetsGroup = () => {
                 }}
               />
             )}
-            <InfoHint title={title} label="About Target Shard">
+            <InfoHint title={title} label="About Target Shard" guide="targets">
               What you want to make, and how many. Click a shard&apos;s name (the pencil) to change it; a shard you pick starts at what is left to max its
               attribute, and Max sets the full amount. Add a shard plans more of them together; Add all unfinished adds every attribute you own that isn&apos;t
               maxed yet.

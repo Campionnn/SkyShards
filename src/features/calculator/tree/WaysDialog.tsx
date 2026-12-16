@@ -65,7 +65,9 @@ export const WaysDialog = ({ shard, raw, need, onClose }: { shard: string; raw: 
         }
         hint={
           <span className="sm:hidden">
-            <InfoHint title="Alternative Recipes">{ABOUT}</InfoHint>
+            <InfoHint title="Alternative Recipes" guide="other-ways">
+              {ABOUT}
+            </InfoHint>
           </span>
         }
         onClose={onClose}

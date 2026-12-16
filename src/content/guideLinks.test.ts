@@ -10,8 +10,11 @@ import { parseMarkdown } from "./markdown";
 const root = resolve(__dirname, "../..");
 const src = resolve(root, "src");
 const guideFile = resolve(__dirname, "guide.md");
-/** Builds the link from its prop (`/guide#${guide}`): the one expected non-literal. */
-const KIT_INFO_HINT = "src/components/ui/InfoHint.tsx";
+/**
+ * Components that only pass a `guide` prop on (their callers' literals are checked where they are written): the kit
+ * InfoHint builds the link from it (`/guide#${guide}`), the shard sheet's Section hands it to its InfoHint.
+ */
+const FORWARDERS = ["src/components/ui/InfoHint.tsx", "src/features/shard/SheetParts.tsx"];
 
 interface Hit {
   /** "src/components/x.tsx:12" */
@@ -72,7 +75,7 @@ describe.skipIf(!existsSync(guideFile))("links into the Guide", () => {
   const ids = new Set(parseMarkdown(readFileSync(guideFile, "utf-8"), "src/content/guide.md").toc.map((entry) => entry.id));
   const found = sourceFiles(src).map((path) => guideLinks(readFileSync(path, "utf-8"), relative(root, path).replace(/\\/g, "/")));
   const refs = found.flatMap((file) => file.refs);
-  const raw = found.flatMap((file) => file.raw).filter((hit) => !hit.key.startsWith(`${KIT_INFO_HINT}@`));
+  const raw = found.flatMap((file) => file.raw).filter((hit) => !FORWARDERS.some((file) => hit.key.startsWith(`${file}@`)));
 
   it("name a heading id of guide.md", () => {
     expect(refs.filter((ref) => !ids.has(ref.id)).map((ref) => `${ref.at}: unknown guide id "${ref.id}"`)).toEqual([]);

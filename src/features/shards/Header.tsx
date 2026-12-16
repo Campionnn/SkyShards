@@ -27,7 +27,7 @@ export const Header = ({
       Shard Overview, Rates and{" "}
       <span className="whitespace-nowrap">
         Prices{" "}
-        <InfoHint title={TITLE} label="About this page" width={320} className="align-middle font-normal">
+        <InfoHint title={TITLE} label="About this page" width={320} className="align-middle font-normal" guide="shards">
           <p>{subtitleText(mode, source)}</p>
           <p className="mt-2">
             Edits save as you make them and the Calculator and Profits use them at once. Switching here doesn&apos;t change the Calculator&apos;s profile.

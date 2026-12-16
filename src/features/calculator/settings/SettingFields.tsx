@@ -100,7 +100,7 @@ const FortuneField = ({ field, label, sources }: { field: "hunterFortune" | "saf
     <div className="flex min-h-8 min-w-0 items-center gap-2 pointer-coarse:min-h-11">
       <NumberField label={label} value={form[field] ?? 0} onChange={(value) => update({ [field]: value ?? 0 })} min={0} emptyValue={0} step={1} />
       <span className="text-secondary text-fg-meta">Sources</span>
-      <InfoHint title={`${label} sources`} label={`Where ${label} comes from`} width={300}>
+      <InfoHint title={`${label} sources`} label={`Where ${label} comes from`} width={300} guide="rates">
         {sources}
       </InfoHint>
     </div>
@@ -268,7 +268,12 @@ export const CustomHint = () => {
   const { form } = useCalculator();
   const ironMan = form.ironManView;
   return (
-    <InfoHint title={ironMan ? "Custom rates" : "Custom prices"} label={ironMan ? "Where custom rates come from" : "Where custom prices come from"} width={280}>
+    <InfoHint
+      title={ironMan ? "Custom rates" : "Custom prices"}
+      label={ironMan ? "Where custom rates come from" : "Where custom prices come from"}
+      width={280}
+      guide="shards"
+    >
       Set on the{" "}
       <Link to="/shards" className={LINK}>
         Shards page

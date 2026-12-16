@@ -32,7 +32,7 @@ export const FirstRunCard = ({ current, onChoose, className }: { current: Profil
       </>
     }
     actions={
-      <ButtonLink to="/guide" newTab variant="ghost" className="-my-1">
+      <ButtonLink to="/guide#start" newTab variant="ghost" className="-my-1">
         <BookOpen />
         Read the Guide
         <ExternalLink aria-hidden className="size-3 text-fg-meta" />

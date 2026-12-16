@@ -94,7 +94,7 @@ export const InspectorBody = ({ shard, variant, onClose }: { shard: string; vari
             <section className="space-y-1">
               <KitLabel
                 actions={
-                  <InfoHint title="Other ways" width={300}>
+                  <InfoHint title="Other ways" width={300} guide="other-ways">
                     Every other way to make this shard with your settings, grouped by the input most of them share, the best first. The big number is what using
                     it does to the whole plan; “each” is one shard made that way. Pick another partner from a group’s list; Use this pins it (Alternatives) and
                     recalculates. A green number means that way makes the plan better than the calculator’s own pick: it chooses shard by shard (and, with Use

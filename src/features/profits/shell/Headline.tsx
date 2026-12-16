@@ -39,14 +39,22 @@ const usesOverride = (table: TableId, row: AnyRow, loaded: Loaded): boolean => {
   return false;
 };
 
-/** The tab's description (today's text under each tab's title) as the headline's "(?)", "About <tab>". */
+/**
+ * The tab's description (today's text under each tab's title) as the headline's "(?)", "About <tab>", ending with its
+ * section of the Guide (each id a literal, so guideLinks.test.ts checks it; Best path shares the Fusions section).
+ */
 export const TabHint = ({ table }: { table: TableId }) => {
   const title = TAB_TEXT[table].label;
-  return (
-    <InfoHint title={title} label={`About ${title}`}>
-      {TAB_TEXT[table].help}
-    </InfoHint>
-  );
+  const hint = { title, label: `About ${title}`, children: TAB_TEXT[table].help };
+  const hints: Record<TableId, ReactNode> = {
+    farming: <InfoHint {...hint} guide="profits-farming" />,
+    fusions: <InfoHint {...hint} guide="profits-fusions" />,
+    chains: <InfoHint {...hint} guide="profits-fusions" />,
+    flips: <InfoHint {...hint} guide="profits-flips" />,
+    farmFusions: <InfoHint {...hint} guide="profits-fuse-your-farm" />,
+    inventory: <InfoHint {...hint} guide="profits-inventory" />,
+  };
+  return hints[table];
 };
 
 /** "Best now: Flash from 5× Chill + 5× Salmon · 161.8K coins/h [custom] (?)". */
@@ -118,7 +126,7 @@ export const BestPathNow = ({ chain, loaded, onShow }: { chain: ChainRow; loaded
         <span className={cn("font-semibold tabular-nums", signedClass(chain.profitPerHour))}>{formatLargeNumber(chain.profitPerHour)}</span> coins/h (Profit/h)
       </span>
       {chain.usesOverride && <Custom />}
-      <InfoHint title="Best path now" label="About Best path now">
+      <InfoHint title="Best path now" label="About Best path now" guide="profits-fusions">
         {HELP.bestPathNow}
       </InfoHint>
       <Dot />

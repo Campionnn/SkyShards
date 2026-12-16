@@ -23,7 +23,10 @@ const Heading = () => (
     <h1 className="text-hero text-fg max-sm:text-title">Calculator</h1>
     <InfoHint title="How the Calculator works" label="How the Calculator works" width={300}>
       Pick a shard and how many; the calculator finds the fastest way (cheapest on the Normal profile) and updates as you change anything. New here?{" "}
-      <Link to="/guide" className="hit-area focus-ring rounded-inner text-go-fg underline decoration-go-fg/40 underline-offset-[3px] hover:decoration-go-fg">
+      <Link
+        to="/guide#calculator"
+        className="hit-area focus-ring rounded-inner text-go-fg underline decoration-go-fg/40 underline-offset-[3px] hover:decoration-go-fg"
+      >
         Read the Guide
       </Link>
     </InfoHint>

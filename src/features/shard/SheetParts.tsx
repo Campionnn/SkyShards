@@ -171,6 +171,7 @@ export const Section = ({
   title,
   meta,
   hint,
+  guide,
   badge,
   children,
 }: {
@@ -180,6 +181,8 @@ export const Section = ({
   title: string;
   meta?: ReactNode;
   hint?: ReactNode;
+  /** The Guide section the hint's "More in the Guide" opens (a heading id of src/content/guide.md). */
+  guide?: string;
   badge?: ReactNode;
   children: ReactNode;
 }) => {
@@ -191,7 +194,8 @@ export const Section = ({
           {title}
         </Heading>
         {hint && (
-          <InfoHint title={title} width={320} label={`About ${title.toLowerCase()}`}>
+          // Forwarded: guideLinks.test.ts checks the literal ids where the sections are given them (SheetSections.tsx).
+          <InfoHint title={title} width={320} label={`About ${title.toLowerCase()}`} guide={guide}>
             {hint}
           </InfoHint>
         )}

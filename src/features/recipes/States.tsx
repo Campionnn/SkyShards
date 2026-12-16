@@ -12,7 +12,7 @@ import type { KeepInfo } from "./pricing";
 export const PageTitle = ({ ironman }: { ironman: boolean }) => (
   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
     <h1 className="text-hero text-fg">Recipes</h1>
-    <InfoHint label="About Recipes" title="Recipes">
+    <InfoHint label="About Recipes" title="Recipes" guide="recipes">
       <p>
         Every fusion that makes a shard (Output Shard: how to make it) or uses it (Input Shard: what you can make with it), in the game&apos;s three kinds.
         Recipes that differ in one input fold into one row (&ldquo;or N others&rdquo;); open a row to see each one.
@@ -27,7 +27,7 @@ export const PageTitle = ({ ironman }: { ironman: boolean }) => (
 
 /** What the holder's number means (input mode), in one sentence, beside the headline that first shows it. */
 export const HolderHint = ({ name, ironman, keep }: { name: string; ironman: boolean; keep: KeepInfo | null }) => (
-  <InfoHint label={`What “saves” means for your ${name}`} title={`Your ${name}`}>
+  <InfoHint label={`What “saves” means for your ${name}`} title={`Your ${name}`} guide="spare-value">
     <p>
       <b className="font-medium text-gain">Saves</b>: {holderHintText(name, ironman, keep)}; <b className="font-medium text-fg">uses</b>: {name} per fusion.
     </p>

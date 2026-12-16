@@ -78,7 +78,7 @@ export const ImportEntry = ({ variant, onOpen, meta: metaProp, className }: Impo
     );
 
   const hint = (
-    <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300}>
+    <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300} guide="import">
       {HINT}
     </InfoHint>
   );

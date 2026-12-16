@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, HelpCircle } from "lucide-react";
+import { ArrowRight, ExternalLink, HelpCircle } from "lucide-react";
 import { cn } from "./cn";
 import { focusNextAfter } from "./contextMenuContext";
 import { Portal } from "./Portal";
@@ -243,6 +243,10 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
               <Link
                 ref={linkRef}
                 to={`/guide#${guide}`}
+                // Inside a dialog (the import preview, Alternative Recipes, the shard sheet) the Guide opens in a new tab, so
+                // the dialog and what's in it stay; elsewhere it opens here.
+                target={host ? "_blank" : undefined}
+                rel={host ? "noopener noreferrer" : undefined}
                 onClick={close}
                 onKeyDown={(e) => {
                   if (e.key !== "Tab") return;
@@ -259,7 +263,8 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
                 className="hit-area focus-ring mt-2 inline-flex items-center gap-1 rounded-inner text-secondary font-medium text-go-fg underline-offset-[3px] hover:underline"
               >
                 More in the Guide
-                <ArrowRight aria-hidden className="size-3" />
+                {host ? <ExternalLink aria-hidden className="size-3" /> : <ArrowRight aria-hidden className="size-3" />}
+                {host && <span className="sr-only">(opens in a new tab)</span>}
               </Link>
             )}
           </div>

@@ -203,7 +203,7 @@ const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomR
               label={
                 <span className="inline-flex items-center gap-1">
                   {kuudraLabel(row.label)}
-                  <InfoHint title="Kraken from Kuudra" width={280} label="About the Kuudra rate">
+                  <InfoHint title="Kraken from Kuudra" width={280} label="About the Kuudra rate" guide="settings">
                     Shards per run at your Kuudra tier × runs per hour (run time plus downtime). Keys cost coins, not time, so they are left out here; the
                     calculator can convert them at your coins per hour.
                   </InfoHint>
@@ -224,7 +224,7 @@ export const RateSection = ({ data, index, prefix }: SectionProps) => {
   const setCustomRate = (value: number | null) => actions?.setCustomRate(value);
   if (!rate || rate.kind === "price")
     return (
-      <Section {...ids(prefix, "rate")} title="Your rate" hint={RATE_HINT}>
+      <Section {...ids(prefix, "rate")} title="Your rate" hint={RATE_HINT} guide="rates">
         <SectionBones rows={4} />
       </Section>
     );
@@ -232,7 +232,7 @@ export const RateSection = ({ data, index, prefix }: SectionProps) => {
   if (rate.kind !== "rate") {
     const best = bestOption(data);
     return (
-      <Section {...ids(prefix, "rate")} title="Your rate" hint={RATE_HINT}>
+      <Section {...ids(prefix, "rate")} title="Your rate" hint={RATE_HINT} guide="rates">
         <p className="text-body text-fg-body">
           {rate.kind === "fusion-only" ? "Only from fusion: there is no base rate to hunt it." : "No base rate for this shard."}
         </p>
@@ -266,7 +266,7 @@ export const RateSection = ({ data, index, prefix }: SectionProps) => {
     RATE_HINT
   );
   return (
-    <Section {...ids(prefix, "rate")} title="Your rate" hint={hint} badge={rate.custom ? <CustomPill /> : undefined}>
+    <Section {...ids(prefix, "rate")} title="Your rate" hint={hint} guide="rates" badge={rate.custom ? <CustomPill /> : undefined}>
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
         <span className="text-title tabular-nums text-fg">
           {fmtRate(rate.rate)}
@@ -609,7 +609,7 @@ export const LineSection = ({ data, index, prefix }: SectionProps) => {
   const hint = "The shard’s neighbours on the Fusion Lines graph: the shards it is fused from and the ones it fuses into.";
   if (fusionLine.status === "loading")
     return (
-      <Section {...ids(prefix, "line")} title="Fusion line" hint={hint}>
+      <Section {...ids(prefix, "line")} title="Fusion line" hint={hint} guide="fusion-lines">
         <SectionBones rows={3} />
       </Section>
     );
@@ -630,7 +630,7 @@ export const LineSection = ({ data, index, prefix }: SectionProps) => {
       </div>
     );
   return (
-    <Section {...ids(prefix, "line")} title="Fusion line" meta={`${line.from.length} in · ${line.into.length} out`} hint={hint}>
+    <Section {...ids(prefix, "line")} title="Fusion line" meta={`${line.from.length} in · ${line.into.length} out`} hint={hint} guide="fusion-lines">
       {row("From", line.from)}
       <div className="flex min-w-0 items-start gap-3 py-1">
         <span className="w-16 shrink-0 pt-0.5 text-secondary text-fg-meta">This shard</span>

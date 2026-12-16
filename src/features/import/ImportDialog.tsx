@@ -512,7 +512,7 @@ export const ImportDialog = ({ request }: { request: HypixelImportRequest }) => 
         id={titleId}
         title="Import from Hypixel"
         hint={
-          <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300}>
+          <InfoHint title="Import from Hypixel" label="About Import from Hypixel" width={300} guide="import">
             Reads your SkyBlock profile from Hypixel&apos;s public API through api.skyshards.com: your stats, shard levels, attributes and owned shards. Nothing
             changes until you press Apply, and every field stays editable afterwards.
           </InfoHint>
