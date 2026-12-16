@@ -209,6 +209,40 @@ const indexBody = (h1: string, description: string, fusion: PageBodyData["fusion
     .map(({ rarity, ids }) => `<h2>${text(`${rarityWord(rarity)} shards`)}</h2>${list(ids.map(item))}`)
     .join("")}`;
 
+/** A shard's place in the recipes, by the same rules as its page's "Made from" and "Used in" (the shard page's Discord card). */
+export interface ShardFusionFacts {
+  /** Recipes that make it (mirrored pairs once). */
+  madeFrom: number;
+  /** The first recipes its page shows, as input id pairs (varied inputs first). */
+  examples: [string, string][];
+  /** Recipes that use it as an input, and how many different shards those make. */
+  usedInRecipes: number;
+  usedInShards: number;
+}
+
+/** Every shard's ShardFusionFacts (with `examples` recipe pairs each) and the number of recipes in all. */
+export const shardFusionFacts = (
+  data: Pick<PageBodyData, "fusion" | "rates">,
+  examples: number,
+): { shards: Map<string, ShardFusionFacts>; recipes: number } => {
+  const madeFrom = madeFromRows({ ...data, descriptions: {} });
+  const usedIn = usedInRows(data.fusion, madeFrom);
+  const shards = new Map<string, ShardFusionFacts>();
+  let recipes = 0;
+  for (const id of Object.keys(data.fusion.shards).sort(compareShardKeys)) {
+    const rows = madeFrom.get(id) ?? [];
+    recipes += rows.length;
+    const uses = usedIn.get(id);
+    shards.set(id, {
+      madeFrom: rows.length,
+      examples: pickVaried(rows, examples).map((row): [string, string] => [row.inputs[0], row.inputs[1]]),
+      usedInRecipes: uses?.recipes ?? 0,
+      usedInShards: uses?.rows.length ?? 0,
+    });
+  }
+  return { shards, recipes };
+};
+
 /**
  * Every page's own noscript body, by path: "/shards", "/recipes" and "/shards/<slug>" for each shard. Paths not in the
  * map keep index.html's noscript.

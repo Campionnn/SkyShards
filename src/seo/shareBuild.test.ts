@@ -5,7 +5,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { shardSlug } from "../features/links/shardLinks";
-import { SHARE_DATA_FILES, readShareData, readShareDataVersion, shareDataVersion, shareMetaStandIn } from "./shareBuild";
+import { buildShareMeta } from "../share/meta";
+import type { ShareMeta } from "../share/types";
+import { SHARE_DATA_FILES, readShareData, readShareDataVersion, shareDataVersion, shareMetaJson } from "./shareBuild";
 import { shardPageMetas } from "./shardPages";
 
 const root = resolve(__dirname, "../..");
@@ -38,7 +40,8 @@ describe("share data version", () => {
 });
 
 describe("share-meta.json", () => {
-  const meta = shareMetaStandIn(data.fusion, data.dataVersion);
+  const json = shareMetaJson(data.fusion, data.dataVersion);
+  const meta = JSON.parse(json) as ShareMeta;
   const shards = Object.entries(data.fusion.shards);
 
   it("has every shard by internal id: [display id, name, rarity, slug], and the build's data version", () => {
@@ -55,11 +58,8 @@ describe("share-meta.json", () => {
     for (const [, , , slug] of Object.values(meta.shards)) expect(pages.has(slug), slug).toBe(true);
   });
 
-  it("is small and stable: sorted keys, the same bytes for the same data whatever its key order", () => {
-    const json = JSON.stringify(meta);
+  it("is small (the Function parses it on every share request) and is what src/share/meta.ts builds", () => {
     expect(Buffer.byteLength(json)).toBeLessThan(40_000);
-    expect(Object.keys(meta.shards)).toEqual(Object.keys(meta.shards).sort());
-    const reversed = { shards: Object.fromEntries([...shards].reverse()) };
-    expect(JSON.stringify(shareMetaStandIn(reversed, data.dataVersion))).toBe(json);
+    expect(meta).toEqual(buildShareMeta(data.fusion, data.dataVersion));
   });
 });

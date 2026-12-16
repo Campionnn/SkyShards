@@ -5,10 +5,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { isAbsolute, relative, resolve } from "path";
 import { parseMarkdown } from "./src/content/markdown";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
+import { pngSize, routeCards, shardCards, shardEmbedFacts, shardIconPath } from "./src/seo/embeds";
 import { pageBodies } from "./src/seo/pageBodies";
-import { SHARE_META_FILE, readShareDataVersion, shareMetaStandIn } from "./src/seo/shareBuild";
+import { SHARE_META_FILE, readShareDataVersion, shareMetaJson } from "./src/seo/shareBuild";
 import { shardPageMetas } from "./src/seo/shardPages";
-import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, contentPages } from "./src/seo/staticPages";
+import { buildHomePage, buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, contentPages, setComponentEmbed } from "./src/seo/staticPages";
 
 // Cloudflare Pages serves /x from dist/x.html with a 200 and falls back to dist/404.html
 // (with a 404 status) for anything else. So every route gets its own HTML file; otherwise
@@ -17,7 +18,8 @@ import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, cont
 // shell), dist/_redirects (old URLs) and dist/sitemap.xml, from src/seo/routes.ts and shardPages.ts.
 // The shard pages, /shards and /recipes get their own <noscript> text (src/seo/pageBodies.ts); /guide, /about and
 // /privacy-policy theirs from src/content/*.md, and privacy.md also gives dist/client-privacy-policy.html.
-// Share links (S8): dist/share-meta.json, the shard table the Pages Function (functions/) reads instead of fusion-data.
+// Share links (S8): every route page, index.html and every shard page carry a Discord card (src/seo/embeds.ts; 404.html
+// none), and dist/share-meta.json is the shard table the Pages Function (functions/) reads instead of fusion-data.
 const staticPagesPlugin = (dataVersion: string) => ({
   name: "static-pages",
   apply: "build" as const,
@@ -28,6 +30,14 @@ const staticPagesPlugin = (dataVersion: string) => ({
     // Written from the same data files the app ships.
     const readJson = (file: string) => JSON.parse(readFileSync(resolve(__dirname, file), "utf-8"));
     const data = { fusion: readJson("public/fusion-data.json"), rates: readJson("public/rates.json"), descriptions: readJson("src/desc.json") };
+    const shards = shardPageMetas(data.fusion, data.rates, data.descriptions);
+    // The Discord cards: the site's data line, each route's card, each shard's card with its icon's own size.
+    const { shards: shardFacts, dataLine } = shardEmbedFacts(data, shards);
+    const cards = routeCards(dataLine);
+    const iconSize = (id: string) => {
+      const file = resolve(__dirname, "public", shardIconPath(id).slice(1));
+      return existsSync(file) ? pngSize(readFileSync(file)) : null;
+    };
     // The Markdown content pages that exist (a missing one keeps index.html's noscript).
     const readSource = (file: string) => (existsSync(resolve(__dirname, file)) ? readFileSync(resolve(__dirname, file), "utf-8") : undefined);
     const content = contentPages(readSource);
@@ -35,11 +45,12 @@ const staticPagesPlugin = (dataVersion: string) => ({
     // Pages written from src/content win over the route's app shell and over public/; any other hand-written page in
     // public/ wins over the generated one.
     const contentFiles = new Set(content.files.map((page) => page.file));
-    const pages = buildRoutePages(template, SITE_URL, bodies).filter((page) => !contentFiles.has(page.file) && !existsSync(resolve(dist, page.file)));
-    for (const page of [...pages, ...content.files]) writeFileSync(resolve(dist, page.file), page.html);
+    const pages = buildRoutePages(template, SITE_URL, bodies, cards).filter((page) => !contentFiles.has(page.file) && !existsSync(resolve(dist, page.file)));
+    const standalone = content.files.map((page) => ({ ...page, html: setComponentEmbed(page.html, cards.get(new URL(page.url).pathname)) }));
+    for (const page of [...pages, ...standalone]) writeFileSync(resolve(dist, page.file), page.html);
+    writeFileSync(resolve(dist, "index.html"), buildHomePage(template, cards.get("/")));
     // One page per shard (/shards/<slug>).
-    const shards = shardPageMetas(data.fusion, data.rates, data.descriptions);
-    const shardPages = buildShardPages(template, shards, bodies);
+    const shardPages = buildShardPages(template, shards, bodies, shardCards(shardFacts, shards, iconSize));
     mkdirSync(resolve(dist, "shards"), { recursive: true });
     for (const page of shardPages) writeFileSync(resolve(dist, page.file), page.html);
     writeFileSync(resolve(dist, "404.html"), buildNotFoundPage(template));
@@ -47,8 +58,7 @@ const staticPagesPlugin = (dataVersion: string) => ({
     const lastmod = new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00");
     const urls = [...SITE_ROUTES.filter((route) => route.indexed).map((route) => `${SITE_URL}${route.path}`), ...shards.map((shard) => shard.url)];
     writeFileSync(resolve(dist, "sitemap.xml"), buildSitemap(urls, lastmod));
-    // TODO(S8, share-core): buildShareMeta(data.fusion, data.rates, dataVersion) from src/share/meta.ts once committed.
-    writeFileSync(resolve(dist, SHARE_META_FILE), JSON.stringify(shareMetaStandIn(data.fusion, dataVersion)));
+    writeFileSync(resolve(dist, SHARE_META_FILE), shareMetaJson(data.fusion, dataVersion));
     console.log(
       `static-pages: wrote ${pages.length} route pages, ${content.files.length} standalone pages, ${shardPages.length} shard pages, ${urls.length} sitemap URLs and ${SHARE_META_FILE} (data ${dataVersion})`,
     );

@@ -6,8 +6,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { shardSlug } from "../features/links/shardLinks";
-import type { ShareMeta } from "../share/types";
+import { buildShareMeta } from "../share/meta";
 import type { FusionJson } from "../types/types";
 
 /** The files a calculation's numbers come from, relative to the project root, in hashing order. */
@@ -51,15 +50,7 @@ export function readShareDataVersion(root: string): string {
   return shareDataVersion(readFileSync(resolve(root, SHARE_DATA_FILES.fusion)), readFileSync(resolve(root, SHARE_DATA_FILES.rates)));
 }
 
-/**
- * ShareMeta in the contract's shape: internal id → [display id, name, rarity, slug], keys sorted so the file only
- * changes when the data does.
- * TODO(S8, share-core): replace with `buildShareMeta(fusion, rates, dataVersion)` from src/share/meta.ts once it is
- * committed (vite.config.ts and shareBuild.test.ts are the only callers).
- */
-export function shareMetaStandIn(fusion: Pick<FusionJson, "shards">, dataVersion: string): ShareMeta {
-  const entries = Object.entries(fusion.shards)
-    .map(([displayId, shard]) => [shard.internal_id, [displayId, shard.name, shard.rarity, shardSlug(shard)]] as const)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return { dataVersion, shards: Object.fromEntries(entries.map(([id, row]) => [id, [...row]])) as ShareMeta["shards"] };
+/** dist/share-meta.json's text: src/share/meta.ts's table (internal id → [display id, name, rarity, slug]) for this data. */
+export function shareMetaJson(fusion: Pick<FusionJson, "shards">, dataVersion: string): string {
+  return JSON.stringify(buildShareMeta(fusion, dataVersion));
 }

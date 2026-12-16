@@ -6,6 +6,8 @@
 import { parseMarkdown } from "../content/markdown";
 import { renderDocBody, renderStandalonePage } from "../content/renderHtml";
 import type { ContentDoc } from "../content/types";
+import { EMBED_SCRIPT_ID, componentEmbedScriptFor } from "../share/componentEmbed";
+import type { Container } from "../share/componentEmbed";
 import { NOT_FOUND_TITLE, SITE_ROUTES, SITE_URL } from "./routes";
 import type { ShardPageMeta } from "./shardPages";
 
@@ -18,6 +20,34 @@ export interface StaticPage {
 
 /** Noscript bodies by path ("/shards/ghost"), from pageBodies.ts. */
 export type PageBodies = ReadonlyMap<string, string>;
+
+/** Discord component cards by path ("/recipes"; src/seo/embeds.ts). A page without one keeps only its OG tags. */
+export type PageCards = ReadonlyMap<string, Container>;
+
+/** A shard page's link preview: its Discord card and the image its OG / Twitter tags show (the shard's icon; null keeps the site's). */
+export interface ShardPageCard {
+  component: Container | null;
+  image: { url: string; alt: string; width?: number; height?: number } | null;
+}
+
+const EMBED_SCRIPT_PATTERN = new RegExp(`\\s*<script id="${EMBED_SCRIPT_ID}"[^>]*>[\\s\\S]*?<\\/script>`, "g");
+
+/**
+ * Puts the Discord component-embed <script> at the end of <head> (replacing any earlier one), or removes it when
+ * `component` is null or breaks one of Discord's rules (Discord then shows the OG tags). From Greenhouse
+ * src/wiki/staticPages.ts.
+ */
+export function setComponentEmbed(html: string, component: Container | null | undefined): string {
+  const without = html.replace(EMBED_SCRIPT_PATTERN, "");
+  const script = component ? componentEmbedScriptFor(component) : null;
+  // Function replacer: the JSON may contain "$" sequences.
+  return script ? without.replace(/<\/head>/, () => `  ${script}\n  </head>`) : without;
+}
+
+/** dist/index.html (the home page, and what the share Function rewrites) with the home page's card. */
+export function buildHomePage(template: string, card: Container | null | undefined): string {
+  return setComponentEmbed(template, card);
+}
 
 /** The app shell with a page's own title, description, canonical URL and social tags. */
 function pageHtml(template: string, page: { url: string; title: string; description: string; indexed: boolean }): string {
@@ -47,11 +77,14 @@ export function withNoscriptBody(html: string, body: string): string {
   return BODY_NOSCRIPT.test(html) ? html.replace(BODY_NOSCRIPT, () => noscript) : html.replace(/<\/body>/, () => `  ${noscript}\n  </body>`);
 }
 
-/** dist/<route>.html for every route except "/" (that is index.html itself); a route in `bodies` gets its own noscript body. */
-export function buildRoutePages(template: string, siteUrl: string = SITE_URL, bodies: PageBodies = new Map()): StaticPage[] {
+/**
+ * dist/<route>.html for every route except "/" (that is index.html itself); a route in `bodies` gets its own noscript
+ * body, one in `cards` its Discord card (the template's card, if any, never carries over).
+ */
+export function buildRoutePages(template: string, siteUrl: string = SITE_URL, bodies: PageBodies = new Map(), cards: PageCards = new Map()): StaticPage[] {
   return SITE_ROUTES.filter((route) => route.path !== "/").map((route) => {
     const url = `${siteUrl}${route.path}`;
-    const html = pageHtml(template, { ...route, url });
+    const html = setComponentEmbed(pageHtml(template, { ...route, url }), cards.get(route.path));
     const body = bodies.get(route.path);
     return { file: `${route.path.slice(1)}.html`, url, html: body ? withNoscriptBody(html, body) : html };
   });
@@ -109,22 +142,43 @@ export function buildShardPages(
   template: string,
   metas: readonly Pick<ShardPageMeta, "path" | "url" | "title" | "description">[],
   bodies: PageBodies = new Map(),
+  cards: ReadonlyMap<string, ShardPageCard> = new Map(),
 ): StaticPage[] {
   return metas.map((meta) => {
-    const html = pageHtml(template, { ...meta, indexed: true });
+    const card = cards.get(meta.path);
+    const page = pageHtml(template, { ...meta, indexed: true });
+    const html = setComponentEmbed(card?.image ? withShardImage(page, card.image) : page, card?.component);
     const body = bodies.get(meta.path);
     return { file: `${meta.path.slice(1)}.html`, url: meta.url, html: body ? withNoscriptBody(html, body) : html };
   });
 }
 
 /**
+ * The shard's icon as the page's preview image: a small "summary" card (the site's 1200×630 screenshot would say
+ * nothing about the shard), its own size when known (the icons are not all the same), else no size tags.
+ */
+function withShardImage(html: string, image: NonNullable<ShardPageCard["image"]>): string {
+  let out = setMeta(html, "property", "og:image", image.url);
+  out = setMeta(out, "property", "twitter:image", image.url);
+  out = setMeta(out, "property", "og:image:alt", image.alt);
+  out = setMeta(out, "property", "twitter:card", "summary");
+  if (image.width && image.height) {
+    out = setMeta(out, "property", "og:image:width", String(image.width));
+    out = setMeta(out, "property", "og:image:height", String(image.height));
+  } else {
+    out = removeMeta(removeMeta(out, "property", "og:image:width"), "property", "og:image:height");
+  }
+  return out;
+}
+
+/**
  * dist/404.html: the app shell (it redirects unknown paths to "/"), but marked
  * noindex and without a canonical URL so a 404 is never reported as a copy of
- * the home page.
+ * the home page. No Discord card: a typo'd link shouldn't preview as the home page.
  */
 export function buildNotFoundPage(template: string): string {
   // The not-found title (the app shows "Page not found" too), and no URL of the home page in its tags.
-  let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(NOT_FOUND_TITLE)}</title>`);
+  let html = setComponentEmbed(template, null).replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(NOT_FOUND_TITLE)}</title>`);
   html = setMeta(html, "property", "og:title", NOT_FOUND_TITLE);
   html = setMeta(html, "property", "twitter:title", NOT_FOUND_TITLE);
   html = html.replace(/\s*<meta property="(?:og|twitter):url" content="[^"]*"\s*\/?>/g, "");
@@ -139,11 +193,17 @@ export function buildSitemap(urls: string[], lastmod: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}</urlset>\n`;
 }
 
+const metaPattern = (attr: "name" | "property", key: string): RegExp =>
+  new RegExp(`<meta\\s+${attr}="${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"\\s+content="[^"]*"\\s*\\/?>`);
+
 function setMeta(html: string, attr: "name" | "property", key: string, value: string): string {
-  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const pattern = new RegExp(`<meta\\s+${attr}="${escapedKey}"\\s+content="[^"]*"\\s*\\/?>`);
+  const pattern = metaPattern(attr, key);
   const tag = `<meta ${attr}="${key}" content="${escapeAttr(value)}" />`;
-  return pattern.test(html) ? html.replace(pattern, () => tag) : html.replace(/<\/head>/, `  ${tag}\n  </head>`);
+  return pattern.test(html) ? html.replace(pattern, () => tag) : html.replace(/<\/head>/, () => `  ${tag}\n  </head>`);
+}
+
+function removeMeta(html: string, attr: "name" | "property", key: string): string {
+  return html.replace(new RegExp(`\\s*${metaPattern(attr, key).source}`), "");
 }
 
 export function escapeHtml(value: string): string {

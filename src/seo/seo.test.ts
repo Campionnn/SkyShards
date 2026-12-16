@@ -1,6 +1,9 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
+import { validateComponentEmbed } from "../share/componentEmbed";
+import type { Container } from "../share/componentEmbed";
+import { pngSize, routeCards, shardCards, shardEmbedFacts, shardIconPath } from "./embeds";
 import {
   DISCORD_INVITE_URL,
   DISCORD_PATH,
@@ -15,7 +18,17 @@ import {
 } from "./routes";
 import { MADE_FROM_SHOWN, RECIPES_H1, SHARDS_H1, USED_IN_SHOWN, pageBodies, type PageBodyData } from "./pageBodies";
 import { DYNAMIC_ROUTES, isShardPagePath, segmentsText, shardPageDescription, shardPageMetas, shardPageTitle } from "./shardPages";
-import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, escapeHtml, withNoscriptBody } from "./staticPages";
+import {
+  buildHomePage,
+  buildNotFoundPage,
+  buildRoutePages,
+  buildShardPages,
+  buildSitemap,
+  contentPages,
+  escapeHtml,
+  setComponentEmbed,
+  withNoscriptBody,
+} from "./staticPages";
 import type { ShardDescriptions } from "../types/shardDescription";
 import type { FusionJson } from "../types/types";
 
@@ -410,5 +423,104 @@ describe("noscript bodies (pageBodies.ts)", () => {
     // A noscript without an h1 (a tracking pixel) is left alone.
     const pixel = template.replace("<body>", '<body><noscript><img src="p.gif" /></noscript>');
     expect(noscripts(withNoscriptBody(pixel, "<h1>X</h1>"))).toEqual(['<img src="p.gif" />', expect.stringContaining("<h1>X</h1>")]);
+  });
+});
+
+describe("Discord cards (share-links.md §1 rows 1–2), built as vite.config.ts builds them", () => {
+  const root = resolve(__dirname, "../..");
+  const read = (file: string) => JSON.parse(readFileSync(resolve(root, file), "utf-8"));
+  const data: PageBodyData = { fusion: read("public/fusion-data.json") as FusionJson, rates: read("public/rates.json"), descriptions: read("src/desc.json") };
+  const shell = readFileSync(resolve(root, "index.html"), "utf-8");
+  const metas = shardPageMetas(data.fusion, data.rates, data.descriptions);
+  const { shards: facts, dataLine } = shardEmbedFacts(data, metas);
+  const cards = routeCards(dataLine);
+  const iconSize = (id: string) => {
+    const file = resolve(root, "public", shardIconPath(id).slice(1));
+    return existsSync(file) ? pngSize(readFileSync(file)) : null;
+  };
+  const home = buildHomePage(shell, cards.get("/"));
+  const routePages = buildRoutePages(shell, SITE_URL, new Map(), cards);
+  const privacy = contentPages((file) => readFileSync(resolve(root, file), "utf-8")).files.map((page) => ({
+    ...page,
+    html: setComponentEmbed(page.html, cards.get(new URL(page.url).pathname)),
+  }));
+  const shardPages = buildShardPages(shell, metas, new Map(), shardCards(facts, metas, iconSize));
+
+  /** The page's component-embed scripts' JSON. */
+  const embeds = (html: string) => [...html.matchAll(/<script id="discord:component-embed" type="application\/json">([^<]*)<\/script>/g)].map((m) => m[1]);
+  /** Exactly one card, which Discord accepts (rules + 3,000 bytes, escapes counted), inside <head>. */
+  const oneValidCard = (html: string, label: string): Container => {
+    const found = embeds(html);
+    expect(found, label).toHaveLength(1);
+    expect(Buffer.byteLength(found[0]), label).toBeLessThanOrEqual(3000);
+    const payload = JSON.parse(found[0]) as { component: Container };
+    expect(validateComponentEmbed(payload, found[0]), label).toEqual([]);
+    expect(html.indexOf(found[0]), label).toBeLessThan(html.indexOf("</head>"));
+    return payload.component;
+  };
+  const meta = (html: string, key: string) => html.match(new RegExp(`<meta property="${key}" content="([^"]*)" />`))?.[1];
+  const contents = (component: Container) => JSON.stringify(component);
+  /** Every media URL in a card (thumbnails, gallery items). */
+  const mediaUrls = (component: Container) => [...contents(component).matchAll(/"media":\{"url":"([^"]+)"/g)].map((m) => m[1]);
+  const publicFileFor = (url: string) => resolve(root, "public", new URL(url).pathname.slice(1));
+
+  it("index.html and every route page (and the standalone privacy page) have exactly one valid card", () => {
+    const homeCard = oneValidCard(home, "index.html");
+    expect(contents(homeCard)).toContain(`-# ${dataLine}`);
+    expect(dataLine).toMatch(/^325 shards · [\d,]+ fusion recipes$/);
+    for (const page of [...routePages, ...privacy]) oneValidCard(page.html, page.file);
+    expect(routePages.length + 1).toBe(SITE_ROUTES.length);
+    expect(contents(oneValidCard(routePages.find((p) => p.file === "recipes.html")!.html, "recipes"))).toContain("https://skyshards.com/recipes");
+  });
+
+  it("every shard page has exactly one valid card: its icon, rarity · family · type, recipes, three buttons", () => {
+    expect(shardPages).toHaveLength(metas.length);
+    for (const page of shardPages) oneValidCard(page.html, page.file);
+    const tiamat = oneValidCard(shardPages.find((p) => p.file === "shards/tiamat.html")!.html, "tiamat");
+    const text = contents(tiamat);
+    expect(text).toContain("[Tiamat](https://skyshards.com/shards/tiamat)");
+    expect(text).toContain("-# Legendary · Reptile and Croco Family · Hunting");
+    expect(text).toContain("**Made from** ");
+    expect(text).toMatch(/\*\*Used in\*\* [\d,]+ fusions/);
+    expect(mediaUrls(tiamat)).toEqual(["https://skyshards.com/shardIcons/L6.png"]);
+    const row = tiamat.components.find((child) => child.type === 1);
+    expect(row && row.type === 1 ? row.components.map((b) => [b.label, b.url]) : []).toEqual([
+      ["Calculate Tiamat", "https://skyshards.com/?shard=tiamat"],
+      ["Recipes", "https://skyshards.com/recipes?out=tiamat"],
+      ["Fusion lines", "https://skyshards.com/fusion-lines?shard=tiamat"],
+    ]);
+  });
+
+  it("shard pages preview the icon as a summary card with the icon's own size", () => {
+    for (const [i, page] of shardPages.entries()) {
+      const icon = `https://skyshards.com/shardIcons/${metas[i].id}.png`;
+      const size = iconSize(metas[i].id)!;
+      expect(meta(page.html, "og:image"), page.file).toBe(icon);
+      expect(meta(page.html, "twitter:image"), page.file).toBe(icon);
+      expect(meta(page.html, "twitter:card"), page.file).toBe("summary");
+      expect([meta(page.html, "og:image:width"), meta(page.html, "og:image:height")], page.file).toEqual([String(size.width), String(size.height)]);
+      expect(page.html.match(/<meta property="og:image" /g), page.file).toHaveLength(1);
+    }
+    expect(meta(shardPages.find((p) => p.file === "shards/tiamat.html")!.html, "og:image:width")).toBe("180");
+    // The route pages keep the site's large image.
+    expect(meta(routePages[0].html, "og:image")).toBe(`${SITE_URL}/og-image.png`);
+    expect(meta(routePages[0].html, "twitter:card")).toBe("summary_large_image");
+  });
+
+  it("points only at images the site ships (the brand mark, the shard icons)", () => {
+    const all = [
+      cards.get("/")!,
+      ...routePages.map((p) => JSON.parse(embeds(p.html)[0]).component),
+      ...shardPages.map((p) => JSON.parse(embeds(p.html)[0]).component),
+    ];
+    const urls = new Set(all.flatMap(mediaUrls));
+    for (const url of urls) {
+      expect(url.startsWith(`${SITE_URL}/`), url).toBe(true);
+      expect(existsSync(publicFileFor(url)), url).toBe(true);
+    }
+  });
+
+  it("404.html has no card", () => {
+    expect(embeds(buildNotFoundPage(home))).toHaveLength(0);
   });
 });
