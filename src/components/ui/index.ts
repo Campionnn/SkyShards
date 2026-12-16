@@ -105,6 +105,17 @@ export {
   type DataSortDirection,
 } from "./dataTableRules";
 
+// Content pages (S7: Guide, About, Privacy, Not found): the page header, Markdown-doc prose, the contents, the copy field.
+export { PageHeader, type PageHeaderProps } from "./PageHeader";
+export { Prose, ProseHeading, type ProseHeadingProps, type ProseProps } from "./Prose";
+export { PROSE_CODE, PROSE_EXTERNAL, PROSE_LINK, PROSE_MAX_W, PROSE_SECTION } from "./proseStyles";
+export { externalHref, formatDay, inlineText, keepUnits, linkKind, type DocHeading, type DocList, type LinkKind } from "./proseText";
+export { ContentsBar, ContentsRail, type ContentsBarProps, type ContentsProps } from "./Contents";
+export { centerCurrent, isPlainClick, keepCurrentInView, useHeadingSpy, useLanding, type HeadingSpy } from "./headingSpy";
+export { ContentLayout, type ContentLayoutProps } from "./ContentLayout";
+export { CopyField, type CopyFieldProps } from "./CopyField";
+export { COPIED_MS, selectText, useCopied } from "./copied";
+
 export { ToastProvider } from "./Toast";
 export { useToast, type ToastAction } from "./toastContext";
 
