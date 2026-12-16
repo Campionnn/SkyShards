@@ -256,7 +256,7 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
                     focusNextAfter(trigger, false);
                   }
                 }}
-                className="focus-ring mt-2 inline-flex items-center gap-1 rounded-inner text-secondary font-medium text-go-fg underline-offset-[3px] hover:underline pointer-coarse:min-h-11"
+                className="hit-area focus-ring mt-2 inline-flex items-center gap-1 rounded-inner text-secondary font-medium text-go-fg underline-offset-[3px] hover:underline"
               >
                 More in the Guide
                 <ArrowRight aria-hidden className="size-3" />
