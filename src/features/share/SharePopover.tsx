@@ -4,6 +4,7 @@ import { BottomSheet, cn, InfoHint, KitButton, KitInput, KitLabel, LinkButton, P
 import type { Shard } from "../../types/types";
 import * as linkFns from "./shareLinkChunk";
 import type { CalculatorShareSource, ShareOptions } from "./shareLinkFromCalculator";
+import { SharePreview } from "./SharePreview";
 import { startShareRun, writeClipboard, type RunLink, type ShareLinkOk, type ShareRun } from "./shareRun";
 import { noDiscordCardText, SHARE_STATUS, SHARE_TEXT, SHARE_TOASTS } from "./shareText";
 
@@ -39,7 +40,7 @@ export interface SharePanelProps {
   touch?: boolean;
 }
 
-export const SharePanel = ({ run: firstRun, source, touch = false }: SharePanelProps) => {
+export const SharePanel = ({ run: firstRun, source, shards, touch = false }: SharePanelProps) => {
   const { toast } = useToast();
   const [state, setState] = useState<PanelState>(() => stateOf(firstRun, false));
   const field = useRef<HTMLInputElement>(null);
@@ -199,15 +200,20 @@ export const SharePanel = ({ run: firstRun, source, touch = false }: SharePanelP
         </div>
       )}
 
-      {link?.kind === "fallback" && model && (
+      {model && (
         <div className="border-t border-line pt-2">
-          {/* The API couldn't store the long link: the copied /c/ link works, but Discord shows nothing for it (over 2,048). */}
-          <section aria-label={SHARE_TEXT.discordPreview} data-share-no-card className="space-y-1.5">
-            <KitLabel>{SHARE_TEXT.discordPreview}</KitLabel>
-            <p className="text-secondary text-pretty text-warn">
-              {noDiscordCardText(model.length)} <LinkButton onClick={() => remake(state.run.options, state.renewed)}>{SHARE_TEXT.tryAgain}</LinkButton>
-            </p>
-          </section>
+          {link?.kind === "fallback" ? (
+            // The API couldn't store the long link: the copied /c/ link works, but Discord shows nothing for it (over 2,048).
+            <section aria-label={SHARE_TEXT.discordPreview} data-share-no-card className="space-y-1.5">
+              <KitLabel>{SHARE_TEXT.discordPreview}</KitLabel>
+              <p className="text-secondary text-pretty text-warn">
+                {noDiscordCardText(model.length)} <LinkButton onClick={() => remake(state.run.options, state.renewed)}>{SHARE_TEXT.tryAgain}</LinkButton>
+              </p>
+            </section>
+          ) : (
+            // What Discord shows for the link in the field (while a short link is on its way: the long /c/ one's card).
+            <SharePreview input={model.input} share={link?.share ?? { code: model.code }} shards={shards} />
+          )}
         </div>
       )}
     </div>
