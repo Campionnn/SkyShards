@@ -6,6 +6,7 @@ import { CalculatorStateProvider, RecipeStateProvider } from "./context";
 // The provider file, not the barrel: the sheet itself loads on demand.
 import { ShardSheetProvider } from "./features/shard/ShardSheetProvider";
 import { usePageTitle, useShardIconPreload } from "./hooks";
+import { SHARE_ROUTE_PATTERNS } from "./seo/routes";
 
 const CalculatorPage = lazy(() => import("./pages/CalculatorPage").then((m) => ({ default: m.CalculatorPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -19,6 +20,7 @@ const PrivacyPage = lazy(() => import("./features/content/PrivacyPage").then((m)
 const NotFoundPage = lazy(() => import("./features/content/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const DiscordRedirect = lazy(() => import("./pages/DiscordRedirect").then((m) => ({ default: m.DiscordRedirect })));
 const ShardPage = lazy(() => import("./features/shard/ShardPage").then((m) => ({ default: m.ShardPage })));
+const SharedCalculatorPage = lazy(() => import("./features/share/SharedCalculatorPage").then((m) => ({ default: m.SharedCalculatorPage })));
 
 const LoadingSpinner = () => (
   <div className="flex items-center justify-center py-12">
@@ -85,6 +87,20 @@ const redirectRoutes: RouteObject[] = [
 ];
 
 /**
+ * Share links (S8): /c/<code> and /s/<id> open the calculator in a shared view (features/share). Every path under them,
+ * like the Pages Function's patterns (SHARE_ROUTE_PATTERNS), so a cut-off link says what is wrong instead of "Page not
+ * found". Not in PAGES: no SITE_ROUTES entry (the Function writes their head; the tab title is titleForPath's).
+ */
+const shareRoutes: RouteObject[] = SHARE_ROUTE_PATTERNS.map((pattern) => ({
+  path: pattern.slice(1),
+  element: (
+    <Suspense fallback={<LoadingSpinner />}>
+      <SharedCalculatorPage />
+    </Suspense>
+  ),
+}));
+
+/**
  * Anything else, inside the layout: an old URL goes on to its new place (LEGACY_REDIRECTS: in the dev server and on
  * client-side navigation, which never reach Cloudflare's _redirects); a path that is no page shows "Page not found" with
  * noindex (Cloudflare serves it from 404.html with a 404 status).
@@ -110,8 +126,11 @@ const devLocalRoutes: RouteObject[] = import.meta.env.DEV
 // "/" normally; "/SkyShards/" for the GitHub Pages build (see vite.config.ts).
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const router = createBrowserRouter([{ path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes, ...devLocalRoutes, notFoundRoute] }], {
-  basename,
-});
+const router = createBrowserRouter(
+  [{ path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes, ...shareRoutes, ...devLocalRoutes, notFoundRoute] }],
+  {
+    basename,
+  },
+);
 
 export const App = () => <RouterProvider router={router} />;

@@ -6,6 +6,11 @@ import { calculateInventory, calculateStandard, type CalculationOutcome, type In
 
 export interface CalculationInputs extends InventoryInputs {
   customRates: { [shardId: string]: number | undefined };
+  /**
+   * Normal profile's price overrides for the form's price source. Left out: the player's saved ones (their own
+   * calculator). A shared link's view passes the link's, so it never reads the viewer's saved prices (S8).
+   */
+  customPrices?: Map<string, number>;
   recipeOverrides: RecipeOverride[];
   useInventory: boolean;
 }
@@ -55,7 +60,7 @@ export const useCalculation = (inputs: CalculationInputs) => {
     const controller = new AbortController();
     runRef.current = controller;
     const { signal } = controller;
-    const { customRates, recipeOverrides, useInventory, ...inventoryInputs } = inputsRef.current;
+    const { customRates, customPrices, recipeOverrides, useInventory, ...inventoryInputs } = inputsRef.current;
 
     // From the start of the run, not from onStart: building the params waits on the Bazaar fetch on the Normal profile,
     // and a slow fetch must show the indicator too. A run that supersedes a slow one keeps its indicator.
@@ -73,8 +78,8 @@ export const useCalculation = (inputs: CalculationInputs) => {
       // A single target with the inventory has its own planner; multi-shard mode plans every target on one shared inventory.
       const next =
         useInventory && !formData.materialsOnly
-          ? await calculateInventory(formData, customRates, recipeOverrides, inventoryInputs, callbacks)
-          : await calculateStandard(formData, customRates, recipeOverrides, callbacks, useInventory ? inventoryInputs : undefined);
+          ? await calculateInventory(formData, customRates, recipeOverrides, inventoryInputs, callbacks, customPrices)
+          : await calculateStandard(formData, customRates, recipeOverrides, callbacks, useInventory ? inventoryInputs : undefined, customPrices);
       if (!signal.aborted) {
         setLatest(next ? { outcome: next, form: formData } : null);
         setError(null);

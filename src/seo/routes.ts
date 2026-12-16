@@ -83,12 +83,23 @@ export const SITE_ROUTES: SiteRoute[] = [
 export const NOT_FOUND_TITLE = "Page not found | SkyShards";
 
 /**
+ * The tab title of a share link (/c/…, /s/…) until the shared view knows its targets: the Pages Function's title for a share
+ * it can't describe (functions/_lib/sharePage.ts GENERIC_SHARE_TITLE; seo.test.ts keeps them equal). Once open, the view
+ * sets the one the Function writes for it ("1x Tiamat | SkyShards", src/features/share/SharedCalculatorPage.tsx).
+ */
+export const SHARE_TITLE = "Shared calculation | SkyShards";
+
+/** A path under a share link's prefix (SHARE_ROUTE_PATTERNS): /c, /c/<code>, /s/<id>, and anything else under them. */
+const isSharePath = (path: string): boolean => /^\/[cs](?:\/|$)/.test(path);
+
+/**
  * The tab title for the current location: the route's own title, the same one its static HTML has (so a reload, a
  * link preview and Analytics all agree). A shard page (/shards/<slug>) has the Shards title until it knows its shard
- * and sets its own (src/features/shard/pageHead.ts).
+ * and sets its own (src/features/shard/pageHead.ts); a share link has SHARE_TITLE until it is open.
  */
 export function titleForPath(pathname: string): string {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (isSharePath(path)) return SHARE_TITLE;
   const route = SITE_ROUTES.find((r) => r.path === path) ?? (/^\/shards\/[^/]+$/.test(path) ? SITE_ROUTES.find((r) => r.path === "/shards") : undefined);
   return route?.title ?? NOT_FOUND_TITLE;
 }

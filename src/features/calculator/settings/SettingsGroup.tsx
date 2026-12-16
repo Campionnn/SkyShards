@@ -16,11 +16,12 @@ import { maxStatsPatch, railSections, resetStatsPatch, sectionLabel, sectionValu
 /** The import badge of a row (ImportBadge renders nothing for a field the last import didn't write). */
 const BADGE_OF: Partial<Record<RailSection, BadgeField>> = { fortune: "hunterFortune", safari: "safariFortune", levels: "shardLevels" };
 
-/** How many shards use the player's own rate (Ironman) or price for the current price source (Normal). */
+/** How many shards use the player's own rate (Ironman) or price for the current price source (Normal); a shared view: the link's. */
 const useCustomCount = (): number => {
-  const { form } = useCalculator();
+  const { form, shared } = useCalculator();
   const { customRates } = useCustomRates();
   const { customPrices } = useCustomPrices(form.instantBuyPrices);
+  if (shared) return shared.customCount;
   return form.ironManView ? Object.values(customRates).filter((rate) => rate !== undefined).length : customPrices.size;
 };
 
@@ -46,14 +47,15 @@ export interface RowsOpen {
 
 /** The rows alone (the phone's summary row expands these in place). */
 export const SettingRows = ({ isOpen, onToggle }: RowsOpen) => {
-  const { form, update } = useCalculator();
+  const { form, update, shared } = useCalculator();
   const custom = useCustomCount();
   const ironMan = form.ironManView;
   return (
     <div className="-mx-1 space-y-px">
       {!ironMan && <SettingSwitchRow label="Use Instant Buy Prices" checked={form.instantBuyPrices} onChange={(on) => update({ instantBuyPrices: on })} />}
       {railSections(ironMan, custom).map((section) => {
-        const badge = BADGE_OF[section];
+        // A shared view shows the link's values: the import's badges (about the player's own form) don't apply.
+        const badge = shared ? undefined : BADGE_OF[section];
         return (
           <SettingRow
             key={section}
@@ -68,7 +70,8 @@ export const SettingRows = ({ isOpen, onToggle }: RowsOpen) => {
               ) : section === "custom" ? (
                 <>
                   <Pill>custom</Pill>
-                  <CustomHint />
+                  {/* "Set on the Shards page…": the player's own; a shared view's are the link's (its fields say so). */}
+                  {!shared && <CustomHint />}
                 </>
               ) : undefined
             }

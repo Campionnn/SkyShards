@@ -52,11 +52,22 @@ export interface SharedView {
   customOffer: CustomOffer | null;
   /** "Use in my calculator": writes the link's targets, settings and pins (+ its custom rates/prices with the tick) into the player's own calculator with an Undo toast, then opens "/". */
   adopt: (takeCustom: boolean) => void;
+  /** The tick under the banner's buttons (off at first): one state for the banner's and the phone bar's "Use in my calculator". */
+  takeCustom: boolean;
+  setTakeCustom: (on: boolean) => void;
+  /** The banner has scrolled out of view: only then the phone bar's button becomes "Use in my calculator" (never two primaries on one screen). */
+  bannerOut: boolean;
+  /** How many shards use the link's custom rates (Ironman) or prices (the form's price source): the settings' Custom row. */
+  customCount: number;
 }
 
 export interface CalculatorApi {
   // ─── Shared link ─────────────────────────────────────────────────────────────────────────────────────────────
-  /** Set while a shared link is open (shared view): no Share button, no Import entry, no Auto Save footer; nothing is written. Null on the player's own calculator. */
+  /**
+   * Set while a shared link is open (shared view): no Share button, no Import entry or import badges, no Auto Save footer;
+   * the form, targets, pins and Use Inventory live in memory and nothing of the calculation is written (Use Inventory uses
+   * the viewer's own inventory, read-only; Manage Inventory still edits it, as on every page). Null on the player's own calculator.
+   */
   shared: SharedView | null;
 
   // ─── Form ────────────────────────────────────────────────────────────────────────────────────────────────────

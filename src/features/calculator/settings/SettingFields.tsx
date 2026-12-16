@@ -12,6 +12,7 @@ import {
 } from "../../../services/rateModel";
 import { ImportBadge } from "../../import/ImportBadge";
 import { ShardLabel } from "../../shard/ShardLabel";
+import { SHARED_NOTES } from "../../share/shareText";
 import { useCalculator } from "../context";
 import { defaultCraftPenalty, levelItems, moneySet, type RailSection } from "./values";
 
@@ -154,13 +155,14 @@ const LevelGrid = () => {
 
 /** Kraken Shard: Kuudra Tier (+ the import badge), coins / hr ("Empty = ignore key cost"), Custom Kuudra Completion Time. */
 const KrakenFields = () => {
-  const { form, update } = useCalculator();
+  const { form, update, shared } = useCalculator();
   const moneyNote = useId();
   const runTime = useId();
   const tier = KUUDRA_TIERS.find((t) => t.value === form.kuudraTier) ?? KUUDRA_TIERS[0];
   return (
     <div className="space-y-1.5">
-      <FieldRow label="Kuudra Tier" extra={<ImportBadge field="kuudraTier" />}>
+      {/* The import's badge is about the player's own form: not on a shared link's values. */}
+      <FieldRow label="Kuudra Tier" extra={shared ? undefined : <ImportBadge field="kuudraTier" />}>
         <Dropdown label="Kuudra Tier" width={140} className="w-28 justify-between pointer-coarse:h-11" button={<span>{tier.label}</span>}>
           {(close) =>
             KUUDRA_TIERS.map((t) => (
@@ -248,10 +250,11 @@ const CraftField = () => {
   );
 };
 
-/** D15: custom rates / prices are set on the Shards page; the row only says how many and where. */
+/** D15: custom rates / prices are set on the Shards page; the row only says how many and where. A shared view: the link's (the banner's words). */
 const CustomFields = ({ count }: { count: number }) => {
-  const { form } = useCalculator();
+  const { form, shared } = useCalculator();
   const ironMan = form.ironManView;
+  if (shared) return <p className="text-secondary text-fg-muted">{ironMan ? SHARED_NOTES.customRates(count) : SHARED_NOTES.customPrices(count)}</p>;
   return (
     <p className="text-secondary text-fg-muted">
       {count.toLocaleString("en-US")} {count === 1 ? "shard uses" : "shards use"} your own {ironMan ? "rate" : "price"}, set on the{" "}

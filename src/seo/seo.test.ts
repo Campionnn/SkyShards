@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
+import { GENERIC_SHARE_TITLE } from "../../functions/_lib/sharePage";
 import { validateComponentEmbed } from "../share/componentEmbed";
 import type { Container } from "../share/componentEmbed";
 import { pngSize, routeCards, shardCards, shardEmbedFacts, shardIconPath } from "./embeds";
@@ -10,6 +11,7 @@ import {
   LEGACY_REDIRECTS,
   NOT_FOUND_TITLE,
   SHARE_ROUTE_PATTERNS,
+  SHARE_TITLE,
   SITE_ROUTES,
   SITE_URL,
   buildRedirects,
@@ -130,6 +132,16 @@ describe("share links: the Pages Function's paths (docs/revamp/share-links.md §
     for (const route of SITE_ROUTES) expect(shared(route.path), route.path).toBe(false);
     for (const [from] of LEGACY_REDIRECTS) expect(shared(from), from).toBe(false);
     expect(shared(DISCORD_PATH)).toBe(false);
+  });
+
+  it("give the tab the Function's title for a share it can't describe, until the shared view is open", () => {
+    expect(SHARE_TITLE).toBe(GENERIC_SHARE_TITLE);
+    for (const path of ["/c/1AbC_-9", "/c/1AbC/", "/s/AbCdEf1234", "/c", "/c/", "/s", "/s/x/y", "/c/a%20b"]) expect(titleForPath(path), path).toBe(SHARE_TITLE);
+    // Not share paths: the Shards page, a shard page, an unknown path.
+    expect(titleForPath("/shards")).toBe("Shard Overview, Rates and Prices | SkyShards");
+    expect(titleForPath("/shards/ghost")).toBe("Shard Overview, Rates and Prices | SkyShards");
+    expect(titleForPath("/cs")).toBe(NOT_FOUND_TITLE);
+    expect(titleForPath("/sx/1")).toBe(NOT_FOUND_TITLE);
   });
 });
 

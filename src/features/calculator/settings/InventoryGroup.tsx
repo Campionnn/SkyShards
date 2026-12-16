@@ -17,8 +17,13 @@ const SPARE_HINT_IRONMAN =
 const SPARE_NORMAL = "Normal profile: spare shards are valued at their instant-sell price after tax.";
 const OPTIMIZE_REASON = "Import an inventory and attributes first";
 
+/**
+ * "5 types · 8 attributes"; a shared view: the link's inventory ("Theirs · …") or "Not in this link", until Use Inventory
+ * is turned on without one (it then plans with the player's own inventory: its usual meta).
+ */
 const useMeta = () => {
-  const { inventory } = useCalculator();
+  const { inventory, shared, useInventory } = useCalculator();
+  if (shared && (shared.session.state.inventory || !useInventory)) return shared.session.inventoryMeta;
   return inventoryMeta(inventory.owned.size, inventory.attributes.size);
 };
 

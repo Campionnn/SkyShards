@@ -14,6 +14,13 @@ import { loadSpareValuePercent, type OptimizerSettings } from "../../utilities";
 
 type CustomRates = { [shardId: string]: number | undefined };
 
+/**
+ * Normal profile's price overrides for the form's price source. Left out (the player's own calculator), the run reads the
+ * player's saved prices (buildCalculationParams' default); a shared link's view passes the link's own (S8), so a run there
+ * never reads the viewer's saved prices.
+ */
+type CustomPrices = Map<string, number> | undefined;
+
 export interface StandardOutcome {
   mode: "standard";
   result: CalculationResult;
@@ -100,11 +107,12 @@ const calculateMaterials = async (
   recipeOverrides: RecipeOverride[],
   run: RunCallbacks,
   inventoryInputs?: InventoryInputs,
+  customPrices?: CustomPrices,
 ): Promise<StandardOutcome | null> => {
   const selectedShardKeys = formData.selectedShardKeys ?? [];
   if (selectedShardKeys.length === 0) return null;
 
-  const params = await buildCalculationParams(formData, customRates);
+  const params = await buildCalculationParams(formData, customRates, customPrices);
   if (run.signal.aborted) return null;
   run.onStart(null);
 
@@ -164,7 +172,7 @@ const calculateMaterials = async (
 /**
  * The standard calculation: one target shard, or every selected shard in multi-shard
  * mode. `inventoryInputs` (Use Inventory) only applies to multi-shard mode; a single
- * target with the inventory is `calculateInventory`.
+ * target with the inventory is `calculateInventory`. `customPrices`: see CustomPrices (default: the player's saved ones).
  */
 export const calculateStandard = async (
   formData: CalculationFormData,
@@ -172,13 +180,14 @@ export const calculateStandard = async (
   recipeOverrides: RecipeOverride[],
   run: RunCallbacks,
   inventoryInputs?: InventoryInputs,
+  customPrices?: CustomPrices,
 ): Promise<StandardOutcome | null> => {
-  if (formData.materialsOnly) return calculateMaterials(formData, customRates, recipeOverrides, run, inventoryInputs);
+  if (formData.materialsOnly) return calculateMaterials(formData, customRates, recipeOverrides, run, inventoryInputs, customPrices);
 
   const shardKey = await resolveShardKey(formData.shard);
   if (!shardKey) return null;
 
-  const params = await buildCalculationParams(formData, customRates);
+  const params = await buildCalculationParams(formData, customRates, customPrices);
   if (run.signal.aborted) return null;
   run.onStart({ phase: "parsing", progress: 0, message: "Starting..." });
 
@@ -220,12 +229,13 @@ export const calculateInventory = async (
   recipeOverrides: RecipeOverride[],
   inventoryInputs: InventoryInputs,
   run: RunCallbacks,
+  customPrices?: CustomPrices,
 ): Promise<InventoryOutcome | null> => {
   const { inventory, disabledShards } = inventoryInputs;
   const shardKey = await resolveShardKey(formData.shard);
   if (!shardKey) return null;
 
-  const params = await buildCalculationParams(formData, customRates);
+  const params = await buildCalculationParams(formData, customRates, customPrices);
   if (run.signal.aborted) return null;
   run.onStart(null);
 

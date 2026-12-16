@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { cn, KitButton, MobileActionBar } from "../../components/ui";
+import { ShareButton } from "../share/ShareButton";
+import { SHARED_TEXT } from "../share/shareText";
 import { useCalculator } from "./context";
 import { costText } from "./format";
 
 // The phone's bottom bar (mockup-spec §3, approved labels): the hero number ("49 sec per shard" · "20 min total"; 2+
-// targets "24 min total" · "3 targets"), and one jump: "Fusion Tree ↓" until the results' top has scrolled off, then
-// "Targets ↑" (back to "Add a shard"). Docked above the adhesion ad (MobileActionBar publishes the page inset).
+// targets "24 min total" · "3 targets"), Share (an icon button, S8; not in a shared view), and one jump: "Fusion Tree ↓"
+// until the results' top has scrolled off, then "Targets ↑" (back to "Add a shard"). In a shared link's view, once its
+// banner has scrolled out of view, the jump gives way to the primary "Use in my calculator" (share review, second pass:
+// never two primaries on one screen). Docked above the adhesion ad (MobileActionBar publishes the page inset).
 
 const heroOf = (api: ReturnType<typeof useCalculator>) => {
   const { outcome, outcomeTargets, ironManView, status } = api;
@@ -22,7 +26,7 @@ const heroOf = (api: ReturnType<typeof useCalculator>) => {
 
 export const PhoneBar = () => {
   const api = useCalculator();
-  const { status, ironManView, slow } = api;
+  const { status, ironManView, slow, shared } = api;
   const [past, setPast] = useState(false);
   useEffect(() => {
     const on = () => {
@@ -67,17 +71,25 @@ export const PhoneBar = () => {
           </span>
         )}
       </div>
-      <KitButton size="touch" onClick={jump}>
-        {up ? (
-          <>
-            Targets <ArrowUp aria-hidden />
-          </>
-        ) : (
-          <>
-            Fusion Tree <ArrowDown aria-hidden />
-          </>
-        )}
-      </KitButton>
+      {/* Renders nothing in a shared view (the address bar already holds the link). */}
+      <ShareButton variant="icon" />
+      {shared?.bannerOut ? (
+        <KitButton variant="primary" size="touch" data-shared-use="bar" onClick={() => shared.adopt(shared.takeCustom)}>
+          {SHARED_TEXT.use}
+        </KitButton>
+      ) : (
+        <KitButton size="touch" onClick={jump}>
+          {up ? (
+            <>
+              Targets <ArrowUp aria-hidden />
+            </>
+          ) : (
+            <>
+              Fusion Tree <ArrowDown aria-hidden />
+            </>
+          )}
+        </KitButton>
+      )}
     </MobileActionBar>
   );
 };
