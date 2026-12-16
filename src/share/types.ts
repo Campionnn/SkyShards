@@ -102,6 +102,8 @@ export type ShareDecodeResult =
       input: ShareInput;
       /** Registry indices this build doesn't know (a newer build's shards): their targets, pins and overlay entries were dropped. */
       unknownShards: number[];
+      /** How many targets were among them (set only when > 0): a card counts them in "+N more" (shareCard's `unknownTargets`). */
+      droppedTargets?: number;
     }
   | { ok: false; reason: ShareDecodeError };
 
@@ -116,6 +118,11 @@ export interface ShareMeta {
   dataVersion: string;
   /** internal id → shard. */
   shards: Record<string, ShareMetaShard>;
+  /**
+   * The build's SHARE_REGISTRY (append-only shard numbering). A renderer bundled before a data update reads it from
+   * https://skyshards.com/share-meta.json, so codes with shards added since decode in full (never drop a target).
+   */
+  registry?: string[];
 }
 
 // ─── The card (one model for the embed, the image and the dialog's preview) ───────────────────────

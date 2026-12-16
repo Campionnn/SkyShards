@@ -101,11 +101,19 @@ const FLAG_KEYS = ["excludeChameleon", "noWoodenBait", "frogBonus", "customKuudr
 
 // ─── Registry ─────────────────────────────────────────────────────────────────────────────────────
 
-let registryIndex: Map<string, number> | null = null;
-/** The shard's number in codes, or undefined when the registry doesn't have it. */
-const indexOf = (internalId: string): number | undefined => {
-  registryIndex ??= new Map(SHARE_REGISTRY.map((id, i) => [id, i]));
-  return registryIndex.get(internalId);
+/** A shard's number in codes, or undefined when the registry doesn't have it. */
+type IndexOf = (internalId: string) => number | undefined;
+
+const indexers = new WeakMap<readonly string[], IndexOf>();
+/** The lookup for a registry (SHARE_REGISTRY, or a newer one a renderer fetched: share-meta.json's `registry`). */
+const indexer = (registry: readonly string[]): IndexOf => {
+  let lookup = indexers.get(registry);
+  if (!lookup) {
+    const index = new Map(registry.map((id, i) => [id, i]));
+    lookup = (internalId) => index.get(internalId);
+    indexers.set(registry, lookup);
+  }
+  return lookup;
 };
 
 // ─── base64url ────────────────────────────────────────────────────────────────────────────────────
@@ -212,7 +220,7 @@ const finite = (value: unknown): value is number => typeof value === "number" &&
 // ─── Encoding ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Known shards of a record, sorted by registry index (entries the registry doesn't have can't be written). */
-const sortedEntries = (record: Record<string, number> | undefined): [number, number][] =>
+const sortedEntries = (record: Record<string, number> | undefined, indexOf: IndexOf): [number, number][] =>
   Object.entries(record ?? {})
     .flatMap(([internalId, value]): [number, number][] => {
       const index = indexOf(internalId);
@@ -243,8 +251,10 @@ const dataVersionBytes = (dataVersion: string): number[] =>
 /**
  * The code for `input` (without the URL). Never throws: values outside the decoder's bounds are clamped into them, shards
  * the registry doesn't know and lists past 400 entries are left out, settings equal to the defaults cost nothing.
+ * `registry` defaults to this build's; a renderer passes a newer one it fetched, never a different order.
  */
-export const encodeShare = (input: ShareInput): string => {
+export const encodeShare = (input: ShareInput, registry: readonly string[] = SHARE_REGISTRY): string => {
+  const indexOf = indexer(registry);
   const ironman = input.profile !== "normal";
   const settings: ShareSettings = input.settings ?? {};
   const out: number[] = [...dataVersionBytes(String(input.dataVersion ?? ""))];
@@ -267,8 +277,8 @@ export const encodeShare = (input: ShareInput): string => {
   const tier = Math.max(0, SHARE_KUUDRA_TIERS.indexOf(settings.kuudraTier ?? "none"));
   const craftSpec = ironman ? CRAFT_SECONDS : CRAFT_COINS;
   const craft = finite(settings.craftPenalty) ? Math.round(clamp(settings.craftPenalty, 0, craftSpec.max) * craftSpec.scale) / craftSpec.scale : null;
-  const rates = sortedEntries(input.customRates);
-  const prices = sortedEntries(input.customPrices);
+  const rates = sortedEntries(input.customRates, indexOf);
+  const prices = sortedEntries(input.customPrices, indexOf);
 
   let mask = 0;
   if (!ironman) mask |= BIT.normal;
@@ -307,7 +317,7 @@ export const encodeShare = (input: ShareInput): string => {
   if (mask & BIT.kuudraTimeSeconds) writeNumber(out, settings.kuudraTimeSeconds!, KUUDRA_TIME);
   if (mask & BIT.customRates) writeEntries(out, rates, RATE);
   if (mask & BIT.customPrices) writeEntries(out, prices, PRICE);
-  if (mask & BIT.inventory) writeInventory(out, input.inventory!);
+  if (mask & BIT.inventory) writeInventory(out, input.inventory!, indexOf);
 
   const raw = Uint8Array.from(out);
   const plain = SHARE_FORMAT_RAW + toBase64Url(raw);
@@ -317,11 +327,11 @@ export const encodeShare = (input: ShareInput): string => {
   return packed.length < plain.length ? packed : plain;
 };
 
-const writeInventory = (out: number[], inventory: ShareInventory): void => {
-  writeEntries(out, sortedEntries(inventory.owned), COUNT);
+const writeInventory = (out: number[], inventory: ShareInventory, indexOf: IndexOf): void => {
+  writeEntries(out, sortedEntries(inventory.owned, indexOf), COUNT);
   const disabled = [...new Set((inventory.disabled ?? []).map(indexOf).filter((index) => index !== undefined))].sort((a, b) => a - b);
   writeIndexList(out, disabled.slice(0, SHARE_MAX_ENTRIES));
-  writeEntries(out, sortedEntries(inventory.attributes), FUSED);
+  writeEntries(out, sortedEntries(inventory.attributes, indexOf), FUSED);
 };
 
 // ─── Decoding ─────────────────────────────────────────────────────────────────────────────────────
@@ -353,13 +363,15 @@ const inflateBounded = (data: Uint8Array): Uint8Array | null => {
 };
 
 interface Decoding extends Reader {
+  registry: readonly string[];
   unknown: Set<number>;
+  droppedTargets: number;
 }
 
 /** A registry index → its internal id, or null (recorded as unknown) for a shard this build doesn't have. */
 const readShard = (d: Decoding, index = readVarint(d)): string | null => {
   if (index > MAX_SHARD_INDEX) fail("bounds");
-  if (index < SHARE_REGISTRY.length) return SHARE_REGISTRY[index];
+  if (index < d.registry.length) return d.registry[index];
   d.unknown.add(index);
   return null;
 };
@@ -399,6 +411,7 @@ const parse = (d: Decoding): ShareInput => {
     const quantity = readVarint(d) + 1;
     if (quantity > SHARE_MAX_QUANTITY) fail("bounds");
     if (internalId !== null) targets.push({ internalId, quantity });
+    else d.droppedTargets++;
   }
 
   const settings: ShareSettings = {};
@@ -463,9 +476,9 @@ const parse = (d: Decoding): ShareInput => {
 /**
  * The inputs a code holds. Never throws: junk, a truncated code or out-of-range values give `{ ok: false, reason }`; an
  * unknown format character gives "newer". Shards past this build's registry (a newer build's) are dropped from the targets,
- * pins and overlays and listed in `unknownShards`.
+ * pins and overlays and listed in `unknownShards`. `registry` defaults to this build's (see encodeShare).
  */
-export const decodeShare = (code: unknown): ShareDecodeResult => {
+export const decodeShare = (code: unknown, registry: readonly string[] = SHARE_REGISTRY): ShareDecodeResult => {
   try {
     if (typeof code !== "string") return { ok: false, reason: "malformed" };
     const text = code.trim();
@@ -478,9 +491,10 @@ export const decodeShare = (code: unknown): ShareDecodeResult => {
     const bytes = format === SHARE_FORMAT_DEFLATE ? inflateBounded(body) : body;
     if (!bytes) return { ok: false, reason: "malformed" };
     if (bytes.length > MAX_RAW_BYTES) return { ok: false, reason: "too-long" };
-    const decoding: Decoding = { bytes, pos: 0, unknown: new Set() };
+    const decoding: Decoding = { bytes, pos: 0, registry, unknown: new Set(), droppedTargets: 0 };
     const input = parse(decoding);
-    return { ok: true, input, unknownShards: [...decoding.unknown].sort((a, b) => a - b) };
+    const unknownShards = [...decoding.unknown].sort((a, b) => a - b);
+    return decoding.droppedTargets > 0 ? { ok: true, input, unknownShards, droppedTargets: decoding.droppedTargets } : { ok: true, input, unknownShards };
   } catch (error) {
     return { ok: false, reason: error instanceof ShareCodeError ? error.reason : "malformed" };
   }

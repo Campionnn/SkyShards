@@ -4,7 +4,7 @@ import { settingsSummary } from "../features/calculator/settings/values";
 import { buildData } from "../services/shardData";
 import { loadDefaultRates, loadFusionJson } from "../test/fixtures";
 import { stateFromShareInput } from "./appState";
-import { CARD_TITLE_MAX_BYTES, cardNotes, cardTitle, sharedDateText, shareCard, shareSettingsSummary } from "./card";
+import { CARD_TITLE_MAX_BYTES, cardNotes, cardSettingsLine, cardTitle, sharedDateText, shareCard, shareSettingsSummary } from "./card";
 import { SHARE_LEVEL_KEYS } from "./codec";
 import { utf8Bytes } from "./componentEmbed";
 import { buildShareMeta } from "./meta";
@@ -107,6 +107,8 @@ describe("shareCard", () => {
     expect(card.unknownTargets).toBe(1);
     expect(card.title).toBe("2 shards: Tiamat ×1 +1 more");
     expect(card.dataChanged).toBe(true);
+    // Targets the decoder dropped (a newer build's shards) count the same way.
+    expect(shareCard(input(), META, URLS, { unknownTargets: 2 })).toMatchObject({ title: "3 shards: Tiamat ×1 +2 more", unknownTargets: 2 });
     const none = shareCard(input({ targets: [{ internalId: "SHARD_GONE", quantity: 3 }] }), META, { site: "https://skyshards.com/", path: "s/Ab3dE6fG9h" });
     expect(none.title).toBe("1 shard");
     expect(none.url).toBe("https://skyshards.com/s/Ab3dE6fG9h");
@@ -144,6 +146,21 @@ describe("the settings line mirrors the calculator's phone summary (settings/val
     for (const share of cases) {
       const { form } = stateFromShareInput(share, shards, data.recipes);
       expect(shareSettingsSummary(share), JSON.stringify(share.settings)).toBe(settingsSummary(form));
+      // The card's line: the profile, then the summary without the parts that say "nothing set".
+      const parts = settingsSummary(form)
+        .split(" · ")
+        .filter((part) => !["HF 0", "None set", "No Kuudra", "Crocodile 0"].includes(part));
+      expect(cardSettingsLine(share)).toBe([share.profile === "normal" ? "Normal" : "Ironman", ...parts].join(" · "));
     }
+  });
+
+  it("leaves out what isn't set on the card", () => {
+    expect(cardSettingsLine(input({ settings: { hunterFortune: 145, kuudraTier: "t5" } }))).toBe("Ironman · HF 145 · T5 · 0.8 s");
+    expect(cardSettingsLine(input({ profile: "normal", instantBuyPrices: true, settings: { hunterFortune: 145, kuudraTier: "t5" } }))).toBe(
+      "Normal · 1,000 coins · Instant Buy prices",
+    );
+    expect(cardSettingsLine(input())).toBe("Ironman · 0.8 s");
+    expect(cardSettingsLine(input({ profile: "normal", settings: { crocodileLevel: 3 } }))).toBe("Normal · Crocodile 3 · 1,000 coins · Buy Order prices");
+    for (const share of [input(), input({ profile: "normal" })]) expect(shareCard(share, META, URLS).settingsLine).toBe(cardSettingsLine(share));
   });
 });

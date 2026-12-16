@@ -69,6 +69,21 @@ export const shareSettingsSummary = (input: ShareInput): string => {
   ).join(" · ");
 };
 
+/** The summary's parts that only say "nothing set": the phone bar shows them, a Discord card reads better without. */
+const EMPTY_PARTS = new Set(["HF 0", "None set", "No Kuudra", "Crocodile 0"]);
+
+/**
+ * The card's settings line: the profile, then shareSettingsSummary without its empty parts ("Ironman · HF 145 · T5 · 0.8 s",
+ * "Normal · 1,000 coins · Instant Buy prices"). The craft penalty always stays, so the line is never just the profile.
+ */
+export const cardSettingsLine = (input: ShareInput): string =>
+  [
+    input.profile === "normal" ? "Normal" : "Ironman",
+    ...shareSettingsSummary(input)
+      .split(" · ")
+      .filter((part) => !EMPTY_PARTS.has(part)),
+  ].join(" · ");
+
 // ─── The card ─────────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -115,12 +130,13 @@ export interface CardUrls {
 /**
  * The card for a share: its title, settings line, targets (with names, rarities and icons from `meta`), counts, date and
  * buttons ("Open calculation", "<first target> recipes", "Fusion lines"). Never shows the inventory's contents.
+ * `extra.unknownTargets`: targets the decoder already dropped (decodeShare's `droppedTargets`), counted with the rest.
  */
-export const shareCard = (input: ShareInput, meta: ShareMeta, urls: CardUrls): CardModel => {
+export const shareCard = (input: ShareInput, meta: ShareMeta, urls: CardUrls, extra: { unknownTargets?: number } = {}): CardModel => {
   const site = urls.site.replace(/\/+$/, "");
   const url = `${site}${urls.path.startsWith("/") ? "" : "/"}${urls.path}`;
   const targets: CardTarget[] = [];
-  let unknownTargets = 0;
+  let unknownTargets = Math.max(0, Math.floor(extra.unknownTargets ?? 0));
   for (const target of input.targets) {
     const shard = meta.shards[target.internalId];
     if (!shard) {
@@ -142,7 +158,7 @@ export const shareCard = (input: ShareInput, meta: ShareMeta, urls: CardUrls): C
     buttons.push({ label: `${first.name} recipes`, url: `${site}${recipesLink(first)}` }, { label: "Fusion lines", url: `${site}${fusionLinesLink(first)}` });
   return {
     title: cardTitle(targets, unknownTargets),
-    settingsLine: `${input.profile === "normal" ? "Normal" : "Ironman"} · ${shareSettingsSummary(input)}`,
+    settingsLine: cardSettingsLine(input),
     targets,
     unknownTargets,
     counts,

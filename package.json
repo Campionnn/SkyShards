@@ -16,6 +16,8 @@
     "check": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test",
     "preview": "vite preview",
     "glyphs": "tsx scripts/generate-glyph-map.ts",
+    "build:share": "node scripts/build-share-render.mjs",
+    "sync:share": "node scripts/sync-share-render.mjs",
     "predeploy": "pnpm run build",
     "deploy": "gh-pages -d dist"
   },
