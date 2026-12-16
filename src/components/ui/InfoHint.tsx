@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { HelpCircle } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, HelpCircle } from "lucide-react";
 import { cn } from "./cn";
+import { focusNextAfter } from "./contextMenuContext";
 import { Portal } from "./Portal";
 import { surface } from "./surface";
 
@@ -20,6 +22,11 @@ interface InfoHintProps {
   tabIndex?: 0 | -1;
   /** The trigger element (a roving group focuses it). */
   ref?: React.Ref<HTMLSpanElement>;
+  /**
+   * A section of the Guide that says more (a heading id in src/content/guide.md, checked by guideLinks.test.ts): the hint
+   * ends with "More in the Guide", and Tab from its open trigger reaches that link.
+   */
+  guide?: string;
 }
 
 /** Hover intent: how long the pointer must rest on the trigger before the hint opens. */
@@ -35,7 +42,7 @@ let lastClosedAt = 0;
  * click / tap / Enter / Space, closes on Escape, outside press or leaving the trigger. Rendered in a
  * portal so sticky columns and overflow never clip it; inside a modal <dialog> it renders there.
  */
-export const InfoHint = ({ title, children, trigger, className, width = 300, label = "More info", tabIndex = 0, ref }: InfoHintProps) => {
+export const InfoHint = ({ title, children, trigger, className, width = 300, label = "More info", tabIndex = 0, ref, guide }: InfoHintProps) => {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [instant, setInstant] = useState(false);
@@ -43,6 +50,7 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
   const [pos, setPos] = useState<{ top: number; left: number; origin: string } | null>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
   const openTimer = useRef<number | null>(null);
   const closeTimer = useRef<number | null>(null);
   const id = useId();
@@ -112,6 +120,8 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
       if (e.key !== "Escape" || e.defaultPrevented) return;
       e.preventDefault();
       e.stopPropagation();
+      // From the hint's link, focus goes back to the trigger instead of the page's start.
+      if (popRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
       close();
     };
     document.addEventListener("pointerdown", onDown);
@@ -185,6 +195,12 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
             e.preventDefault();
             e.stopPropagation();
             toggle();
+          } else if (e.key === "Tab" && !e.shiftKey && open && linkRef.current) {
+            // The hint renders in a portal at the end of the page: Tab from its open trigger goes into it, to its link.
+            e.preventDefault();
+            clearTimers();
+            setPinned(true);
+            linkRef.current.focus();
           }
         }}
         onBlur={(e) => {
@@ -202,11 +218,17 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
           <div
             ref={popRef}
             id={id}
-            role="tooltip"
+            // With a link it is a small non-modal dialog (a tooltip holds no controls); its text still describes the trigger.
+            role={guide ? "dialog" : "tooltip"}
+            aria-label={guide ? (typeof title === "string" ? title : label) : undefined}
             // Focusable (not tabbable) so clicking into the hint, e.g. to select text, keeps it open.
             tabIndex={-1}
             onPointerEnter={enter}
             onPointerLeave={leave}
+            onBlur={(e) => {
+              const to = e.relatedTarget as Node | null;
+              if (!popRef.current?.contains(to) && !triggerRef.current?.contains(to)) close();
+            }}
             className={cn(surface.raised, "fixed z-(--z-tooltip) p-3 text-left outline-none", !instant && "kit-pop-in")}
             style={{
               top: pos?.top ?? -9999,
@@ -217,6 +239,29 @@ export const InfoHint = ({ title, children, trigger, className, width = 300, lab
           >
             {title && <div className="mb-1 text-body font-semibold text-fg">{title}</div>}
             <div className="space-y-2 text-secondary text-fg-muted">{children}</div>
+            {guide && (
+              <Link
+                ref={linkRef}
+                to={`/guide#${guide}`}
+                onClick={close}
+                onKeyDown={(e) => {
+                  if (e.key !== "Tab") return;
+                  e.preventDefault();
+                  const trigger = triggerRef.current;
+                  if (!trigger) return;
+                  if (e.shiftKey) trigger.focus();
+                  else {
+                    close();
+                    // On to whatever follows the trigger, as if the hint were next to it in the page.
+                    focusNextAfter(trigger, false);
+                  }
+                }}
+                className="focus-ring mt-2 inline-flex items-center gap-1 rounded-inner text-secondary font-medium text-go-fg underline-offset-[3px] hover:underline pointer-coarse:min-h-11"
+              >
+                More in the Guide
+                <ArrowRight aria-hidden className="size-3" />
+              </Link>
+            )}
           </div>
         </Portal>
       )}
