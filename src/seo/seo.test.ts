@@ -1,7 +1,7 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { DISCORD_INVITE_URL, DISCORD_PATH, LEGACY_REDIRECTS, SITE_ROUTES, buildRedirects, titleForPath } from "./routes";
+import { DISCORD_INVITE_URL, DISCORD_PATH, LEGACY_REDIRECTS, NOT_FOUND_TITLE, SITE_ROUTES, SITE_URL, buildRedirects, titleForPath } from "./routes";
 import { MADE_FROM_SHOWN, RECIPES_H1, SHARDS_H1, USED_IN_SHOWN, pageBodies, type PageBodyData } from "./pageBodies";
 import { DYNAMIC_ROUTES, isShardPagePath, segmentsText, shardPageDescription, shardPageMetas, shardPageTitle } from "./shardPages";
 import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, escapeHtml, withNoscriptBody } from "./staticPages";
@@ -54,12 +54,13 @@ describe("routes", () => {
     expect(SITE_ROUTES.some((r) => r.path.includes(":"))).toBe(false);
   });
 
-  it("give titles for the in-app tab", () => {
-    expect(titleForPath("/")).toBe("SkyShards · Calculator");
-    expect(titleForPath("/recipes/")).toBe("SkyShards · Recipes");
-    expect(titleForPath("/nope")).toBe("SkyShards · Calculator");
+  it("give the tab the same title as the static page", () => {
+    for (const route of SITE_ROUTES) expect(titleForPath(route.path), route.path).toBe(route.title);
+    expect(titleForPath("/")).toBe("SkyShards - Hypixel SkyBlock Fusion Calculator");
+    expect(titleForPath("/recipes/")).toBe("Shard Fusion Recipes | SkyShards");
+    expect(titleForPath("/nope")).toBe(NOT_FOUND_TITLE);
     // A shard page until it knows its shard.
-    expect(titleForPath("/shards/ghost")).toBe("SkyShards · Shards");
+    expect(titleForPath("/shards/ghost")).toBe("Shard Overview, Rates and Prices | SkyShards");
   });
 
   it("never redirect a live route", () => {
@@ -71,6 +72,38 @@ describe("routes", () => {
   it("redirects the Discord short link to the invite", () => {
     expect(buildRedirects()).toContain(`/discord ${DISCORD_INVITE_URL} 301`);
     expect(SITE_ROUTES.map((r) => r.path)).not.toContain(DISCORD_PATH);
+  });
+});
+
+describe("index.html head (the home page, and the template of every static page)", () => {
+  const shell = readFileSync(resolve(__dirname, "../../index.html"), "utf-8");
+  const home = SITE_ROUTES.find((r) => r.path === "/")!;
+  const meta = (attr: "name" | "property", key: string) => shell.match(new RegExp(`<meta\\s+${attr}="${key}"\\s+content="([^"]*)"`))?.[1];
+  const jsonLd = JSON.parse(shell.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1]) as Record<string, unknown>;
+
+  it("has the home route's title, description and canonical URL", () => {
+    expect(shell.match(/<title>([^<]*)<\/title>/)![1]).toBe(home.title);
+    expect(meta("name", "description")).toBe(home.description);
+    for (const key of ["og:title", "twitter:title"]) expect(meta("property", key), key).toBe(home.title);
+    for (const key of ["og:description", "twitter:description"]) expect(meta("property", key), key).toBe(home.description);
+    expect(meta("property", "og:url")).toBe(`${SITE_URL}/`);
+    expect(shell).toContain(`<link rel="canonical" href="${SITE_URL}/" />`);
+    expect(jsonLd.description).toBe(home.description);
+  });
+
+  it("has no keyword lists, made-up ratings or no-op tags (D10, S7)", () => {
+    for (const name of ["keywords", "language", "rating", "distribution", "revisit-after", "bingbot", "twitter:site", "twitter:creator"]) {
+      expect(meta("name", name), name).toBeUndefined();
+    }
+    for (const key of ["aggregateRating", "keywords", "softwareVersion", "releaseNotes", "review"]) expect(jsonLd, key).not.toHaveProperty(key);
+  });
+
+  it("keeps what the site needs: analytics, the ad loader, the ad-block detector and the advertiser link", () => {
+    expect(shell).toContain("googletagmanager.com/gtag/js?id=GT-5R3XB2C7");
+    expect(shell).toContain("scripts.pubnation.com/tags/");
+    expect(shell).toContain("window.__ssAds");
+    expect(shell).toContain('href="https://skyshards.com/client-privacy-policy"');
+    expect(meta("property", "og:image")).toBe(`${SITE_URL}/og-image.png`);
   });
 });
 
