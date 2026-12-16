@@ -158,6 +158,9 @@ export async function shareHead(request: ShareRequest, crawler: Crawler | null, 
   if (request.kind === "invalid") return genericShareHead(request);
   const origin = apiOriginFrom(env.API_ORIGIN);
   const share = request.kind === "id" ? { id: request.id } : { code: request.code };
+  // A /c/ code is decoded before anything is fetched: a junk code costs no API call.
+  const early = request.kind === "code" ? decodeShare(request.code) : null;
+  if (early && !early.ok) return genericShareHead(request);
   const metaPromise = deps.loadMeta().catch(() => null);
   const readyPromise = crawler ? deps.getJson(shareApi.ready(origin, share), timeoutFrom(env.EMBED_TIMEOUT_MS, READY_TIMEOUT_MS)).catch(() => null) : null;
 
@@ -175,7 +178,7 @@ export async function shareHead(request: ShareRequest, crawler: Crawler | null, 
   // A stored link's code goes inline even when this build can't read it (the app explains "newer" codes itself).
   const generic = () => genericShareHead(request, request.kind === "id" ? code : undefined);
 
-  const decoded = decodeShare(code);
+  const decoded = early ?? decodeShare(code);
   if (!decoded.ok) return generic();
   const meta = parseShareMeta(await metaPromise);
   if (!meta) return generic();

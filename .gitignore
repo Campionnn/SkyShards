@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 .vercel
 graphify-out
+# wrangler pages dev (local Pages Functions test, research/share/edge-test.md)
+.wrangler

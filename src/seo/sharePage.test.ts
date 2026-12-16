@@ -125,7 +125,10 @@ describe("API answers, checked", () => {
   });
 
   it("share-meta.json: rows that don't fit are dropped, a broken file is null", () => {
-    expect(parseShareMeta(meta)).toEqual(meta);
+    // Extra fields (the renderer's `registry`) are dropped: the Function decodes with the registry it was bundled with,
+    // which is the same deploy's as share-meta.json's.
+    expect(parseShareMeta(meta)).toEqual({ dataVersion: meta.dataVersion, shards: meta.shards });
+    expect(parseShareMeta({ ...meta, registry: ["SHARD_X"] })).toEqual({ dataVersion: meta.dataVersion, shards: meta.shards });
     expect(parseShareMeta({ dataVersion: "abc123", shards: { A: ["C1", "A", "common", "a"], B: ["C2", "B", "mythic", "b"], C: "x" } })).toEqual({
       dataVersion: "abc123",
       shards: { A: ["C1", "A", "common", "a"] },
@@ -208,9 +211,9 @@ describe("/c/<code>", () => {
       expect(html, path).toContain(`<title>${GENERIC_SHARE_TITLE}</title>`);
       expect(cards(html), path).toEqual([]);
       expect(metaOf(html, "name", "robots"), path).toBe("noindex");
-      // The page's own description and image stay; nothing is fetched for an invalid path.
+      // The page's own description and image stay; a code that doesn't decode costs no API call, even for crawlers.
       expect(metaOf(html, "property", "og:image"), path).toBe(`${SITE}/og-image.png`);
-      if (path === "/c/" || path === "/c/a/b") expect(calls, path).toEqual([]);
+      expect(calls, path).toEqual([]);
     }
   });
 

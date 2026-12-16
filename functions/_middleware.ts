@@ -4,6 +4,7 @@
 //   GET /c/<code>  → index.html with the share's head (title, description, OG / Twitter, canonical, noindex, ss-share);
 //                    Discordbot also gets the share's Discord card; crawlers ask the API whether the image is rendered
 //   GET /s/<id>    → the same, with the code from GET {API_ORIGIN}/skyshards/share/<id>.json (edge-cached for a day)
+//   HEAD           → the GET's headers; other methods go to the static asset
 //
 // The head is planned in functions/_lib/sharePage.ts (pure, tested) and applied with HTMLRewriter (_lib/htmlRewrite.ts).
 // Fail open: if the Function is skipped (quota), _redirects' "/c/* / 200" serves the plain app shell; if anything here
@@ -76,7 +77,7 @@ function shareDeps(context: PagesContext): ShareDeps {
 
 export const onRequest = async (context: PagesContext): Promise<Response> => {
   const { request, env } = context;
-  if (request.method !== "GET") return context.next();
+  if (request.method !== "GET" && request.method !== "HEAD") return context.next();
   const share = (() => {
     try {
       return shareRequestFor(request.url);
@@ -85,6 +86,11 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
     }
   })();
   if (!share) return context.next();
+  // HEAD: the GET's headers (noindex above all), without planning a head nobody reads.
+  if (request.method === "HEAD") {
+    const page = await env.ASSETS.fetch(new URL("/", request.url));
+    return page.status === 200 ? new Response(null, { status: 200, headers: rewrittenHeaders(page.headers) }) : page;
+  }
   const crawler = crawlerFor(request.headers.get("User-Agent"));
 
   // The page and the head in parallel. "/" from the asset server is index.html with a 200 for certain (the share path
