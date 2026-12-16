@@ -1,8 +1,9 @@
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { resolve } from "path";
+import { isAbsolute, relative, resolve } from "path";
+import { parseMarkdown } from "./src/content/markdown";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
 import { pageBodies } from "./src/seo/pageBodies";
 import { shardPageMetas } from "./src/seo/shardPages";
@@ -42,6 +43,26 @@ const staticPagesPlugin = () => ({
   },
 });
 
+// The content pages (Guide, About, Privacy) are Markdown in src/content/: `import guide from "./guide.md"` gets the
+// parsed ContentDoc (src/content/markdown.ts, types in markdown.d.ts), in dev and at build, so the app ships no Markdown
+// parser. A file outside the supported subset fails with its file and line (the dev overlay, or the build). `?raw` and
+// `?url` imports are left to Vite.
+const contentMarkdownPlugin = (): Plugin => {
+  const contentDir = resolve(__dirname, "src/content");
+  return {
+    name: "content-markdown",
+    enforce: "pre",
+    transform(code, id) {
+      const [file, query = ""] = id.split("?", 2);
+      if (!file.endsWith(".md") || /(?:^|&)(?:raw|url)(?:[=&]|$)/.test(query)) return null;
+      const inside = relative(contentDir, file);
+      if (!inside || inside.startsWith("..") || isAbsolute(inside)) return null;
+      const doc = parseMarkdown(code, relative(__dirname, file).replace(/\\/g, "/"));
+      return { code: `export default ${JSON.stringify(doc)};`, map: null };
+    },
+  };
+};
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -49,7 +70,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     // The static pages are for the Cloudflare Pages deploy at skyshards.com, not the /SkyShards/ GitHub Pages build.
-    plugins: [react(), tailwindcss(), ...(isGitHubPages ? [] : [staticPagesPlugin()])],
+    plugins: [contentMarkdownPlugin(), react(), tailwindcss(), ...(isGitHubPages ? [] : [staticPagesPlugin()])],
     // GITHUB_PAGES=true builds for the /SkyShards/ project path; the router derives its basename from BASE_URL.
     base: isGitHubPages ? "/SkyShards/" : "/",
     server: {
