@@ -137,6 +137,10 @@
   /* Running text of the content pages (Guide, About, Privacy) through Prose only: 15 / 28, ~70ch columns. */
   --text-prose: 15px;
   --text-prose--line-height: 28px;
+  /* Section headings (h2) inside Prose only: one step above the 15 px running text, below the 22 px page title. */
+  --text-heading: 18px;
+  --text-heading--line-height: 26px;
+  --text-heading--font-weight: 600;
   --text-hero: 22px;
   --text-hero--line-height: 26px;
   --text-hero--font-weight: 600;
