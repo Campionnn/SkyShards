@@ -125,10 +125,20 @@ export function legacyRedirectFor(pathname: string): string | undefined {
   return LEGACY_REDIRECTS.find(([from]) => from === path)?.[1];
 }
 
+/**
+ * Share links (S8, docs/revamp/share-links.md §2): /c/<code> (the inputs in the URL) and /s/<id> (a stored code, for
+ * links too long for Discord) open the calculator in a shared view. The Pages Function (functions/c, functions/s) answers
+ * these paths and only these (public/_routes.json lists exactly these patterns; seo.test.ts pins both); the 200 rewrites
+ * in _redirects serve the app shell when the Function is skipped (daily quota) or fails.
+ */
+export const SHARE_ROUTE_PATTERNS = ["/c/*", "/s/*"] as const;
+
 export function buildRedirects(): string {
   const lines = ["# Generated at build time from src/seo/routes.ts. Edit there, not in dist/."];
   // The header/footer short link: a real 301 to the Discord invite.
   lines.push(`${DISCORD_PATH} ${DISCORD_INVITE_URL} 301`);
   for (const [from, to] of LEGACY_REDIRECTS) lines.push(`${from} ${to} 301`);
+  // A rewrite, not a redirect: the address bar keeps the share URL and the app reads it.
+  for (const pattern of SHARE_ROUTE_PATTERNS) lines.push(`${pattern} / 200`);
   return `${lines.join("\n")}\n`;
 }

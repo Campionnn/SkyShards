@@ -6,6 +6,7 @@ import {
   DISCORD_PATH,
   LEGACY_REDIRECTS,
   NOT_FOUND_TITLE,
+  SHARE_ROUTE_PATTERNS,
   SITE_ROUTES,
   SITE_URL,
   buildRedirects,
@@ -90,6 +91,32 @@ describe("routes", () => {
   it("redirects the Discord short link to the invite", () => {
     expect(buildRedirects()).toContain(`/discord ${DISCORD_INVITE_URL} 301`);
     expect(SITE_ROUTES.map((r) => r.path)).not.toContain(DISCORD_PATH);
+  });
+});
+
+describe("share links: the Pages Function's paths (docs/revamp/share-links.md §5)", () => {
+  const routesJson = JSON.parse(readFileSync(resolve(__dirname, "../../public/_routes.json"), "utf-8")) as unknown;
+  const shareLine = /^\/[cs]\/\* \/ 200$/;
+
+  it("public/_routes.json invokes the Function on the share paths and nothing else (static requests stay free)", () => {
+    expect(routesJson).toEqual({ version: 1, include: ["/c/*", "/s/*"], exclude: [] });
+    expect(SHARE_ROUTE_PATTERNS).toEqual(["/c/*", "/s/*"]);
+    // Cloudflare's limits: at most 100 rules, each at most 100 characters, each starting with "/".
+    for (const rule of SHARE_ROUTE_PATTERNS) expect(rule.length <= 100 && rule.startsWith("/"), rule).toBe(true);
+  });
+
+  it("_redirects serves the app shell (200 rewrite) on share paths when the Function is skipped, after every 301", () => {
+    const lines = buildRedirects().trimEnd().split("\n");
+    expect(lines.filter((line) => shareLine.test(line))).toEqual(["/c/* / 200", "/s/* / 200"]);
+    const firstShare = lines.findIndex((line) => shareLine.test(line));
+    expect(lines.slice(firstShare).every((line) => shareLine.test(line))).toBe(true);
+  });
+
+  it("no page, old URL or shard path lives under a share prefix", () => {
+    const shared = (path: string) => /^\/[cs](\/|$)/.test(path);
+    for (const route of SITE_ROUTES) expect(shared(route.path), route.path).toBe(false);
+    for (const [from] of LEGACY_REDIRECTS) expect(shared(from), from).toBe(false);
+    expect(shared(DISCORD_PATH)).toBe(false);
   });
 });
 
