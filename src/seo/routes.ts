@@ -58,14 +58,20 @@ export const SITE_ROUTES: SiteRoute[] = [
   {
     path: "/guide",
     title: "Fusion Calculator Guide | SkyShards",
-    description: "How to use the SkyShards fusion calculator to plan your Hypixel SkyBlock shard fusions.",
+    description: "How to use SkyShards: the fusion calculator, recipes, shard rates and prices, fusion lines and profits for Hypixel SkyBlock shards.",
     indexed: true,
   },
-  { path: "/about", title: "About | SkyShards", description: "About SkyShards, the Hypixel SkyBlock fusion calculator.", indexed: true },
-  { path: "/contact", title: "Contact | SkyShards", description: "How to contact the SkyShards team.", indexed: true },
+  {
+    path: "/about",
+    title: "About | SkyShards",
+    description: "About SkyShards, the Hypixel SkyBlock fusion calculator: who makes it, and how to contact us.",
+    indexed: true,
+  },
+
   { path: "/privacy-policy", title: "Privacy Policy | SkyShards", description: "The SkyShards privacy policy.", indexed: true },
   {
-    // Linked from every page for advertisers; same content as /privacy-policy.
+    // Linked from every page for advertisers: a standalone page written from src/content/privacy.md at build (the same
+    // text as /privacy-policy, src/seo/staticPages.ts); this title is its <title>.
     path: "/client-privacy-policy",
     title: "Privacy Policy | SkyShards",
     description: "The SkyShards privacy policy.",
@@ -103,6 +109,8 @@ export const LEGACY_REDIRECTS: Array<[from: string, to: string]> = [
   ["/shard-prices", "/shards"],
   ["/fusion-guide", "/guide"],
   ["/privacy", "/privacy-policy"],
+  // About + Contact merged (D8, S7): the contact channels are a section of /about.
+  ["/contact", "/about#contact"],
   ["/designer", "https://greenhouse.skyshards.com/designer"],
   ["/greenhouse", "https://greenhouse.skyshards.com/"],
 ];

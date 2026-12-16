@@ -19,7 +19,8 @@ const FOOTER_EXTERNAL = [
 
 const FOOTER_PAGES = [
   { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
+  // About + Contact are one page (D8, S7): the label stays, it opens the Contact section.
+  { to: "/about#contact", label: "Contact" },
   { to: "/privacy-policy", label: "Privacy Policy" },
 ] as const;
 

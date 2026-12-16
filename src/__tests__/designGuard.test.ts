@@ -116,7 +116,7 @@ const LEGACY_FIX: Record<string, string> = {
   FilterDropdown: "Dropdown + MenuItem checked (ui/Popover) or ToggleChips",
   DropdownButton: "Dropdown (ui/Popover)",
   ShardPickerDropdown: "the planned ShardPicker (Popover + KitInput)",
-  PageHeaderIcon: "nothing: no icon tiles (the planned PageHeader has none)",
+  PageHeaderIcon: "PageHeader (ui): no icon tiles",
   SummaryCard: "Fact (ui/Card) or the planned KpiStrip",
 };
 

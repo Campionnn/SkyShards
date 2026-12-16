@@ -83,7 +83,7 @@ describe("route pages with the content bodies", () => {
   });
 
   it("leaves the other routes with index.html's noscript", () => {
-    for (const file of ["contact.html", "profits.html"]) expect(noscripts(page(file).html)).toEqual([expect.stringContaining(GENERIC_H1)]);
+    for (const file of ["fusion-lines.html", "profits.html"]) expect(noscripts(page(file).html)).toEqual([expect.stringContaining(GENERIC_H1)]);
   });
 
   it("merges with the data pages' bodies", () => {

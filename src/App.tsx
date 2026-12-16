@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router-dom";
 import { Layout, ToastProvider } from "./components";
 import { ContextMenuProvider } from "./components/ui/ContextMenu";
 import { CalculatorStateProvider, RecipeStateProvider } from "./context";
@@ -12,10 +12,11 @@ const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ de
 const RecipePage = lazy(() => import("./pages/RecipePage").then((m) => ({ default: m.RecipePage })));
 const ProfitPage = lazy(() => import("./pages/ProfitPage").then((m) => ({ default: m.ProfitPage })));
 const FusionGraphPage = lazy(() => import("./pages/FusionGraphPage").then((m) => ({ default: m.FusionGraphPage })));
-const GuidePage = lazy(() => import("./pages/GuidePage").then((m) => ({ default: m.GuidePage })));
-const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
-const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy").then((m) => ({ default: m.PrivacyPolicy })));
+// The content pages (S7): their text is src/content/*.md, compiled at build (features/content).
+const GuidePage = lazy(() => import("./features/content/GuidePage").then((m) => ({ default: m.GuidePage })));
+const AboutPage = lazy(() => import("./features/content/AboutPage").then((m) => ({ default: m.AboutPage })));
+const PrivacyPage = lazy(() => import("./features/content/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
+const NotFoundPage = lazy(() => import("./features/content/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const DiscordRedirect = lazy(() => import("./pages/DiscordRedirect").then((m) => ({ default: m.DiscordRedirect })));
 const ShardPage = lazy(() => import("./features/shard/ShardPage").then((m) => ({ default: m.ShardPage })));
 
@@ -55,10 +56,11 @@ const PAGES: Array<{ path?: string; Page: LazyExoticComponent<ComponentType> }> 
   { path: "fusion-lines", Page: FusionGraphPage },
   { path: "profits", Page: ProfitPage },
   { path: "guide", Page: GuidePage },
+  // About holds the contact section (D8); /contact is a redirect to /about#contact (LEGACY_REDIRECTS).
   { path: "about", Page: AboutPage },
-  { path: "contact", Page: ContactPage },
-  { path: "privacy-policy", Page: PrivacyPolicy },
-  { path: "client-privacy-policy", Page: PrivacyPolicy },
+  { path: "privacy-policy", Page: PrivacyPage },
+  // Advertisers' link: on Cloudflare the standalone page written from privacy.md is served; in the app, the same page.
+  { path: "client-privacy-policy", Page: PrivacyPage },
 ];
 
 const pageRoutes: RouteObject[] = PAGES.map(({ path, Page }) => {
@@ -82,6 +84,20 @@ const redirectRoutes: RouteObject[] = [
   },
 ];
 
+/**
+ * Anything else, inside the layout: an old URL goes on to its new place (LEGACY_REDIRECTS: in the dev server and on
+ * client-side navigation, which never reach Cloudflare's _redirects); a path that is no page shows "Page not found" with
+ * noindex (Cloudflare serves it from 404.html with a 404 status).
+ */
+const notFoundRoute: RouteObject = {
+  path: "*",
+  element: (
+    <Suspense fallback={<LoadingSpinner />}>
+      <NotFoundPage />
+    </Suspense>
+  ),
+};
+
 // Local-only dev pages (e.g. the /design gallery): files in src/dev-local/ (not in git) that export
 // `path` and a default component. Dev builds only; production never bundles them. Not in PAGES.
 const devLocalRoutes: RouteObject[] = import.meta.env.DEV
@@ -94,12 +110,8 @@ const devLocalRoutes: RouteObject[] = import.meta.env.DEV
 // "/" normally; "/SkyShards/" for the GitHub Pages build (see vite.config.ts).
 const basename = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-const router = createBrowserRouter(
-  [
-    { path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes, ...devLocalRoutes] },
-    { path: "*", element: <Navigate to="/" replace /> },
-  ],
-  { basename },
-);
+const router = createBrowserRouter([{ path: "/", element: <RootLayout />, children: [...pageRoutes, ...redirectRoutes, ...devLocalRoutes, notFoundRoute] }], {
+  basename,
+});
 
 export const App = () => <RouterProvider router={router} />;
