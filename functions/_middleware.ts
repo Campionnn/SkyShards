@@ -7,8 +7,9 @@
 //   HEAD           → the GET's headers; other methods go to the static asset
 //
 // The head is planned in functions/_lib/sharePage.ts (pure, tested) and applied with HTMLRewriter (_lib/htmlRewrite.ts).
-// Fail open: if the Function is skipped (quota), _redirects' "/c/* / 200" serves the plain app shell; if anything here
-// fails, the static page goes out as it is. Headers of a rewritten page: X-Robots-Tag noindex, no-store, Vary: User-Agent.
+// Fail open: if the Function is skipped (quota), _redirects' "/c/* / 200" serves the plain app shell; if the asset fetch
+// itself fails, the request goes on to it the same way (context.next()); if anything else here fails, the static page goes
+// out as it is. Headers of a rewritten page: X-Robots-Tag noindex, no-store, Vary: User-Agent.
 //
 // Env (optional): API_ORIGIN (default https://api.skyshards.com), EMBED_TIMEOUT_MS (crawlers' API budget, 500–8000).
 
@@ -29,6 +30,7 @@ interface PagesContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+/** The API gives `ready` with exactly this User-Agent its own per-IP render bucket (SkyShards-API skyshards_share/config.py PAGES_USER_AGENT): keep them equal. */
 const API_USER_AGENT = "SkyShards-Pages (share links)";
 const META_PATH = "/share-meta.json";
 
@@ -86,19 +88,30 @@ export const onRequest = async (context: PagesContext): Promise<Response> => {
     }
   })();
   if (!share) return context.next();
+  // "/" from the asset server is index.html with a 200 for certain (the share path itself would go through _redirects). A
+  // fetch that fails (throws or rejects) is null: the request goes on as if the Function weren't there (_redirects serves
+  // the shell), never a 500.
+  const shell = async (): Promise<Response | null> => {
+    try {
+      return await env.ASSETS.fetch(new URL("/", request.url));
+    } catch {
+      return null;
+    }
+  };
   // HEAD: the GET's headers (noindex above all), without planning a head nobody reads.
   if (request.method === "HEAD") {
-    const page = await env.ASSETS.fetch(new URL("/", request.url));
+    const page = await shell();
+    if (!page) return context.next();
     return page.status === 200 ? new Response(null, { status: 200, headers: rewrittenHeaders(page.headers) }) : page;
   }
   const crawler = crawlerFor(request.headers.get("User-Agent"));
 
-  // The page and the head in parallel. "/" from the asset server is index.html with a 200 for certain (the share path
-  // itself would go through _redirects).
-  const pagePromise = env.ASSETS.fetch(new URL("/", request.url));
+  // The page and the head in parallel.
+  const pagePromise = shell();
   const headPromise = shareHead(share, crawler, env, shareDeps(context)).catch(() => genericShareHead(share));
 
   const page = await pagePromise;
+  if (!page) return context.next();
   try {
     const type = page.headers.get("Content-Type") ?? "";
     if (page.status !== 200 || !type.includes("text/html")) return page;
