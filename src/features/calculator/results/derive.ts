@@ -67,16 +67,26 @@ export const kpiOf = (outcome: CalculationOutcome | null, targets: readonly Targ
   return ironManView ? kpi : { ...kpi, coinsSaved: coinsSavedOf(outcome, targets) };
 };
 
-/** The headline in words: "49 sec per shard" (one target), "24 min total" (2+); the screen-reader status after a run. */
-export const heroText = (kpi: KpiNumbers, ironManView: boolean): string =>
-  kpi.targets > 1 ? `${costText(kpi.total, ironManView)} total` : `${costText(kpi.perShard, ironManView)} per shard`;
+/**
+ * The headline in words: "49 sec per shard" (one target), "24 min total" (2+); the screen-reader status after a run. Null
+ * when it isn't a finite number (a target with no way at all).
+ */
+export const heroText = (kpi: KpiNumbers, ironManView: boolean): string | null => {
+  const value = kpi.targets > 1 ? kpi.total : kpi.perShard;
+  if (!Number.isFinite(value)) return null;
+  return kpi.targets > 1 ? `${costText(value, ironManView)} total` : `${costText(value, ironManView)} per shard`;
+};
 
 /**
- * The results' polite status line: "Updated · 49 sec per shard" when a result is up, "Recalculating…" / "Calculating…"
- * only once a run is visibly slow (a fast run would just flicker it), nothing otherwise (the error state is an alert itself).
+ * The results' polite status line: "Updated · 49 sec per shard" when a result is up ("Updated" alone when the headline isn't
+ * a number), "Recalculating…" / "Calculating…" only once a run is visibly slow (a fast run would just flicker it), nothing
+ * otherwise (the error state is an alert itself).
  */
 export const statusText = (status: CalculatorStatus, slow: boolean, kpi: KpiNumbers | null, ironManView: boolean): string => {
-  if (status === "result" && kpi) return `Updated · ${heroText(kpi, ironManView)}`;
+  if (status === "result" && kpi) {
+    const hero = heroText(kpi, ironManView);
+    return hero === null ? "Updated" : `Updated · ${hero}`;
+  }
   if (status === "recalc" && slow) return "Recalculating…";
   if (status === "loading" && slow) return "Calculating…";
   return "";
@@ -85,11 +95,11 @@ export const statusText = (status: CalculatorStatus, slow: boolean, kpi: KpiNumb
 /** Shards Produced: reptile recipes over-produce by fractions (7.2 is right), so up to two decimals, grouped. */
 export const producedText = (produced: number): string => produced.toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-/** A coin amount split for the KPI strip's value + unit: "29.02K" + "coins". */
-export const coinParts = (value: number): { value: string; unit: string } => {
+/** A coin amount split for the KPI strip's value + unit: "29.02K" + "coins"; "—" alone when it isn't finite. */
+export const coinParts = (value: number): { value: string; unit?: string } => {
   const text = coinsText(value);
   const at = text.lastIndexOf(" ");
-  return { value: text.slice(0, at), unit: text.slice(at + 1) };
+  return at < 0 ? { value: text } : { value: text.slice(0, at), unit: text.slice(at + 1) };
 };
 
 // ─── Materials Needed ────────────────────────────────────────────────────────────────────────────────────────

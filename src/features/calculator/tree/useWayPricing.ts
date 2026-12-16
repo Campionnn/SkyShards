@@ -149,9 +149,13 @@ export const useWayPricing = (input: WayPricingInput): WayPricing => {
 /** Plan deltas re-planned on demand, per outcome: "<shard>|<option key>" → the delta (null: the engine couldn't). */
 const onDemand = new WeakMap<CalculationOutcome, Map<string, number | null>>();
 
+/** Whether the outcome's plan has a finite total, so a way can have a whole-plan delta (not with a target that has no way at all). */
+export const hasPlanTotal = (outcome: CalculationOutcome | null): boolean => outcome !== null && Number.isFinite(outcome.result.totalTime);
+
 /**
  * One way's whole-plan delta: the engine's when it re-planned it (the best of each group, farming, the current one), else
- * re-planned on demand (a partner picked in a group). undefined while it is being priced; null when it can't be.
+ * re-planned on demand (a partner picked in a group). undefined while it is being priced; null when it can't be (also
+ * when the plan has no finite total: nothing is asked then).
  */
 export const usePlanDelta = (shard: string, option: RecipeOptionCost | null): number | null | undefined => {
   const { outcome, outcomeTargets, outcomeUsedInventory, overrides, inventory } = useCalculator();
@@ -159,7 +163,8 @@ export const usePlanDelta = (shard: string, option: RecipeOptionCost | null): nu
   inputs.current = { outcome, targets: outcomeTargets, usedInventory: outcomeUsedInventory, overrides, inventory };
   const [, setAnswered] = useState(0);
   const key = option ? `${shard}|${optionKey(option)}` : null;
-  const known = !option ? null : option.planDelta !== undefined ? option.planDelta : outcome && key ? onDemand.get(outcome)?.get(key) : null;
+  const known =
+    !option || !hasPlanTotal(outcome) ? null : option.planDelta !== undefined ? option.planDelta : outcome && key ? onDemand.get(outcome)?.get(key) : null;
   const recipe = option?.recipe ?? null;
   const ask = known === undefined && outcome !== null && key !== null;
 

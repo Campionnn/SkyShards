@@ -1,6 +1,6 @@
-/** Hours -> "42 sec" / "5 min" / "2 hr" / "2 hr 5 min" / "1 d 3 hr 0 min". */
+/** Hours -> "42 sec" / "5 min" / "2 hr" / "2 hr 5 min" / "1 d 3 hr 0 min"; "—" when not finite (a shard that can't be obtained). */
 export const formatTime = (decimalHours: number): string => {
-  if (!Number.isFinite(decimalHours)) return String(decimalHours);
+  if (!Number.isFinite(decimalHours)) return "—";
 
   const totalSeconds = Math.round(decimalHours * 3600);
   if (totalSeconds < 60) return `${totalSeconds} sec`;

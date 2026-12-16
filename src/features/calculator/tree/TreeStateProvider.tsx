@@ -237,8 +237,10 @@ export const TreeStateProvider = ({ children }: { children: ReactNode }) => {
     }
     if (pending || outcome === t.outcome) return;
     trail.current = null;
+    // No number when the plan before or after it has no finite total (a target with no way at all).
+    const change = outcome.result.totalTime - t.before;
     toast({
-      title: `${t.name} pinned · ${totalText(outcome.result.totalTime - t.before, ironManView)}`,
+      title: Number.isFinite(change) ? `${t.name} pinned · ${totalText(change, ironManView)}` : `${t.name} pinned`,
       action: { label: "Undo", onClick: () => (t.previous ? setPin(t.shard, t.previous.recipe) : unpin(t.shard)) },
     });
   }, [outcome, pending, ironManView, toast, setPin, unpin]);

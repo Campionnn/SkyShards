@@ -77,6 +77,25 @@ describe("recipeOptions", () => {
     expect(grove.unitCostWithInventory).toBeGreaterThan(calculateMultipliers(MAXED).craftPenalty);
   });
 
+  it("gives no whole-plan delta when the plan can't be made (a target with no way at all): never −Infinity or NaN (S8)", () => {
+    // Bitbug is farmed only; at a custom rate of 0 it has no way, so a plan with it costs Infinity.
+    const params = makeParams({ ...MAXED, customRates: { R25: 0 } });
+    const ctx = engine.context(params, []).context;
+    const caiman = "E30";
+    const targets = [
+      { shard: "L6", quantity: 1 },
+      { shard: "R25", quantity: 1 },
+    ];
+    const options = recipeOptions(ctx, { shardId: caiman, currentRecipe: ctx.choices.get(caiman)!.recipe, targets, planScope: "groups" });
+    expect(options.length).toBeGreaterThan(1);
+    expect(options.every((option) => option.planDelta === undefined)).toBe(true);
+    // Without Bitbug the same request has its deltas, all finite.
+    const made = recipeOptions(ctx, { shardId: caiman, currentRecipe: ctx.choices.get(caiman)!.recipe, targets: [targets[0]], planScope: "groups" });
+    const deltas = made.flatMap((option) => (option.planDelta === undefined ? [] : [option.planDelta]));
+    expect(deltas.length).toBeGreaterThan(0);
+    expect(deltas.every(Number.isFinite)).toBe(true);
+  });
+
   it("knows nothing about a shard that doesn't exist", () => {
     expect(recipeOptions(context(), { shardId: "not-a-shard", currentRecipe: null })).toEqual([]);
   });

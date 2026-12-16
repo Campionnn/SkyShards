@@ -6,7 +6,7 @@ import { useCalculator } from "../context";
 import { costText, deltaText, isNegligible, rateText } from "../format";
 import { Label } from "./RowParts";
 import { useTreeState } from "./treeState";
-import { usePlanDelta } from "./useWayPricing";
+import { hasPlanTotal, usePlanDelta } from "./useWayPricing";
 import { partnerOf, wayTotal } from "./waysGroups";
 
 // The pieces the inspector's ways and the Alternative Recipes dialog share: a way as an equation, its cost "each" and its
@@ -87,10 +87,12 @@ export const PartnerText = ({ option, groupKey, tags = true }: { option: RecipeO
 /**
  * The way's whole-plan delta: "+4 min on the whole plan" (gain when cheaper). The engine's number for the ways it re-planned
  * (each group's best, farming); a partner picked in a group is re-planned on demand (a bone meanwhile, "—" if it can't be).
+ * Not shown while the plan has no finite total (a target with no way at all): no way changes that.
  */
 export const PlanDelta = ({ shard, option }: { shard: string; option: RecipeOptionCost }) => {
-  const { ironManView } = useCalculator();
+  const { ironManView, outcome } = useCalculator();
   const value = usePlanDelta(shard, option);
+  if (!hasPlanTotal(outcome)) return null;
   const cheaper = typeof value === "number" && value < 0 && !isNegligible(value, ironManView);
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1 text-secondary" aria-busy={value === undefined || undefined}>

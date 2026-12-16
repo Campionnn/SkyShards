@@ -5,7 +5,7 @@ import { useCalculator } from "../context";
 import { ownResults } from "../outcome";
 import { useTreeState } from "../tree/treeState";
 import { kpiOf } from "./derive";
-import { ageText, kpiItems, mostOf, NO_PRICE, type MostOf } from "./kpi";
+import { ageText, kpiItems, mostOf, NO_PRICE, NO_PRICE_TITLE, type MostOf } from "./kpi";
 
 // The KPI strip (mockup-spec §3, F42/F43/F58/F64): the shown outcome's headline numbers in its own units, and on the
 // Normal profile how old the Bazaar prices are (F41: the snapshot is loaded once per visit; Hypixel's `lastUpdated`).
@@ -78,8 +78,9 @@ export const ResultKpis = () => {
   const most = useMemo(() => mostOf(ownResults(outcome, outcomeTargets), outcomeTargets.length, ironManView), [outcome, outcomeTargets, ironManView]);
   const kpi = kpiOf(outcome, outcomeTargets, ironManView);
   if (!kpi) return null;
+  // The "no Bazaar price" dash says why to screen readers too (a time or cost that isn't finite is a plain "—").
   const items = kpiItems(kpi, ironManView).map((item) =>
-    item.value === NO_PRICE
+    item.value === NO_PRICE && item.title === NO_PRICE_TITLE
       ? {
           ...item,
           value: (

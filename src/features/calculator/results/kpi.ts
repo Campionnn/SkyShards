@@ -9,8 +9,13 @@ import { coinParts, producedText, type KpiNumbers } from "./derive";
 
 /** No price for a target: "Total Coins Saved" can't be known. */
 export const NO_PRICE = "—";
+/** Its title (the strip's sr-only words say the same): what tells this "—" from a time or cost that isn't finite. */
+export const NO_PRICE_TITLE = "A target has no Bazaar price";
 
-/** A cost as the strip shows it: time as one value ("49 sec"), coins as value + unit ("1.21K" + "coins"). */
+/**
+ * A cost as the strip shows it: time as one value ("49 sec"), coins as value + unit ("1.21K" + "coins"); "—" when it isn't
+ * finite (a target with no way at all).
+ */
 const costItem = (value: number, ironManView: boolean): Pick<KpiItem, "value" | "unit" | "tone"> =>
   ironManView ? { value: costText(value, true), tone: "time" } : { ...coinParts(value), tone: "coin" };
 
@@ -22,7 +27,7 @@ export const kpiItems = (kpi: KpiNumbers, ironManView: boolean): KpiItem[] => {
   if (!ironManView && kpi.coinsSaved !== undefined)
     items.push(
       kpi.coinsSaved === null
-        ? { label: "Total Coins Saved", value: NO_PRICE, title: "A target has no Bazaar price" }
+        ? { label: "Total Coins Saved", value: NO_PRICE, title: NO_PRICE_TITLE }
         : { label: "Total Coins Saved", ...coinParts(kpi.coinsSaved), ...(kpi.coinsSaved > 0 ? { tone: "gain" as const } : {}) },
     );
   items.push(

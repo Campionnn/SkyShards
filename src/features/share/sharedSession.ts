@@ -200,12 +200,49 @@ export interface SharedSession {
   dataChanged: boolean;
   /**
    * What was left out: targets newer than this build (`newer`: past its registry), targets the data no longer has (named
-   * ones as "64x Python", the rest counted), pins whose shard or recipe is gone or newer.
+   * ones as "64x Python", the rest counted), pins whose shard or recipe is gone or newer, and farm / buy pins on a shard the
+   * link's own settings give no direct source (withoutSourcelessPins).
    */
   dropped: { newer: number; named: string[]; unnamed: number; pins: number };
 }
 
 export type SharedOpen = { ok: true; session: SharedSession } | { ok: false; error: SharedError };
+
+/** The banner's notes for a session, in the mockup's order; always ends with "Changes here aren’t saved." */
+const notesOf = ({ input, dataChanged, dropped, custom, state }: Omit<SharedSession, "notes">): SharedNote[] => [
+  ...(dataChanged ? [{ key: "data-changed", text: SHARED_NOTES.dataChanged, tone: "info" as const }] : []),
+  ...(input.profile === "normal" ? [{ key: "live-prices", text: SHARED_NOTES.livePrices, tone: "info" as const }] : []),
+  ...(dropped.newer > 0 ? [{ key: "dropped-newer", text: SHARED_NOTES.droppedNewer(dropped.newer), tone: "warn" as const }] : []),
+  ...dropped.named.map((target, i) => ({ key: `dropped-${i}`, text: SHARED_NOTES.droppedNamed(target), tone: "warn" as const })),
+  ...(dropped.unnamed > 0 ? [{ key: "dropped-count", text: SHARED_NOTES.droppedCount(dropped.unnamed), tone: "warn" as const }] : []),
+  ...(dropped.pins > 0 ? [{ key: "dropped-pins", text: SHARED_NOTES.droppedPins(dropped.pins), tone: "warn" as const }] : []),
+  ...(custom
+    ? [
+        {
+          key: "custom",
+          text: custom.kind === "rates" ? SHARED_NOTES.customRates(custom.count) : SHARED_NOTES.customPrices(custom.count),
+          tone: "info" as const,
+        },
+      ]
+    : []),
+  ...(state.inventory ? [{ key: "inventory", text: SHARED_NOTES.inventory(state.inventory.owned.size), tone: "info" as const }] : []),
+  { key: "not-saved", text: SHARED_NOTES.notSaved, tone: "info" },
+];
+
+/**
+ * The session without its farm / buy pins ("Farm instead", "Buy instead") on a shard the link's own settings give no direct
+ * source (`hasDirectSource`, engine/pins.ts: a Normal link's pin on a shard without a price, Exclude Chameleon, a custom rate
+ * of 0). The calculator would skip them anyway; here they are counted with the pins that no longer work ("1 pinned recipe
+ * no longer works and was left out.") and left out of the view (and so of "Use in my calculator"). The same session when
+ * there is none.
+ */
+export const withoutSourcelessPins = (session: SharedSession, hasDirectSource: (shardId: string) => boolean): SharedSession => {
+  const pins = session.state.pins.filter((pin) => pin.recipe !== null || hasDirectSource(pin.shardId));
+  const left = session.state.pins.length - pins.length;
+  if (left === 0) return session;
+  const next = { ...session, state: { ...session.state, pins }, dropped: { ...session.dropped, pins: session.dropped.pins + left } };
+  return { ...next, notes: notesOf(next) };
+};
 
 /**
  * A share's code → the shared view's session, or its error state (a code that doesn't decode: broken / newer). `shards`
@@ -240,43 +277,20 @@ export const openShare = (code: string, shards: readonly SessionShard[], recipes
   // Pins the decoder dropped (a shard past the registry) and the ones the loaded data can't resolve, said as one line.
   const droppedPins = (decoded.droppedPins ?? 0) + state.droppedPins;
 
-  const notes: SharedNote[] = [
-    ...(dataChanged ? [{ key: "data-changed", text: SHARED_NOTES.dataChanged, tone: "info" as const }] : []),
-    ...(!ironman ? [{ key: "live-prices", text: SHARED_NOTES.livePrices, tone: "info" as const }] : []),
-    ...(newer > 0 ? [{ key: "dropped-newer", text: SHARED_NOTES.droppedNewer(newer), tone: "warn" as const }] : []),
-    ...named.map((target, i) => ({ key: `dropped-${i}`, text: SHARED_NOTES.droppedNamed(target), tone: "warn" as const })),
-    ...(unnamed > 0 ? [{ key: "dropped-count", text: SHARED_NOTES.droppedCount(unnamed), tone: "warn" as const }] : []),
-    ...(droppedPins > 0 ? [{ key: "dropped-pins", text: SHARED_NOTES.droppedPins(droppedPins), tone: "warn" as const }] : []),
-    ...(custom
-      ? [
-          {
-            key: "custom",
-            text: custom.kind === "rates" ? SHARED_NOTES.customRates(custom.count) : SHARED_NOTES.customPrices(custom.count),
-            tone: "info" as const,
-          },
-        ]
-      : []),
-    ...(state.inventory ? [{ key: "inventory", text: SHARED_NOTES.inventory(state.inventory.owned.size), tone: "info" as const }] : []),
-    { key: "not-saved", text: SHARED_NOTES.notSaved, tone: "info" },
-  ];
-
   const sharedDate = sharedDateText(input.sharedAt);
   const shown = state.targets.map((target) => ({ name: nameOf.get(target.shard) ?? target.shard, quantity: target.quantity }));
-  return {
-    ok: true,
-    session: {
-      code,
-      id: options.id ?? null,
-      input,
-      state,
-      useInventory: state.inventory !== null,
-      custom,
-      meta: sharedMetaText(cardTitle(shown), input.profile, sharedDate),
-      sharedDate,
-      notes,
-      inventoryMeta: state.inventory ? sharedInventoryMeta(state.inventory.owned.size, state.inventory.attributes.size) : SHARED_TEXT.inventoryNone,
-      dataChanged,
-      dropped: { newer, named, unnamed, pins: droppedPins },
-    },
+  const session: Omit<SharedSession, "notes"> = {
+    code,
+    id: options.id ?? null,
+    input,
+    state,
+    useInventory: state.inventory !== null,
+    custom,
+    meta: sharedMetaText(cardTitle(shown), input.profile, sharedDate),
+    sharedDate,
+    inventoryMeta: state.inventory ? sharedInventoryMeta(state.inventory.owned.size, state.inventory.attributes.size) : SHARED_TEXT.inventoryNone,
+    dataChanged,
+    dropped: { newer, named, unnamed, pins: droppedPins },
   };
+  return { ok: true, session: { ...session, notes: notesOf(session) } };
 };

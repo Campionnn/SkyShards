@@ -15,8 +15,10 @@ describe("formatTime", () => {
     expect(formatTime(hours)).toBe(expected);
   });
 
-  it("passes non-finite input through", () => {
-    expect(formatTime(Infinity)).toBe("Infinity");
+  it("says '—' for a time that isn't finite (never 'Infinity' / 'NaN')", () => {
+    expect(formatTime(Infinity)).toBe("—");
+    expect(formatTime(-Infinity)).toBe("—");
+    expect(formatTime(NaN)).toBe("—");
   });
 });
 

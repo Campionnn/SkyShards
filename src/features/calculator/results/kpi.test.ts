@@ -28,6 +28,32 @@ describe("KPI strip items", () => {
     expect(kpiItems({ ...kpi, coinsSaved: null }, false)[2]).toMatchObject({ value: NO_PRICE, title: "A target has no Bazaar price" });
   });
 
+  it("a target with no way at all: its time / cost reads '—' (never Infinity / NaN), without the no-price title (S8)", () => {
+    const none: KpiNumbers = { targets: 1, perShard: Infinity, total: Infinity, produced: 1, fusions: 0, craftTime: 0 };
+    expect(view(kpiItems(none, true)).slice(0, 2)).toEqual([
+      { label: "Time per Shard", value: "—", unit: undefined, suffix: undefined, tone: "time", hero: true },
+      { label: "Total Time", value: "—", unit: undefined, suffix: undefined, tone: "time", hero: undefined },
+    ]);
+    const normal = kpiItems({ ...none, coinsSaved: -Infinity }, false);
+    expect(normal.slice(0, 3).map(({ label, value, unit, title }) => ({ label, value, unit, title }))).toEqual([
+      { label: "Cost per Shard", value: "—", unit: undefined, title: undefined },
+      { label: "Total Cost", value: "—", unit: undefined, title: undefined },
+      { label: "Total Coins Saved", value: "—", unit: undefined, title: undefined },
+    ]);
+    expect(normal[2].tone).toBeUndefined();
+    expect(JSON.stringify([kpiItems(none, true), normal])).not.toMatch(/Infinity|NaN/);
+    expect(
+      mostOf(
+        new Map([
+          ["A", { totalTime: Infinity }],
+          ["B", { totalTime: 0.5 }],
+        ]),
+        4,
+        true,
+      ),
+    ).toEqual({ label: "Most of the time:", items: [{ shard: "B", cost: "30 min" }] });
+  });
+
   it("2+ targets: the total is the hero, then Targets; no fusions, no crafting suffix", () => {
     const items = kpiItems({ ...ONE, targets: 3, total: 0.4, fusions: 0, craftTime: 0 }, true);
     expect(view(items).map(({ label, value, hero }) => ({ label, value, hero }))).toEqual([

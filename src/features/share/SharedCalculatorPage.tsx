@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { DEFAULT_CALCULATION_PARAMS } from "../../constants";
+import { shardTable } from "../../engine/data/engineData";
+import { hasDirectSource } from "../../engine/pins";
 import { DataService } from "../../services";
+import { buildCalculationParams } from "../../services/calculationParams";
 import { buildData } from "../../services/shardData";
 import { cardTitle } from "../../share/card";
 import { decodeShare } from "../../share/codec";
@@ -19,6 +22,7 @@ import {
   type InlineShare,
   type SharedError,
   type SharedSession,
+  withoutSourcelessPins,
 } from "./sharedSession";
 
 // /c/<code> and /s/<id> (S8, docs/revamp/share-links.md §4): the calculator in a shared view. The route's share → a load
@@ -40,6 +44,29 @@ const loadData = async () => {
   const [shards, fusion] = await Promise.all([service.loadShards(), service.loadFusionJson()]);
   // buildData's recipe half reads no params (the engine's own data does the same); the pins become these recipe objects.
   return { shards, recipes: buildData(fusion, {}, DEFAULT_CALCULATION_PARAMS).recipes };
+};
+
+/**
+ * The session without the link's farm / buy pins that its own settings give no direct source (engine/pins.ts; counted with
+ * the pins that no longer work). Needs the rates and, on Normal, the Bazaar prices the calculation loads anyway (cached);
+ * when they don't load, the session as it is (the engine skips such pins too).
+ */
+const leaveOutSourcelessPins = async (session: SharedSession): Promise<SharedSession> => {
+  if (!session.state.pins.some((pin) => pin.recipe === null)) return session;
+  try {
+    const service = DataService.getInstance();
+    const { form, customRates, customPrices } = session.state;
+    const [fusion, defaultRates, params] = await Promise.all([
+      service.loadFusionJson(),
+      service.loadDefaultRates(),
+      // The link's own overlays, never the viewer's (as the view runs it: CalculatorShell's session mode).
+      buildCalculationParams(form, customRates ?? {}, customPrices ?? new Map()),
+    ]);
+    const shards = shardTable(fusion, defaultRates, params);
+    return withoutSourcelessPins(session, (shardId) => hasDirectSource(shards, shardId, params));
+  } catch {
+    return session;
+  }
 };
 
 /** The tab title once the link is open: what the Pages Function writes ("1x Tiamat | SkyShards"), counting what was left out. */
@@ -65,7 +92,8 @@ const openLink = async (pathname: string, inline: InlineShare | null): Promise<V
   }
   const opened = openShare(loaded.code, data.shards, data.recipes, __SHARE_DATA_VERSION__, loaded.id ? { id: loaded.id } : {});
   if (!opened.ok) return { kind: "error", error: opened.error };
-  return { kind: "open", session: opened.session, title: titleOf(opened.session, new Map(data.shards.map((shard) => [shard.id, shard.name]))) };
+  const session = await leaveOutSourcelessPins(opened.session);
+  return { kind: "open", session, title: titleOf(session, new Map(data.shards.map((shard) => [shard.id, shard.name]))) };
 };
 
 /** One link: loads it once (again on Try again) and shows what it leads to. */

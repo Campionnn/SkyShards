@@ -10,6 +10,7 @@ import { alternativesForNode } from "./alternatives";
 import { createOptimizerPlanner } from "./optimizerPlanner";
 import { recipeOptions, shardRecipes } from "./recipeOptions";
 import { EngineContext, contextKey } from "./context";
+import { applicablePins } from "./pins";
 import { dataForParams, dataKey, type EngineData } from "./data/engineData";
 import { LruCache } from "./lru";
 import { keepValues, planTargets, projectTree, type KeepValueInputs, type Plan } from "./plan";
@@ -153,17 +154,23 @@ export class Engine {
     return this.contexts.keys();
   }
 
-  /** The solved context for (params, overrides), solving a new one if it isn't cached. */
-  context(params: CalculationParams, overrides: RecipeOverride[], key = contextKey(params, overrides)): { context: EngineContext; created: boolean } {
-    const cached = this.contexts.get(key);
-    if (cached) return { context: cached, created: false };
-
+  /** The shard table for `params` (cached per buildData key), shared by the contexts that differ only in craft penalty or overrides. */
+  private table(params: CalculationParams): { data: Data; tableKey: string } {
     const tableKey = dataKey(params);
     let data = this.dataTables.get(tableKey);
     if (!data) {
       data = dataForParams(this.engineData, params);
       this.dataTables.set(tableKey, data);
     }
+    return { data, tableKey };
+  }
+
+  /** The solved context for (params, overrides), solving a new one if it isn't cached. */
+  context(params: CalculationParams, overrides: RecipeOverride[], key = contextKey(params, overrides)): { context: EngineContext; created: boolean } {
+    const cached = this.contexts.get(key);
+    if (cached) return { context: cached, created: false };
+
+    const { data, tableKey } = this.table(params);
     const context = new EngineContext(this.engineData, data, params, overrides, { key, dataKey: tableKey });
     this.contexts.set(key, context);
     return { context, created: true };
@@ -171,8 +178,10 @@ export class Engine {
 
   async run(job: EngineJob, { signal, onProgress }: RunHooks = {}): Promise<{ result: EngineResult; stats: EngineStats }> {
     const started = performance.now();
-    // Saved overrides can outlive the data (a recipe removed by an update): those are skipped.
-    const overrides = knownOverrides(this.engineData, job.overrides);
+    // Saved overrides can outlive the data (a recipe removed by an update): those are skipped. So is a farm / buy pin on a
+    // shard these settings give no direct source (engine/pins.ts): the saved pin stays (the player may switch back), the
+    // engine picks that shard's way as if it weren't pinned.
+    const overrides = applicablePins(this.table(job.params).data.shards, knownOverrides(this.engineData, job.overrides), job.params);
     const key = contextKey(job.params, overrides);
     if (!this.contexts.get(key)) onProgress?.({ phase: "computing", progress: 0, message: "Computing optimal costs..." });
     const { context, created } = this.context(job.params, overrides, key);

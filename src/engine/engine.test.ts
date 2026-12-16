@@ -431,6 +431,68 @@ describe("recipe options and saved overrides (P3.7)", () => {
       ]),
     ).toHaveLength(2);
   });
+
+  it("skips a farm / buy pin on a shard the settings give no direct source (S8 'Infinity'): the result is the unpinned one, never Infinity", async () => {
+    const engine = new Engine(engineData);
+    const CAIMAN = "E30"; // fusion-only: rate 0 on Ironman
+    const TIAMAT = "L6";
+    const CHAMELEON = "L4";
+    const farm = (shardId: string): RecipeOverride[] => [{ shardId, recipe: null }];
+    const same = async (params: CalculationParams, target: string, pins: RecipeOverride[]) => {
+      const plain = await run(engine, { kind: "single", params, overrides: [], target, quantity: 4 });
+      const pinned = await run(engine, { kind: "single", params, overrides: pins, target, quantity: 4 });
+      return { plain, pinned };
+    };
+    // Ironman, rate 0.
+    const caiman = await same(PROFILES.ironman, CAIMAN, farm(CAIMAN));
+    expect(caiman.pinned.stats.contextCreated).toBe(false);
+    expect(exact(caiman.pinned.result)).toBe(exact(caiman.plain.result));
+    expect(Number.isFinite(caiman.pinned.result.result.totalTime)).toBe(true);
+    // A Normal "Buy instead" on Tiamat taken to Ironman.
+    const tiamat = await same(PROFILES.ironman, TIAMAT, farm(TIAMAT));
+    expect(exact(tiamat.pinned.result)).toBe(exact(tiamat.plain.result));
+    // Normal without a price for it.
+    const unpriced = makeParams({
+      rateAsCoinValue: true,
+      customRates: Object.fromEntries(Object.entries(coinValueRates()).filter(([id]) => id !== TIAMAT)),
+      craftPenalty: 1000,
+    });
+    const normal = await same(unpriced, TIAMAT, farm(TIAMAT));
+    expect(exact(normal.pinned.result)).toBe(exact(normal.plain.result));
+    expect(Number.isFinite(normal.pinned.result.result.totalTime)).toBe(true);
+    // Every job reads the same rule: the ways of the shard (recipeOptions) and the plan (Use Inventory).
+    const ways = await run(engine, {
+      kind: "recipeOptions",
+      params: PROFILES.ironman,
+      overrides: farm(CAIMAN),
+      shardId: CAIMAN,
+      currentRecipe: null,
+      targets: [{ shard: CAIMAN, quantity: 4 }],
+      planScope: "groups",
+    });
+    expect(ways.stats.contextCreated).toBe(false);
+    const plan = await run(engine, {
+      kind: "plan",
+      params: PROFILES.ironman,
+      overrides: farm(CAIMAN),
+      targets: [{ shard: CAIMAN, quantity: 4 }],
+      inventory: new Map(),
+      ownedAttributes: new Map(),
+      keepValueShare: 0.25,
+    });
+    expect(Number.isFinite(plan.result.totals.totalTime)).toBe(true);
+    // Exclude Chameleon takes Chameleon's only source away: its pin is skipped, the target itself has no way (Infinity is
+    // the engine's honest answer; the calculator shows "—").
+    const excluded = makeParams({ craftPenalty: 0.8, excludeChameleon: true });
+    const chameleon = await same(excluded, CHAMELEON, farm(CHAMELEON));
+    expect(chameleon.pinned.stats.contextCreated).toBe(false);
+    expect(chameleon.pinned.result.result.totalTime).toBe(Infinity);
+    // A pin that applies is kept: Tiamat can be bought on Normal once it has a price.
+    const priced = makeParams({ ...PROFILES.coin, customRates: { ...PROFILES.coin.customRates, [TIAMAT]: 1_500_000 } });
+    const bought = await same(priced, TIAMAT, farm(TIAMAT));
+    expect(bought.pinned.stats.contextCreated).toBe(true);
+    expect(bought.pinned.result.result.tree).toMatchObject({ method: "direct" });
+  });
 });
 
 describe("shardUses: the Recipes page's “What can you make with X” (S6)", () => {
@@ -663,8 +725,16 @@ describe("shardUses: the Recipes page's “What can you make with X” (S6)", ()
     const pinned = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: output, recipe: pin }] }));
     expect(pinned.stats.contextCreated).toBe(true);
     expect(pinned.result.results.get(output)!.chosen).toBe(pin);
-    const direct = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: output, recipe: null }] }));
-    expect(direct.result.results.get(output)!.chosen).toBeNull();
+    // A farm pin is read on a shard that can be farmed; on one these settings give no rate it can't apply (engine/pins.ts:
+    // the engine keeps its own pick, the context of no pin).
+    const { shards } = engine.context(PROFILES.ironman, []).context.data;
+    const [farmable] = [...plain.result.results].find(([id]) => engineData.recipes[id].length > 1 && shards[id].rate > 0)!;
+    const direct = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: farmable, recipe: null }] }));
+    expect(direct.result.results.get(farmable)!.chosen).toBeNull();
+    const [sourceless, sourcelessWay] = [...plain.result.results].find(([id]) => shards[id].rate <= 0)!;
+    const skipped = await run(engine, usesJob(PROFILES.ironman, GROVE, { overrides: [{ shardId: sourceless, recipe: null }] }));
+    expect(skipped.stats.contextCreated).toBe(false);
+    expect(skipped.result.results.get(sourceless)!.chosen).toBe(sourcelessWay.chosen);
 
     // Normal, X not sold and not made (a shard no recipe makes, its price removed): the mockup's subtraction has nothing to
     // subtract from; held still prices the partner.

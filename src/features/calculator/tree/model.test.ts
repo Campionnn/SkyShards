@@ -7,6 +7,7 @@ import { engineClient } from "../../../services/engineClient";
 import { FakeStorage, coinValueRates, installInProcessEngineWorker, loadFusionJson, makeForm, makeParams } from "../../../test/fixtures";
 import type { CalculationFormData } from "../../../schemas";
 import type { Data, InventoryRecipeTree, Recipe, RecipeOverride } from "../../../types/types";
+import { costText, deltaText, rateText } from "../format";
 import { inventoryUsedBy, ownResults, outcomeTargetsOf } from "../outcome";
 import { collapseAllOf, collapsedIn, crocodileProcs, firstRowOf, flattenTree, pricedShards, usageOf, visibleRows, type TreeRow } from "./rows";
 import { isPinnedRow, rowFacts, rowLabel, stepLabel } from "./rowText";
@@ -440,6 +441,17 @@ describe("the ways rules", () => {
     expect(chipOf(options, false, true)?.delta).toEqual({ text: "−2 min total", cheaper: true });
     expect(totalText(sec(2400), true)).toBe("+40 min total");
     expect(totalText(-1200, false)).toBe("−1,200 coins total");
+  });
+
+  it("never prints a number that isn't finite: '—' (S8)", () => {
+    for (const value of [Infinity, -Infinity, NaN]) {
+      expect(costText(value, true)).toBe("—");
+      expect(costText(value, false)).toBe("—");
+      expect(deltaText(value, true)).toBe("—");
+      expect(deltaText(value, false)).toBe("—");
+      expect(rateText(value, false)).toBe("—");
+    }
+    expect(rateText(0, true)).toBe("0/hr");
   });
 
   it("falls back to the per-shard share without plan deltas", () => {

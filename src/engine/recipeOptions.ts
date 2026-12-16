@@ -140,14 +140,17 @@ export const recipeOptions = (
             ]
           : [...options.slice(0, PLAN_DELTA_OPTIONS), ...(options.indexOf(current) >= PLAN_DELTA_OPTIONS ? [current] : [])];
     const loopsBefore = ctx.cycleNodes.some((cycle) => cycle.includes(shardId));
-    for (const option of chosen) {
+    // A plan that can't be made (a target with no way at all: `base` is Infinity) has no whole-plan deltas (the subtraction
+    // gave "−Infinity", shown as a gain, or NaN), and neither has a way whose plan can't be made: none then.
+    for (const option of Number.isFinite(base) ? chosen : []) {
       if (!Number.isFinite(option.unitCost) && !Number.isFinite(option.unitCostWithInventory)) continue;
       const context = pinned(option.recipe);
       // A pin that closes a loop through the shard (an input made from the shard itself) can't be priced by the plan:
       // its loop accounting read Grove ×94 pinned to Phanpyre (made from Grove) on Normal as −504K coins when the real
       // result costs +3.46M (S4 follow-up). No plan delta then: the inspector shows "—", the result after pinning tells.
       if (!loopsBefore && context.cycleNodes.some((cycle) => cycle.includes(shardId))) continue;
-      planned.set(option.index, objective(context) - base);
+      const delta = objective(context) - base;
+      if (Number.isFinite(delta)) planned.set(option.index, delta);
     }
   }
 

@@ -16,6 +16,7 @@ import {
   shareRouteFrom,
   type SharedSession,
   type InlineShareDocument,
+  withoutSourcelessPins,
 } from "./sharedSession";
 
 // The shared view's states of the mockup (research/share/mockup/NOTES.md): shared, shared-changed, shared-normal,
@@ -270,6 +271,40 @@ describe("openShare: the mockup's states", () => {
     expect(notesOf(session)[4]).toBe("Uses their inventory (1 type) for this view only: it never replaces yours.");
     expect(session.inventoryMeta).toBe("Theirs · 1 type");
     expect(session.id).toBe("k3Xq9TfA2b");
+  });
+});
+
+describe("withoutSourcelessPins: farm / buy pins the link's settings give no direct source (S8 'Infinity')", () => {
+  const farm = (name: string): SharePin => ({ out: iid(name), recipe: null });
+  /** Ironman with default rates: Caiman and Tiamat are fusion-only (rate 0), Verdant is farmed. */
+  const farmable = (shardId: string) => data.shards[shardId].rate > 0;
+
+  it("leaves them out of the view and counts them with the pins that no longer work", () => {
+    const session = open(input([["Caiman", 4]], { pins: [farm("Caiman"), pinOf("Tiamat"), farm("Verdant")] }));
+    expect(session.state.pins.map((pin) => pin.shardId)).toEqual([idOf("Caiman"), idOf("Tiamat"), idOf("Verdant")]);
+    const checked = withoutSourcelessPins(session, farmable);
+    // Recipe pins and a farm pin on a farmable shard stay; the one on Caiman (rate 0) goes.
+    expect(checked.state.pins.map((pin) => pin.shardId)).toEqual([idOf("Tiamat"), idOf("Verdant")]);
+    expect(checked.dropped).toEqual({ ...session.dropped, pins: 1 });
+    expect(notesOf(checked)).toEqual(["! 1 pinned recipe no longer works and was left out.", "Changes here aren’t saved."]);
+    // The rest of the session is the same.
+    expect({ ...checked, state: session.state, dropped: session.dropped, notes: session.notes }).toEqual(session);
+  });
+
+  it("adds to the pins the data couldn't resolve, in the note's place", () => {
+    const gone: SharePin = { out: iid("Tiamat"), recipe: { a: iid("Grove"), b: iid("Grove"), outputQuantity: 2 } };
+    const session = open(input([["Tiamat", 1]], { dataVersion: OLD_DATA_VERSION, pins: [gone, farm("Caiman")], customRates: rates12() }));
+    expect(session.dropped.pins).toBe(1);
+    const checked = withoutSourcelessPins(session, farmable);
+    expect(checked.dropped.pins).toBe(2);
+    expect(checked.state.pins).toEqual([]);
+    expect(checked.notes.map((note) => note.key)).toEqual(["data-changed", "dropped-pins", "custom", "not-saved"]);
+    expect(notesOf(checked)[1]).toBe("! 2 pinned recipes no longer work and were left out.");
+  });
+
+  it("is the same session when every pin can apply", () => {
+    const session = open(input([["Tiamat", 1]], { pins: [pinOf("Tiamat"), farm("Verdant")] }));
+    expect(withoutSourcelessPins(session, farmable)).toBe(session);
   });
 });
 

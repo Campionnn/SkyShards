@@ -154,6 +154,35 @@ describe("KPI strip", () => {
     expect(coinParts(29_020)).toEqual({ value: "29.02K", unit: "coins" });
     expect(coinParts(1000)).toEqual({ value: "1,000", unit: "coins" });
     expect(coinParts(-1_500_000)).toEqual({ value: "−1.50M", unit: "coins" });
+    // Not a number: the placeholder alone (never "Infinity" / "NaN").
+    expect(coinParts(Infinity)).toEqual({ value: "—" });
+    expect(coinParts(NaN)).toEqual({ value: "—" });
+  });
+
+  it("a target with no way at all (Chameleon with Exclude Chameleon): '—' for its time, the status line says 'Updated' (S8)", async () => {
+    const form = { ...single(IRONMAN, "L4", 1), excludeChameleon: true };
+    const outcome = await standard(form);
+    const targets = targetsOf(outcome, form);
+    const kpi = kpiOf(outcome, targets, true)!;
+    // The engine's honest answer: no way to get it.
+    expect(kpi.perShard).toBe(Infinity);
+    expect(heroText(kpi, true)).toBeNull();
+    expect(statusText("result", false, kpi, true)).toBe("Updated");
+    expect(statusText("result", false, { ...kpi, targets: 2 }, true)).toBe("Updated");
+    const rows = materialsOf(outcome, targets, true);
+    expect(rows.map((row) => [row.shard, costText(row.cost, true)])).toEqual([["L4", "—"]]);
+    expect(costText(materialsTotal(rows), true)).toBe("—");
+    expect(costText(materialsTotal(rows), false)).toBe("—");
+  });
+
+  it("a farm pin on a shard without a rate (Caiman, fusion-only) doesn't reach the engine: the same outcome as no pin (S8)", async () => {
+    const form = single(IRONMAN, "E30", 4);
+    const plain = await standard(form);
+    const pinned = (await calculateStandard(form, {}, [{ shardId: "E30", recipe: null }], run()))!;
+    expect(Number.isFinite(pinned.result.totalTime)).toBe(true);
+    expect(pinned.result.totalTime).toBe(plain.result.totalTime);
+    expect([...pinned.result.totalQuantities]).toEqual([...plain.result.totalQuantities]);
+    expect(pinned.result.tree).toEqual(plain.result.tree);
   });
 });
 
