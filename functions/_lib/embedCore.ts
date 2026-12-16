@@ -102,10 +102,12 @@ export interface HeadImage {
 
 /** What a rewritten page says about itself. */
 export interface PageHead {
-  /** <title>, og:title, twitter:title. */
+  /** <title>; also og:title and twitter:title unless `socialTitle` is given. */
   title: string;
-  /** meta description, og:description, twitter:description. */
-  description: string;
+  /** og:title, twitter:title when they differ from the tab's (Discord shows at most 70 bytes of a title). */
+  socialTitle?: string;
+  /** meta description, og:description, twitter:description; undefined keeps the page's. */
+  description?: string;
   /** canonical, og:url, twitter:url. */
   url: string;
   /** og:image, twitter:image (+ size and alt); undefined keeps the page's. */
@@ -129,14 +131,17 @@ export interface PageHead {
 export function headEdits(head: PageHead, crawler: Crawler | null): HeadEdit[] {
   const edits: HeadEdit[] = [];
   const meta = (attr: MetaAttr, key: string, content: string) => edits.push({ op: "setMeta", attr, key, content });
+  const socialTitle = head.socialTitle ?? head.title;
   edits.push({ op: "setTitle", text: head.title });
-  for (const key of ["og:title", "twitter:title"]) meta("property", key, head.title);
-  meta("name", "description", head.description);
-  for (const key of ["og:description", "twitter:description"]) meta("property", key, head.description);
+  for (const key of ["og:title", "twitter:title"]) meta("property", key, socialTitle);
+  if (head.description !== undefined) {
+    meta("name", "description", head.description);
+    for (const key of ["og:description", "twitter:description"]) meta("property", key, head.description);
+  }
   if (head.image) {
     const { url, width, height, alt } = head.image;
     for (const key of ["og:image", "twitter:image"]) meta("property", key, url);
-    meta("property", "og:image:alt", alt ?? head.title);
+    meta("property", "og:image:alt", alt ?? socialTitle);
     if (width && height) {
       meta("property", "og:image:width", String(width));
       meta("property", "og:image:height", String(height));

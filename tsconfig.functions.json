@@ -4,7 +4,8 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.functions.tsbuildinfo",
     "target": "ES2022",
-    "lib": ["ES2022", "WebWorker"],
+    // WebWorker.Iterable: src/share's code (bundled into the Functions) iterates URLSearchParams (shardLinks.ts).
+    "lib": ["ES2022", "WebWorker", "WebWorker.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
     "types": [],
