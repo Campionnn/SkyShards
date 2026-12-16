@@ -1,7 +1,17 @@
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { describe, expect, it } from "vitest";
-import { DISCORD_INVITE_URL, DISCORD_PATH, LEGACY_REDIRECTS, NOT_FOUND_TITLE, SITE_ROUTES, SITE_URL, buildRedirects, titleForPath } from "./routes";
+import {
+  DISCORD_INVITE_URL,
+  DISCORD_PATH,
+  LEGACY_REDIRECTS,
+  NOT_FOUND_TITLE,
+  SITE_ROUTES,
+  SITE_URL,
+  buildRedirects,
+  legacyRedirectFor,
+  titleForPath,
+} from "./routes";
 import { MADE_FROM_SHOWN, RECIPES_H1, SHARDS_H1, USED_IN_SHOWN, pageBodies, type PageBodyData } from "./pageBodies";
 import { DYNAMIC_ROUTES, isShardPagePath, segmentsText, shardPageDescription, shardPageMetas, shardPageTitle } from "./shardPages";
 import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, escapeHtml, withNoscriptBody } from "./staticPages";
@@ -67,6 +77,14 @@ describe("routes", () => {
     const live = new Set(SITE_ROUTES.map((r) => r.path));
     for (const [from] of LEGACY_REDIRECTS) expect(live.has(from), from).toBe(false);
     expect(buildRedirects()).toContain("/smart / 301");
+  });
+
+  it("finds an old URL's target for the app (in-app hits never reach _redirects)", () => {
+    expect(legacyRedirectFor("/calculator")).toBe("/");
+    expect(legacyRedirectFor("/settings/")).toBe("/shards");
+    expect(legacyRedirectFor("/greenhouse")).toBe("https://greenhouse.skyshards.com/");
+    expect(legacyRedirectFor("/recipes")).toBeUndefined();
+    expect(legacyRedirectFor("/nope")).toBeUndefined();
   });
 
   it("redirects the Discord short link to the invite", () => {

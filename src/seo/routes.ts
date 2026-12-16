@@ -107,6 +107,16 @@ export const LEGACY_REDIRECTS: Array<[from: string, to: string]> = [
   ["/greenhouse", "https://greenhouse.skyshards.com/"],
 ];
 
+/**
+ * Where an old URL goes, for the app itself (the dev server, and an in-app link or `navigate` to an old path, which never
+ * reaches Cloudflare's _redirects): the target of the matching LEGACY_REDIRECTS entry (a trailing slash ignored), else
+ * undefined. A target may be another site (https://…) or carry a #section.
+ */
+export function legacyRedirectFor(pathname: string): string | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  return LEGACY_REDIRECTS.find(([from]) => from === path)?.[1];
+}
+
 export function buildRedirects(): string {
   const lines = ["# Generated at build time from src/seo/routes.ts. Edit there, not in dist/."];
   // The header/footer short link: a real 301 to the Discord invite.
