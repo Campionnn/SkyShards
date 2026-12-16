@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 const merge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ["label", "meta", "secondary", "body", "title", "hero"],
+      text: ["label", "meta", "secondary", "body", "title", "prose", "hero"],
       radius: ["inner", "control", "container"],
       shadow: ["raised"],
     },

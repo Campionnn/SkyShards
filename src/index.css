@@ -134,6 +134,9 @@
   --text-title: 15px;
   --text-title--line-height: 20px;
   --text-title--font-weight: 600;
+  /* Running text of the content pages (Guide, About, Privacy) through Prose only: 15 / 28, ~70ch columns. */
+  --text-prose: 15px;
+  --text-prose--line-height: 28px;
   --text-hero: 22px;
   --text-hero--line-height: 26px;
   --text-hero--font-weight: 600;
