@@ -52,7 +52,7 @@ const staticPagesPlugin = () => ({
 });
 
 // The content pages (Guide, About, Privacy) are Markdown in src/content/: `import guide from "./guide.md"` gets the
-// parsed ContentDoc (src/content/markdown.ts, types in markdown.d.ts), in dev and at build, so the app ships no Markdown
+// parsed ContentDoc (src/content/markdown.ts, types in md-modules.d.ts), in dev and at build, so the app ships no Markdown
 // parser. A file outside the supported subset fails with its file and line (the dev overlay, or the build). `?raw` and
 // `?url` imports are left to Vite.
 const contentMarkdownPlugin = (): Plugin => {
