@@ -113,7 +113,9 @@ const expectConsistent = (
   }
 };
 
-describe("optimizeAttributes", () => {
+// Whole-inventory plans take ~1.7 s each here; under a loaded machine (e2e + Chrome next to the 4 vitest workers) the
+// default 5 s timeout flaked the commit gate during S8. The work is unchanged, only the patience.
+describe("optimizeAttributes", { timeout: 30_000 }, () => {
   it("absorbs owned shards into their own attribute up to the cap and keeps the rest", async () => {
     const data = await loadData();
     const attributes = attributesExcept(data, { U1: 10 });
