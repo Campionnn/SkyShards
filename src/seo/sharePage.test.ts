@@ -49,6 +49,8 @@ const input: ShareInput = {
   sharedAt: Math.floor(Date.UTC(2026, 11, 16) / 60_000),
 };
 const code = encodeShare(input);
+/** Two targets: the Discord card shows the rendered picture (a gallery) only from two targets on (FIX1, review P1-3). */
+const pair = encodeShare({ ...input, targets: [...input.targets, { internalId: "SHARD_PYTHON", quantity: 64 }] });
 const ID = "Ab3dE5gH9k";
 
 const request = (path: string): ShareRequest => shareRequestFor(`${SITE}${path}`)!;
@@ -144,16 +146,16 @@ describe("/c/<code>", () => {
     const head = await shareHead(request(`/c/${code}`), null, {}, deps);
     expect(calls).toEqual([]);
     expect(head).toMatchObject({
-      title: "Tiamat ×1 | SkyShards",
-      socialTitle: "Tiamat ×1 | SkyShards",
+      title: "1x Tiamat | SkyShards",
+      socialTitle: "1x Tiamat | SkyShards",
       url: `${SITE}/c/${code}`,
       robots: "noindex",
-      image: { url: `${SITE}/shardIcons/L6.png`, alt: "Tiamat ×1" },
+      image: { url: `${SITE}/shardIcons/L6.png`, alt: "1x Tiamat" },
       twitterCard: "summary",
     });
     expect(head.description).toContain("Ironman");
     const html = rewrite(head, null);
-    expect(html).toContain("<title>Tiamat ×1 | SkyShards</title>");
+    expect(html).toContain("<title>1x Tiamat | SkyShards</title>");
     expect(metaOf(html, "property", "og:url")).toBe(`${SITE}/c/${code}`);
     expect(html).toContain(`<link rel="canonical" href="${SITE}/c/${code}" />`);
     expect(metaOf(html, "name", "robots")).toBe("noindex");
@@ -184,18 +186,27 @@ describe("/c/<code>", () => {
     expect(down).toEqual(head);
   });
 
-  it("crawlers, image ready: the gallery card and the 1200×630 OG image (summary_large_image)", async () => {
+  it("crawlers, image ready: the 1200×630 OG image (summary_large_image); the gallery card from two targets on", async () => {
     const env: ShareEnv = { API_ORIGIN: "http://127.0.0.1:9999/", EMBED_TIMEOUT_MS: "1200" };
     const local = "http://127.0.0.1:9999";
-    const { deps, calls } = fakeDeps({ [shareApi.ready(local, { code })]: { ready: true, v: "r7" } });
+    const { deps, calls } = fakeDeps({
+      [shareApi.ready(local, { code })]: { ready: true, v: "r7" },
+      [shareApi.ready(local, { code: pair })]: { ready: true, v: "r7" },
+    });
     const head = await shareHead(request(`/c/${code}`), DISCORD, env, deps);
     expect(calls).toEqual([{ url: shareApi.ready(local, { code }), timeoutMs: 1200 }]);
-    expect(head.image).toEqual({ url: shareApi.og(local, { code }, "r7"), width: 1200, height: 630, alt: "Tiamat ×1" });
+    expect(head.image).toEqual({ url: shareApi.og(local, { code }, "r7"), width: 1200, height: 630, alt: "1x Tiamat" });
     expect(head.twitterCard).toBe("summary_large_image");
     const html = rewrite(head, DISCORD);
-    expect(cards(html)[0]).toContain(`"type":12`);
-    expect(cards(html)[0]).toContain(shareApi.card(local, { code }, "r7"));
+    // One target: the card is the icon and the text (the picture would repeat them); the OG image stays.
+    expect(cards(html)[0]).not.toContain(`"type":12`);
+    expect(cards(html)[0]).not.toContain(shareApi.card(local, { code }, "r7"));
     expect([metaOf(html, "property", "og:image:width"), metaOf(html, "property", "og:image:height")]).toEqual(["1200", "630"]);
+    // Two targets: the gallery card.
+    const two = cards(rewrite(await shareHead(request(`/c/${pair}`), DISCORD, env, deps), DISCORD))[0];
+    expect(validateComponentEmbed(JSON.parse(two), two)).toEqual([]);
+    expect(two).toContain(`"type":12`);
+    expect(two).toContain(shareApi.card(local, { code: pair }, "r7"));
     // Other crawlers: the same OG, no Discord card.
     const twitter = rewrite(await shareHead(request(`/c/${code}`), { discord: false }, env, deps), { discord: false });
     expect(metaOf(twitter, "property", "og:image")).toBe(shareApi.og(local, { code }, "r7"));
@@ -240,14 +251,15 @@ describe("/s/<id>", () => {
     const { deps, calls } = fakeDeps({ [shareApi.stored(API, ID)]: stored });
     const head = await shareHead(request(`/s/${ID}`), null, {}, deps);
     expect(calls).toEqual([{ url: shareApi.stored(API, ID), timeoutMs: STORED_TIMEOUT_HUMAN_MS, cacheSeconds: STORED_CACHE_SECONDS }]);
-    expect(head).toMatchObject({ title: "Tiamat ×1 | SkyShards", url: `${SITE}/s/${ID}`, robots: "noindex" });
+    expect(head).toMatchObject({ title: "1x Tiamat | SkyShards", url: `${SITE}/s/${ID}`, robots: "noindex" });
     const html = rewrite(head, null);
     expect(ssShare(html)).toEqual({ code, id: ID });
     expect(html).toContain(`<link rel="canonical" href="${SITE}/s/${ID}" />`);
   });
 
   it("crawlers: 3 s for the stored code and `ready` asked in parallel; ready → the id's images", async () => {
-    const { deps, calls } = fakeDeps({ [shareApi.stored(API, ID)]: stored, [shareApi.ready(API, { id: ID })]: { ready: true, v: "9" } });
+    // A two-target share, so the card shows the id's gallery picture (one target has none since FIX1).
+    const { deps, calls } = fakeDeps({ [shareApi.stored(API, ID)]: { ...stored, code: pair }, [shareApi.ready(API, { id: ID })]: { ready: true, v: "9" } });
     const head = await shareHead(request(`/s/${ID}`), DISCORD, {}, deps);
     expect(calls).toEqual([
       { url: shareApi.ready(API, { id: ID }), timeoutMs: READY_TIMEOUT_MS },

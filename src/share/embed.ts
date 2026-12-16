@@ -22,7 +22,7 @@ import {
   validateComponentEmbed,
 } from "./componentEmbed";
 import type { Container, ContainerChild } from "./componentEmbed";
-import { CARD_TITLE_MAX_BYTES, targetText } from "./card";
+import { CARD_TITLE_MAX_BYTES, quantityText, targetText } from "./card";
 import type { CardModel, EmbedOg, RouteEmbedInput, ShardEmbedFacts, ShareEmbed, ShareImages } from "./types";
 
 export const DEFAULT_SITE_URL = "https://skyshards.com";
@@ -85,28 +85,37 @@ const shareLine = (card: CardModel): string => {
 
 const iconUrl = (card: CardModel): string => `${card.siteUrl}${card.targets[0]?.iconPath ?? BRAND_ICON_PATH}`;
 
-/** The targets as "**1×** Tiamat, **64×** Python + 3 more" (unknown shards counted in the tail). */
+/** The targets as "**1x** Tiamat, **64x** Python + 3 more" (unknown shards counted in the tail). */
 const targetList = (card: CardModel, max: number): string => {
-  const items = card.targets.map((target) => `**${target.quantity.toLocaleString("en-US")}×** ${escapeMarkdown(target.name)}`);
+  const items = card.targets.map((target) => `**${quantityText(target.quantity)}** ${escapeMarkdown(target.name)}`);
   const unknown = card.unknownTargets;
   if (unknown === 0) return truncatedList(items, max);
   const shown = items.slice(0, max);
   return `${shown.join(", ")} + ${(items.length - shown.length + unknown).toLocaleString("en-US")} more`;
 };
 
+/**
+ * Each thing once (review P1-3). One target: the icon and the text, no picture (it would repeat the name, icon and
+ * settings), the notes and date under the line. Several, with the picture: the title and line in text, the picture
+ * carries the tiles, the notes and the date. Several without it (not rendered yet, or a link too long for its URLs):
+ * the icon, the list of targets and the notes in text.
+ */
 const shareComponent = (card: CardModel, images: ShareImages | null, detail: ShareDetail): Container => {
   const title = detail.titleLink ? `## ${mdLink(card.title, card.url)}` : `## ${escapeMarkdown(card.title)}`;
   const header = `${title}\n-# ${escapeMarkdown(card.settingsLine)}`;
-  const children: ContainerChild[] = [section([header, escapeMarkdown(shareLine(card))], thumbnail(iconUrl(card), card.targets[0]?.name ?? "SkyShards"))];
-  if (images && detail.gallery) children.push(gallery([{ url: images.card, description: card.title }]));
-  const several = card.targets.length + card.unknownTargets > 1;
-  if (several && detail.list > 0 && card.targets.length > 0) children.push(text(targetList(card, detail.list)));
-  children.push(separator(), text(`-# ${escapeMarkdown([...card.notes, card.sharedDate].join(" · "))}`));
-  children.push(separator(), buttons(card.buttons.slice(0, 3).map((button) => linkButton(button.label, button.url))));
+  const line = escapeMarkdown(shareLine(card));
+  const notes = `-# ${escapeMarkdown([...card.notes, card.sharedDate].join(" · "))}`;
+  const icon = thumbnail(iconUrl(card), card.targets[0]?.name ?? "SkyShards");
+  const row = buttons(card.buttons.slice(0, 3).map((button) => linkButton(button.label, button.url)));
+  if (card.targets.length + card.unknownTargets <= 1) return container([section([header, `${line}\n${notes}`], icon), separator(), row]);
+  if (images && detail.gallery) return container([text(`${header}\n${line}`), gallery([{ url: images.card, description: card.title }]), separator(), row]);
+  const children: ContainerChild[] = [section([header, line], icon)];
+  if (detail.list > 0 && card.targets.length > 0) children.push(text(targetList(card, detail.list)));
+  children.push(separator(), text(notes), separator(), row);
   return container(children);
 };
 
-/** "Tiamat ×1, Python ×64 + 3 more" in plain text for the OG description. */
+/** "1x Tiamat, 64x Python + 3 more" in plain text for the OG description. */
 const plainTargets = (card: CardModel, max: number): string => {
   const items = card.targets.map((target) => targetText(target.name, target.quantity));
   const rest = items.length - Math.min(max, items.length) + card.unknownTargets;
@@ -125,8 +134,9 @@ const shareDescription = (card: CardModel): string => {
 };
 
 /**
- * A share's Discord card and its Open Graph fallback. With `images` (the API's rendered card, when ready) the card shows
- * the gallery image and OG uses the 1200×630 image (`summary_large_image`); without, the first target's icon (`summary`).
+ * A share's Discord card and its Open Graph fallback. With `images` (the API's rendered card, when ready) a card of 2+
+ * targets shows the gallery picture, and OG uses the 1200×630 image (`summary_large_image`, one target too); without, the
+ * first target's icon (`summary`).
  */
 export const shareEmbed = (card: CardModel, images?: ShareImages | null): ShareEmbed => {
   const shown = images ?? null;
@@ -195,7 +205,7 @@ export const routeEmbed = (route: RouteEmbedInput, options: { site?: string; ima
 
 /**
  * A shard page's card: name (linked), "-# Legendary · <family> · <type>", what it is made from and how many fusions use
- * it, the icon, and "Calculate <name>" · "Recipes" · "Fusion lines".
+ * it, the icon, and "Calculate <name>" · "Recipes" · "Fusion Lines".
  */
 export const shardEmbed = (facts: ShardEmbedFacts): Container => {
   const meta = [capitalize(facts.rarity), facts.family, facts.type].filter(Boolean).join(" · ");
@@ -207,7 +217,7 @@ export const shardEmbed = (facts: ShardEmbedFacts): Container => {
   const row = buttons([
     linkButton(`Calculate ${facts.name}`.slice(0, 80), facts.calculatorUrl),
     linkButton("Recipes", facts.recipesUrl),
-    linkButton("Fusion lines", facts.fusionLinesUrl),
+    linkButton("Fusion Lines", facts.fusionLinesUrl),
   ]);
   const build = (shown: string[]) => () =>
     container([section(shown.length ? [header, shown.join("\n")] : [header], thumbnail(facts.iconUrl, facts.name)), separator(), row]);

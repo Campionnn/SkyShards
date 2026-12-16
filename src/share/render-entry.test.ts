@@ -90,9 +90,12 @@ describe("createRenderer (in process)", () => {
     const reply = (await renderer.handle({ kind: "describe", code: ONE, url, images })) as { ok: true; component: unknown; og: Record<string, unknown> };
     expect(reply.ok).toBe(true);
     expect(validateComponentEmbed({ component: reply.component })).toEqual([]);
-    expect(JSON.stringify(reply.component)).toContain(`[Tiamat ×1](${url})`);
-    expect(JSON.stringify(reply.component)).toContain(images.card);
-    expect(reply.og).toMatchObject({ title: "Tiamat ×1 | SkyShards", url, image: images.og, twitterCard: "summary_large_image" });
+    expect(JSON.stringify(reply.component)).toContain(`[1x Tiamat](${url})`);
+    // One target: no picture in the card (it would repeat the text); the OG fallback keeps it.
+    expect(JSON.stringify(reply.component)).not.toContain(images.card);
+    const several = (await renderer.handle({ kind: "describe", code: FIVE, url, images })) as { ok: true; component: unknown };
+    expect(JSON.stringify(several.component)).toContain(images.card);
+    expect(reply.og).toMatchObject({ title: "1x Tiamat | SkyShards", url, image: images.og, twitterCard: "summary_large_image" });
     const plain = (await renderer.handle({ kind: "describe", code: ONE })) as unknown as { og: Record<string, unknown> };
     expect(plain.og).toMatchObject({ url: `https://skyshards.com/c/${ONE}`, image: "https://skyshards.com/shardIcons/L6.png", twitterCard: "summary" });
   });
@@ -146,7 +149,7 @@ describe("shards added after the bundle was built", () => {
       expect(asked).toEqual(["https://skyshards.com/share-meta.json"]);
       expect(await renderer.handle({ kind: "validate", code })).toEqual({ ok: true, canonical: code, dataVersion: "a1b2c3" });
       const described = JSON.stringify(await renderer.handle({ kind: "describe", code }));
-      expect(described).toContain("2 shards: New One ×3, Tiamat ×1");
+      expect(described).toContain("2 shards: 3x New One, 1x Tiamat");
       const card = (await renderer.handle({ kind: "card", code })) as { ok: boolean };
       expect(card.ok).toBe(true);
       // The new icon came from the site; Tiamat's from the bundle by internal id, despite its new display id.
@@ -159,7 +162,7 @@ describe("shards added after the bundle was built", () => {
   it("fail soft offline: counted, not named", async () => {
     const renderer = await createRenderer({ assets: OUT, offline: true });
     try {
-      expect(JSON.stringify(await renderer.handle({ kind: "describe", code }))).toContain("2 shards: Tiamat ×1 +1 more");
+      expect(JSON.stringify(await renderer.handle({ kind: "describe", code }))).toContain("2 shards: 1x Tiamat +1 more");
       expect(await renderer.handle({ kind: "card", code })).toMatchObject({ ok: true });
     } finally {
       renderer.close();

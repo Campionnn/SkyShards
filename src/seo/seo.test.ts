@@ -487,7 +487,7 @@ describe("Discord cards (share-links.md §1 rows 1–2), built as vite.config.ts
     expect(row && row.type === 1 ? row.components.map((b) => [b.label, b.url]) : []).toEqual([
       ["Calculate Tiamat", "https://skyshards.com/?shard=tiamat"],
       ["Recipes", "https://skyshards.com/recipes?out=tiamat"],
-      ["Fusion lines", "https://skyshards.com/fusion-lines?shard=tiamat"],
+      ["Fusion Lines", "https://skyshards.com/fusion-lines?shard=tiamat"],
     ]);
   });
 

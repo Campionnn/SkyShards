@@ -68,72 +68,85 @@ describe("shareEmbed", () => {
     }
   });
 
-  it("lays out a one-target card (Greenhouse CONTRACT)", () => {
+  it("lays out a one-target card: icon and text, no picture, the notes under the line (review P1-3)", () => {
     const { component, og, card } = embedOf(FIXTURES.one, true);
     expect(component.accent_color).toBe(EMBED_ACCENT);
-    expect(component.components.map((c) => c.type)).toEqual([9, 12, 14, 10, 14, 1]);
-    const [head, image, , notes, , row] = component.components;
+    expect(component.components.map((c) => c.type)).toEqual([9, 14, 1]);
+    const [head, , row] = component.components;
     expect(head).toEqual({
       type: 9,
       components: [
-        { type: 10, content: `## [Tiamat ×1](${card.url})\n-# Ironman · HF 153 · 1 of 9 maxed · T5 · 0.8 s` },
-        { type: 10, content: "Fastest way to make it, recalculated when opened" },
+        { type: 10, content: `## [1x Tiamat](${card.url})\n-# Ironman · Hunting Fortune 153 · Shard Levels 1/9 maxed · Kraken T5 · Craft Penalty 0.8 s` },
+        { type: 10, content: "Fastest way to make it, recalculated when opened\n-# shared 16 Dec 2026" },
       ],
       accessory: { type: 11, media: { url: "https://skyshards.com/shardIcons/L6.png" }, description: "Tiamat" },
     });
-    expect(image).toEqual({ type: 12, items: [{ media: { url: imagesFor(new URL(card.url).pathname).card }, description: "Tiamat ×1" }] });
-    expect(notes).toEqual({ type: 10, content: "-# shared 16 Dec 2026" });
     expect(row.type === 1 && row.components.map((b) => [b.label, b.url])).toEqual([
-      ["Open calculation", card.url],
-      ["Tiamat recipes", "https://skyshards.com/recipes?out=tiamat"],
-      ["Fusion lines", "https://skyshards.com/fusion-lines?shard=tiamat"],
+      ["Open in Calculator", card.url],
+      ["Tiamat Recipes", "https://skyshards.com/recipes?out=tiamat"],
+      ["Fusion Lines", "https://skyshards.com/fusion-lines?shard=tiamat"],
     ]);
+    // The rendered picture stays for the Open Graph fallback.
     expect(og).toEqual({
-      title: "Tiamat ×1 | SkyShards",
-      description: "Ironman · HF 153 · 1 of 9 maxed · T5 · 0.8 s. Fastest way to make it, recalculated when opened. Shared 16 Dec 2026.",
+      title: "1x Tiamat | SkyShards",
+      description:
+        "Ironman · Hunting Fortune 153 · Shard Levels 1/9 maxed · Kraken T5 · Craft Penalty 0.8 s. Fastest way to make it, recalculated when opened. Shared 16 Dec 2026.",
       image: imagesFor(new URL(card.url).pathname).og,
       url: card.url,
       imageWidth: 1200,
       imageHeight: 630,
       twitterCard: "summary_large_image",
     });
+    expect(texts(embedOf(FIXTURES.one, false).component)).toBe(texts(component));
   });
 
-  it("lists several targets with bold quantities, and the notes", () => {
+  it("shows several targets once: the picture carries the tiles and notes, the text only the title and line", () => {
+    const { component, card } = embedOf(FIXTURES.five, true);
+    expect(component.components.map((c) => c.type)).toEqual([10, 12, 14, 1]);
+    const [head, image] = component.components;
+    expect(head).toEqual({
+      type: 10,
+      content: `## [${card.title}](${card.url})\n-# Ironman · Hunting Fortune 153 · Shard Levels 1/9 maxed · Kraken T5 · Craft Penalty 0.8 s\nFastest way to make them all, recalculated when opened`,
+    });
+    expect(card.title).toBe("5 shards: 1x Grove, 14x Mist, 27x Flash, 40x Phanpyre, 53x Cod");
+    expect(image).toEqual({ type: 12, items: [{ media: { url: imagesFor(new URL(card.url).pathname).card }, description: card.title }] });
+    expect(texts(component)).not.toMatch(/\*\*\d+x\*\*|pinned recipe|shared 16 Dec/);
+  });
+
+  it("lists several targets with bold quantities and the notes when there's no picture yet", () => {
     const { component, og } = embedOf(FIXTURES.five, false);
     expect(component.components.map((c) => c.type)).toEqual([9, 10, 14, 10, 14, 1]);
-    expect(texts(component)).toContain("**1×** Grove, **14×** Mist, **27×** Flash, **40×**");
+    expect(texts(component)).toContain("**1x** Grove, **14x** Mist, **27x** Flash, **40x**");
     expect(texts(component)).toContain("-# 1 pinned recipe · shared 16 Dec 2026");
     expect(og.image).toBe("https://skyshards.com/shardIcons/C1.png");
-    expect(og.description).toMatch(/^Ironman · .+\. Makes Grove ×1, Mist ×14, .+\. 1 pinned recipe · shared 16 Dec 2026\.$/);
+    expect(og.description).toMatch(/^Ironman · .+\. Makes 1x Grove, 14x Mist, .+\. 1 pinned recipe · shared 16 Dec 2026\.$/);
   });
 
   it("truncates 44 and 400 targets", () => {
-    expect(texts(embedOf(FIXTURES.fortyFour, true).component)).toMatch(/\+ 32 more/);
-    // 400 targets at its ~1,800-character /c/ URL: still valid (fixture loop above), the list is kept over the gallery.
+    expect(texts(embedOf(FIXTURES.fortyFour, false).component)).toMatch(/\+ 32 more/);
+    // 400 targets at its ~1,800-character /c/ URL: still valid (fixture loop above); the image URLs carry the code too, so
+    // the picture goes and the list comes back.
     const big = embedOf(FIXTURES.fourHundred, true);
     expect(big.card.url.length).toBeGreaterThan(1000);
     expect(big.component.components.map((c) => c.type)).toEqual([9, 10, 14, 10, 14, 1]);
     expect(texts(big.component)).toMatch(/\+ 388 more/);
-    expect(big.card.title).toMatch(/^400 shards: Grove ×1, .+ \+\d+ more$/);
+    expect(big.card.title).toMatch(/^400 shards: 1x Grove, .+ \+\d+ more$/);
     expect(big.og.description).toMatch(/300 pinned recipes/);
-    // The same share stored by the API (/s/<id>): short URLs, so the title link and the gallery come back.
+    // The same share stored by the API (/s/<id>): short URLs, so the title link and the picture come back.
     const stored = shareCard(FIXTURES.fourHundred, META, { site: SITE, path: "/s/Ab3dE6fG9h" });
     const { component } = shareEmbed(stored, imagesFor("/Ab3dE6fG9h"));
     expectDiscordValid(component, "400 stored");
-    expect(component.components.map((c) => c.type)).toEqual([9, 12, 10, 14, 10, 14, 1]);
+    expect(component.components.map((c) => c.type)).toEqual([10, 12, 14, 1]);
     expect(texts(component)).toMatch(/\[400 shards: .+\]\(https:\/\/skyshards\.com\/s\/Ab3dE6fG9h\)/);
-    expect(texts(component)).toMatch(/\+ 388 more/);
   });
 
   it("says Normal's prices are live, and an inventory only as a fact", () => {
     expect(texts(embedOf(FIXTURES.normal, false).component)).toContain("Cheapest way to make it, at live Bazaar prices");
-    expect(texts(embedOf(FIXTURES.normal, false).component)).toContain("Normal · Crocodile 10 · 5,000 coins · Instant Buy prices");
+    expect(texts(embedOf(FIXTURES.normal, false).component)).toContain("Normal · Crocodile level 10 · Craft Penalty 5,000 coins · Instant Buy prices");
     const inventory = texts(embedOf(FIXTURES.inventory, false).component);
     expect(inventory).toContain("uses an inventory");
     expect(inventory).not.toContain("640");
   });
-
   it("still fits with a 1,900-character link and long image URLs (the title then drops its link)", () => {
     const code = "1" + "A".repeat(1900 - shareCodeUrl("").length - 1);
     const path = `/c/${code}`;
@@ -213,7 +226,7 @@ describe("shardEmbed", () => {
       accessory: { type: 11, media: { url: tiamat.iconUrl }, description: "Tiamat" },
     });
     const row = component.components.at(-1)!;
-    expect(row.type === 1 && row.components.map((b) => b.label)).toEqual(["Calculate Tiamat", "Recipes", "Fusion lines"]);
+    expect(row.type === 1 && row.components.map((b) => b.label)).toEqual(["Calculate Tiamat", "Recipes", "Fusion Lines"]);
   });
 
   it("drops facts it doesn't have and stays valid when they are huge", () => {

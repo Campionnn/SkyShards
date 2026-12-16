@@ -6,7 +6,18 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { loadFusionJson } from "../test/fixtures";
 import { shareCard } from "./card";
-import { CARD_SIZE, IMAGE_TOKENS, OG_SIZE, WORDMARK_GRADIENT, drawShareCard, imageTiles, oklabStops, shareImageSize, type ShareImageKind } from "./image";
+import {
+  CARD_SIZE,
+  IMAGE_TOKENS,
+  OG_SIZE,
+  WORDMARK_GRADIENT,
+  drawShareCard,
+  imageHasFooter,
+  imageTiles,
+  oklabStops,
+  shareImageSize,
+  type ShareImageKind,
+} from "./image";
 import { buildShareMeta } from "./meta";
 import { SHARE_REGISTRY } from "./registry.generated";
 import type { CardModel, ShareInput } from "./types";
@@ -164,6 +175,12 @@ describe("drawShareCard", () => {
     GlobalFonts.registerFromPath("public/fonts/orbitron-latin.woff2", "Orbitron");
     for (const [displayId] of Object.values(META.shards))
       icons.set(`/shardIcons/${displayId}.png`, await loadImage(readFileSync(`public/shardIcons/${displayId}.png`)));
+  });
+
+  it("draws at 2×: the gallery card 960×520 (a 480×260 layout) with the notes footer, the OG card 1200×630 without", () => {
+    expect(CARD_SIZE).toEqual({ width: 960, height: 520 });
+    expect(OG_SIZE).toEqual({ width: 1200, height: 630 });
+    expect([imageHasFooter("card"), imageHasFooter("og")]).toEqual([true, false]);
   });
 
   it("shows up to six tiles, the last one '+N more' past that", () => {

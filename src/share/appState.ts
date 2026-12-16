@@ -148,7 +148,10 @@ export interface SharedState {
   inventory: { owned: Map<string, number>; disabled: Set<string>; attributes: Map<string, number> } | null;
   /** Internal ids the loaded data doesn't have (a shard removed from the game): their targets, pins and entries were left out. */
   unknownShards: string[];
-  /** Pins whose recipe the loaded data no longer has (the game changed it): left out. */
+  /**
+   * Pins left out: their shard or an input shard isn't in the loaded data (also in `unknownShards`), or the data no longer
+   * has their recipe (the game changed it). A second pin for the same shard isn't counted (the first one wins, as saved pins do).
+   */
   droppedPins: number;
 }
 
@@ -208,14 +211,21 @@ export const stateFromShareInput = (input: ShareInput, shards: readonly ShareSha
   const pinned = new Set<string>();
   const pins = input.pins.flatMap((pin): RecipeOverride[] => {
     const shardId = display(pin.out);
-    if (shardId === undefined || pinned.has(shardId)) return [];
+    if (shardId === undefined) {
+      droppedPins++;
+      return [];
+    }
+    if (pinned.has(shardId)) return [];
     if (!pin.recipe) {
       pinned.add(shardId);
       return [{ shardId, recipe: null }];
     }
     const a = display(pin.recipe.a);
     const b = display(pin.recipe.b);
-    if (a === undefined || b === undefined) return [];
+    if (a === undefined || b === undefined) {
+      droppedPins++;
+      return [];
+    }
     const recipe = findRecipe(recipes, shardId, a, b, pin.recipe.outputQuantity);
     if (!recipe) {
       droppedPins++;

@@ -3,12 +3,14 @@
 // reads the DOM, so it looks the same everywhere. Content comes from the link's inputs only (D12): the targets with icons,
 // quantities and rarity-coloured names, the settings line, the notes and the date; never a result.
 //
-// Two sizes: the gallery card, 480×260 drawn at 1× (Discord shows a gallery image at its pixel size, so text stays
-// ≥ 11 px), and the Open Graph card, 1200×630 (a 600×315 layout at 2×). Calm, like the site's kit: slate surfaces, one
+// Two sizes, both drawn at 2× with text ≥ 12 layout px (≥ 24 px in the PNG, review P1-5): the gallery card, a 480×260
+// layout in a 960×520 PNG, with the notes and date in a footer (the Discord text then leaves them out), and the Open Graph
+// card, a 600×315 layout in 1200×630, without that footer (its description carries them). Calm, like the site's kit: slate surfaces, one
 // neutral chip, colour only where it means something (rarity) plus the brand wordmark's gradient (corrections #3, D2).
 // Colours are the design tokens (src/index.css @theme) as sRGB hex, since a canvas can't read CSS variables;
 // image.test.ts fails if they drift from index.css.
 
+import { quantityText } from "./card";
 import type { CardModel, CardTarget } from "./types";
 
 /** Design tokens as hex (oklch → sRGB; translucent ones as #rrggbbaa, drawn over surfacePanel like the page draws them). */
@@ -38,13 +40,16 @@ export const WORDMARK_FONT = `Orbitron, ${IMAGE_FONT}`;
 
 export type ShareImageKind = "card" | "og";
 
-/** Pixel sizes of the two images. */
-export const CARD_SIZE = { width: 480, height: 260 } as const;
+/**
+ * Pixel sizes of the two images. The gallery card is a 480×260 layout drawn at 2× (960×520): Discord shows it no wider
+ * than its column, and phones and hi-DPI screens get sharp text. The OG card is a 600×315 layout at 2×.
+ */
+export const CARD_SIZE = { width: 960, height: 520 } as const;
 export const OG_SIZE = { width: 1200, height: 630 } as const;
 
-/** Layout size in px, canvas px per layout px, and the type/spacing step (the OG layout is a little larger). */
+/** Layout size in px (text ≥ 12 px in it, so ≥ 24 px in the PNG), canvas px per layout px, the type/spacing step. */
 const LAYOUTS = {
-  card: { w: 480, h: 260, scale: 1, k: 1, pad: 20 },
+  card: { w: 480, h: 260, scale: 2, k: 1, pad: 20 },
   og: { w: 600, h: 315, scale: 2, k: 1.2, pad: 28 },
 } as const;
 
@@ -187,10 +192,28 @@ const text = (ctx: CanvasRenderingContext2D, value: string, x: number, y: number
   ctx.fillText(value, x, y);
 };
 
-/** 64 → "64", 1,250 → "1,250", 12,500 → "12.5K", 100,000 → "100K". */
-const compactQuantity = (n: number): string =>
-  n < 10_000 ? n.toLocaleString("en-US") : `${(Math.round(n / 100) / 10).toLocaleString("en-US")}K`.replace(/\.0K$/, "K");
+/** 12,500 → "12.5K", 100,000 → "100K" (a badge too narrow for "100,000x"). */
+const compactQuantity = (n: number): string => `${(Math.round(n / 100) / 10).toLocaleString("en-US")}K`.replace(/\.0K$/, "K");
 
+/**
+ * The settings parts packed into at most `lines` lines of `max` px, joined with " · ", whole parts only; parts that don't
+ * fit end the last line with " · …" (the image may say less than the card's text, in the same words).
+ */
+const packParts = (parts: readonly string[], max: number, f: string, measure: Measure, lines: number): string[] => {
+  const out: string[] = [];
+  let i = 0;
+  while (i < parts.length && out.length < lines) {
+    let line = fit(parts[i++], max, f, measure);
+    while (i < parts.length && measure(`${line} · ${parts[i]}`, f) <= max) line += ` · ${parts[i++]}`;
+    out.push(line);
+  }
+  if (i < parts.length && out.length > 0) {
+    let last = out[out.length - 1];
+    while (measure(`${last} · …`, f) > max && last.includes(" · ")) last = last.slice(0, last.lastIndexOf(" · "));
+    out[out.length - 1] = `${last} · …`;
+  }
+  return out;
+};
 // ─── Shapes ───────────────────────────────────────────────────────────────────────────────────────
 
 const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string | null, stroke: string | null) => {
@@ -217,7 +240,7 @@ const drawIcon = (ctx: CanvasRenderingContext2D, img: ImageLike | null | undefin
       .join("")
       .slice(0, 2)
       .toUpperCase();
-    text(ctx, initials, x + box / 2, y + box / 2, font(Math.max(11, box * 0.34), 600), IMAGE_TOKENS.fgMuted, "center");
+    text(ctx, initials, x + box / 2, y + box / 2, font(Math.max(12, box * 0.34), 600), IMAGE_TOKENS.fgMuted, "center");
     return;
   }
   const scale = Math.min(box / img.width, box / img.height);
@@ -246,10 +269,10 @@ const drawWordmark = (ctx: CanvasRenderingContext2D, x: number, cy: number, size
 
 /** The neutral profile chip ("Ironman", "Normal"), ending at `right`. */
 const drawChip = (ctx: CanvasRenderingContext2D, label: string, right: number, cy: number, k: number) => {
-  const f = font(11 * k, 600);
+  const f = font(12 * k, 600);
   ctx.font = f;
   const w = ctx.measureText(label).width + 16 * k;
-  const h = 20 * k;
+  const h = 22 * k;
   roundRect(ctx, right - w + 0.5, cy - h / 2 + 0.5, w - 1, h - 1, 6 * k, IMAGE_TOKENS.surfaceControl, IMAGE_TOKENS.line);
   text(ctx, label, right - w / 2, cy, f, IMAGE_TOKENS.fgBody, "center");
 };
@@ -263,8 +286,8 @@ interface Box {
   h: number;
 }
 
-/** One target: big icon, name in its rarity colour, "×1 · Legendary", the settings on up to two lines. */
-const drawSingle = (ctx: CanvasRenderingContext2D, target: CardTarget, summary: string, assets: ShareCardAssets, body: Box, k: number, measure: Measure) => {
+/** One target: big icon, name in its rarity colour, "1x · Legendary", the settings on up to two lines. */
+const drawSingle = (ctx: CanvasRenderingContext2D, target: CardTarget, parts: string[], assets: ShareCardAssets, body: Box, k: number, measure: Measure) => {
   const size = Math.min(body.h, 96 * k);
   const top = body.y + (body.h - size) / 2;
   roundRect(ctx, body.x + 0.5, top + 0.5, size - 1, size - 1, 12 * k, IMAGE_TOKENS.surfaceCard, IMAGE_TOKENS.line);
@@ -273,38 +296,51 @@ const drawSingle = (ctx: CanvasRenderingContext2D, target: CardTarget, summary: 
   const x = body.x + size + 18 * k;
   const width = body.x + body.w - x;
   const settingsFont = font(12 * k, 400);
-  const lines = wrap(summary, width, settingsFont, measure, 2);
-  const blockH = 30 * k + 24 * k + lines.length * 17 * k;
+  const lineH = 17 * k;
+  const lines = packParts(parts, width, settingsFont, measure, 2);
+  const blockH = 30 * k + 26 * k + lines.length * lineH;
   let y = body.y + (body.h - blockH) / 2;
-  text(ctx, fit(target.name, width, font(22 * k, 600), measure), x, y + 15 * k, font(22 * k, 600), RARITY_COLOUR[target.rarity]);
+  const nameFont = font(22 * k, 600);
+  text(ctx, fit(target.name, width, nameFont, measure), x, y + 15 * k, nameFont, RARITY_COLOUR[target.rarity]);
   y += 30 * k;
-  const quantity = `×${target.quantity.toLocaleString("en-US")}`;
+  const quantity = quantityText(target.quantity);
   const quantityFont = font(15 * k, 600);
   text(ctx, quantity, x, y + 12 * k, quantityFont, IMAGE_TOKENS.fg);
   const rarity = target.rarity.charAt(0).toUpperCase() + target.rarity.slice(1);
   text(ctx, ` · ${rarity}`, x + measure(quantity, quantityFont), y + 12 * k, font(13 * k, 400), IMAGE_TOKENS.fgMeta);
-  y += 24 * k;
-  lines.forEach((line, i) => text(ctx, line, x, y + 8.5 * k + i * 17 * k, settingsFont, IMAGE_TOKENS.fgMuted));
+  y += 26 * k;
+  lines.forEach((line, i) => text(ctx, line, x, y + lineH / 2 + i * lineH, settingsFont, IMAGE_TOKENS.fgMuted));
 };
 
-/** Several targets: "5 shards", the settings line, then a row of tiles (icon, quantity badge, name). */
-const drawSeveral = (ctx: CanvasRenderingContext2D, card: CardModel, summary: string, assets: ShareCardAssets, body: Box, k: number, measure: Measure) => {
+/** Several targets: "5 shards", the settings (1–2 lines), then a row of tiles (icon, "64x" badge, name). */
+const drawSeveral = (
+  ctx: CanvasRenderingContext2D,
+  card: CardModel,
+  parts: string[],
+  settingsLines: number,
+  assets: ShareCardAssets,
+  body: Box,
+  k: number,
+  measure: Measure,
+) => {
   const total = card.targets.length + card.unknownTargets;
   text(ctx, `${total.toLocaleString("en-US")} ${total === 1 ? "shard" : "shards"}`, body.x, body.y + 11 * k, font(17 * k, 600), IMAGE_TOKENS.fg);
   const settingsFont = font(12 * k, 400);
-  text(ctx, fit(summary, body.w, settingsFont, measure), body.x, body.y + 32 * k, settingsFont, IMAGE_TOKENS.fgMuted);
+  const settingsLineH = 17 * k;
+  const lines = packParts(parts, body.w, settingsFont, measure, settingsLines);
+  lines.forEach((line, i) => text(ctx, line, body.x, body.y + 22 * k + settingsLineH / 2 + 2 * k + i * settingsLineH, settingsFont, IMAGE_TOKENS.fgMuted));
 
   const { targets, more } = imageTiles(card);
   const gap = 8 * k;
   const tileW = (body.w - gap * (IMAGE_MAX_TILES - 1)) / IMAGE_MAX_TILES;
-  const tileTop = body.y + 52 * k;
+  const tileTop = body.y + 22 * k + lines.length * settingsLineH + 12 * k;
   const tileH = body.y + body.h - tileTop;
   // Names take up to two lines ("Sea / Serpent") at the tile's foot; the icon is centred above them.
-  const lineH = 13 * k;
+  const lineH = 14 * k;
   const nameArea = lineH * 2 + 8 * k;
   const iconBox = Math.min(44 * k, tileW - 20 * k, tileH - nameArea - 14 * k);
-  const nameFont = font(11 * k, 500);
-  const badgeFont = font(11 * k, 600);
+  const nameFont = font(12 * k, 500);
+  const badgeFont = font(12 * k, 600);
 
   targets.forEach((target, i) => {
     const x = body.x + i * (tileW + gap);
@@ -312,17 +348,18 @@ const drawSeveral = (ctx: CanvasRenderingContext2D, card: CardModel, summary: st
     const iconX = x + (tileW - iconBox) / 2;
     const iconY = tileTop + (tileH - nameArea - iconBox) / 2 + 2 * k;
     drawIcon(ctx, assets.icon(target.iconPath), target.name, iconX, iconY, iconBox);
-    // The quantity badge sits on the icon's lower right corner, inside the tile.
-    const badge = `×${compactQuantity(target.quantity)}`;
-    const badgeW = measure(badge, badgeFont) + 10 * k;
-    const badgeH = 16 * k;
-    const badgeX = Math.min(x + tileW - 4 * k - badgeW, iconX + iconBox - badgeW / 2);
+    // The quantity badge ("64x", the site's form) sits on the icon's lower right corner, inside the tile.
+    const full = quantityText(target.quantity);
+    const badge = measure(full, badgeFont) + 8 * k <= tileW - 2 * k ? full : `${compactQuantity(target.quantity)}x`;
+    const badgeW = measure(badge, badgeFont) + 8 * k;
+    const badgeH = 17 * k;
+    const badgeX = Math.max(x + 1 * k, Math.min(x + tileW - 1 * k - badgeW, iconX + iconBox - badgeW / 2));
     const badgeY = iconY + iconBox - badgeH * 0.6;
     roundRect(ctx, badgeX + 0.5, badgeY + 0.5, badgeW - 1, badgeH - 1, badgeH / 2, IMAGE_TOKENS.surfacePanel, IMAGE_TOKENS.lineStrong);
     text(ctx, badge, badgeX + badgeW / 2, badgeY + badgeH / 2, badgeFont, IMAGE_TOKENS.fg, "center");
-    const lines = wrap(target.name, tileW - 8 * k, nameFont, measure, 2);
-    const nameTop = tileTop + tileH - 6 * k - nameArea / 2 - (lines.length * lineH) / 2 + lineH / 2;
-    lines.forEach((line, j) => text(ctx, line, x + tileW / 2, nameTop + j * lineH, nameFont, RARITY_COLOUR[target.rarity], "center"));
+    const nameLines = wrap(target.name, tileW - 4 * k, nameFont, measure, 2);
+    const nameTop = tileTop + tileH - 6 * k - nameArea / 2 - (nameLines.length * lineH) / 2 + lineH / 2;
+    nameLines.forEach((line, j) => text(ctx, line, x + tileW / 2, nameTop + j * lineH, nameFont, RARITY_COLOUR[target.rarity], "center"));
   });
 
   if (more > 0) {
@@ -330,14 +367,19 @@ const drawSeveral = (ctx: CanvasRenderingContext2D, card: CardModel, summary: st
     roundRect(ctx, x + 0.5, tileTop + 0.5, tileW - 1, tileH - 1, 8 * k, null, IMAGE_TOKENS.line);
     const cy = tileTop + tileH / 2;
     text(ctx, `+${more.toLocaleString("en-US")}`, x + tileW / 2, cy - 8 * k, font(18 * k, 600), IMAGE_TOKENS.fgBody, "center");
-    text(ctx, "more", x + tileW / 2, cy + 12 * k, font(11 * k, 400), IMAGE_TOKENS.fgMeta, "center");
+    text(ctx, "more", x + tileW / 2, cy + 12 * k, font(12 * k, 400), IMAGE_TOKENS.fgMeta, "center");
   }
 };
 
+/** Whether a kind's picture carries the notes and the date: the gallery card does (the Discord text then leaves them
+ * out); the OG card doesn't (its description carries them). */
+export const imageHasFooter = (kind: ShareImageKind): boolean => kind === "card";
+
 /**
  * Draws `card` onto a context the size of `kind` (CARD_SIZE or OG_SIZE pixels): the wordmark and the profile chip, the
- * targets (one big, or up to six tiles), the settings line, a rule, the notes and the date. Draws the same thing in a
- * browser canvas and in @napi-rs/canvas; `assets.icon` supplies the shard icons (missing ones draw initials).
+ * targets (one big, or up to six tiles), the settings in the calculator's words, and on the gallery card a rule with the
+ * notes and the date. Draws the same thing in a browser canvas and in @napi-rs/canvas; `assets.icon` supplies the shard
+ * icons (missing ones draw initials).
  */
 export const drawShareCard = (ctx: CanvasRenderingContext2D, card: CardModel, assets: ShareCardAssets, kind: ShareImageKind): void => {
   const L = LAYOUTS[kind];
@@ -349,26 +391,31 @@ export const drawShareCard = (ctx: CanvasRenderingContext2D, card: CardModel, as
   ctx.fillRect(0, 0, L.w, L.h);
 
   const profile = card.profile === "normal" ? "Normal" : "Ironman";
-  const barMid = L.pad + 10 * k;
+  const barMid = L.pad + 11 * k;
   drawWordmark(ctx, L.pad, barMid, 17 * k);
   drawChip(ctx, profile, L.w - L.pad, barMid, k);
 
-  // Footer: a rule, the notes on the left, the date on the right.
-  const footMid = L.h - L.pad - 6 * k;
-  const ruleY = Math.round(footMid - 16 * k);
-  ctx.fillStyle = paint(IMAGE_TOKENS.line);
-  ctx.fillRect(L.pad, ruleY, L.w - L.pad * 2, 1);
-  const metaFont = font(11 * k, 400);
-  const dateW = measure(card.sharedDate, metaFont);
-  text(ctx, card.sharedDate, L.w - L.pad, footMid, metaFont, IMAGE_TOKENS.fgMeta, "right");
-  if (card.notes.length > 0)
-    text(ctx, fit(card.notes.join(" · "), L.w - L.pad * 2 - dateW - 16 * k, metaFont, measure), L.pad, footMid, metaFont, IMAGE_TOKENS.fgMeta);
+  let bottom = L.h - L.pad;
+  if (imageHasFooter(kind)) {
+    // Footer: a rule, the notes on the left, the date on the right.
+    const footMid = L.h - L.pad - 7 * k;
+    const ruleY = Math.round(footMid - 17 * k);
+    ctx.fillStyle = paint(IMAGE_TOKENS.line);
+    ctx.fillRect(L.pad, ruleY, L.w - L.pad * 2, 1);
+    const metaFont = font(12 * k, 400);
+    const dateW = measure(card.sharedDate, metaFont);
+    text(ctx, card.sharedDate, L.w - L.pad, footMid, metaFont, IMAGE_TOKENS.fgMeta, "right");
+    if (card.notes.length > 0)
+      text(ctx, fit(card.notes.join(" · "), L.w - L.pad * 2 - dateW - 16 * k, metaFont, measure), L.pad, footMid, metaFont, IMAGE_TOKENS.fgMeta);
+    bottom = ruleY - 12 * k;
+  }
 
-  const top = L.pad + 20 * k + 16 * k;
-  const body: Box = { x: L.pad, y: top, w: L.w - L.pad * 2, h: ruleY - 14 * k - top };
-  // The chip already says the profile: the settings line drops its "Ironman · ".
-  const summary = card.settingsLine.startsWith(`${profile} · `) ? card.settingsLine.slice(profile.length + 3) : card.settingsLine;
-  if (card.targets.length === 1 && card.unknownTargets === 0) drawSingle(ctx, card.targets[0], summary, assets, body, k, measure);
-  else drawSeveral(ctx, card, summary, assets, body, k, measure);
+  const top = L.pad + 22 * k + 14 * k;
+  const body: Box = { x: L.pad, y: top, w: L.w - L.pad * 2, h: bottom - top };
+  // The settings line's parts; the chip already says the profile, so its "Ironman" part goes.
+  const parts = card.settingsLine.split(" · ");
+  if (parts[0] === profile) parts.shift();
+  if (card.targets.length === 1 && card.unknownTargets === 0) drawSingle(ctx, card.targets[0], parts, assets, body, k, measure);
+  else drawSeveral(ctx, card, parts, kind === "og" ? 2 : 1, assets, body, k, measure);
   ctx.restore();
 };

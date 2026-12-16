@@ -2,11 +2,13 @@
 // the Discord embed (embed.ts), the images (image.ts) and the Share dialog's preview all draw. Pure: the Pages Function
 // builds it from a decoded code and the build's ShareMeta.
 //
-// Its words mirror the calculator's own (settings/values.ts `settingsSummary`, features/calculator/format.ts `coinsText`):
-// those modules pull the utilities barrel, which the Function can't type-check, so the texts are copied here and
-// card.test.ts compares them with the originals.
+// Its words are the calculator's own: the settings rows' labels and values (settings/values.ts `sectionLabel` /
+// `sectionValue`), quantities as the tree and Materials Needed write them ("2x Caiman"), pages as the nav names them.
+// values.ts pulls the utilities barrel, which the Function can't type-check, so its texts are copied here and card.test.ts
+// compares them with the originals.
 
 import { KUUDRA_TIERS, LEVELED_SHARDS } from "../constants/calculator";
+import { formatNumberText } from "../components/ui/numberText";
 import { fusionLinesLink, recipesLink } from "../features/links/shardLinks";
 import { formatLargeNumber } from "../utilities/format";
 import { shareDefaultCraftPenalty } from "./codec";
@@ -20,8 +22,11 @@ const thousands = (n: number): string => n.toLocaleString("en-US");
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${thousands(n)} ${n === 1 ? one : many}`;
 
-/** "Tiamat ×1", "Grove ×1,000". */
-export const targetText = (name: string, quantity: number): string => `${name} ×${thousands(quantity)}`;
+/** A quantity as the site writes it: "64x", "1,000x". */
+export const quantityText = (quantity: number): string => `${thousands(quantity)}x`;
+
+/** "1x Tiamat", "1,000x Grove" (the tree rows' and Materials Needed's form). */
+export const targetText = (name: string, quantity: number): string => `${quantityText(quantity)} ${name}`;
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -31,24 +36,13 @@ export const sharedDateText = (sharedAt: number): string => {
   return Number.isNaN(date.getTime()) ? "shared" : `shared ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
-// ─── The settings line (mirrors settings/values.ts) ───────────────────────────────────────────────
+// ─── The settings line (the settings rows' labels and values, settings/values.ts) ─────────────────
 
 /** features/calculator/format.ts `coinsText`: "1,000 coins", "29.02K coins", "1 coin". */
 const coinsText = (value: number): string => {
   const abs = Math.abs(value);
   const n = abs < 10_000 ? (abs < 10 ? String(Math.round(abs * 100) / 100) : Math.round(abs).toLocaleString("en-US")) : formatLargeNumber(abs);
   return `${value < 0 ? "−" : ""}${n} ${n === "1" ? "coin" : "coins"}`;
-};
-
-/** values.ts `levelsText`: "3 of 9 maxed", "All 9 maxed", "None set"; Normal: "Crocodile 10". */
-const levelsText = (input: ShareInput): string => {
-  const levelOf = (key: (typeof LEVELED_SHARDS)[number]["key"]) => Number(input.settings[key] ?? 0);
-  if (input.profile === "normal") return `Crocodile ${levelOf("crocodileLevel")}`;
-  const levels = LEVELED_SHARDS.map(({ key }) => levelOf(key));
-  const maxed = levels.filter((level) => level >= 10).length;
-  if (maxed === levels.length) return `All ${levels.length} maxed`;
-  if (levels.every((level) => level === 0)) return "None set";
-  return `${maxed} of ${levels.length} maxed`;
 };
 
 /** values.ts `craftText`: "0.8 s" (Ironman), "1,000 coins" (Normal). */
@@ -58,36 +52,46 @@ const craftText = (input: ShareInput): string => {
   return ironman ? `${Math.round(penalty * 100) / 100} s` : coinsText(penalty);
 };
 
-/** values.ts `settingsSummary` for the link's settings: "HF 153 · 3 of 9 maxed · T5 · 0.8 s"; Normal: "Crocodile 10 · 1,000 coins · Buy Order prices". */
-export const shareSettingsSummary = (input: ShareInput): string => {
-  const tier = input.settings.kuudraTier ?? "none";
-  const tierText = KUUDRA_TIERS.find((t) => t.value === tier)?.label ?? tier;
-  return (
-    input.profile === "normal"
-      ? [levelsText(input), craftText(input), input.instantBuyPrices ? "Instant Buy prices" : "Buy Order prices"]
-      : [`HF ${(input.settings.hunterFortune ?? 0).toLocaleString("en-US")}`, levelsText(input), tierText, craftText(input)]
-  ).join(" · ");
-};
-
-/** The summary's parts that only say "nothing set": the phone bar shows them, a Discord card reads better without. */
-const EMPTY_PARTS = new Set(["HF 0", "None set", "No Kuudra", "Crocodile 0"]);
+/** values.ts `moneySet`: Money per Hour counts only when finite and above 0. */
+const moneySet = (money: number | undefined): money is number => typeof money === "number" && Number.isFinite(money) && money > 0;
 
 /**
- * The card's settings line: the profile, then shareSettingsSummary without its empty parts ("Ironman · HF 145 · T5 · 0.8 s",
- * "Normal · 1,000 coins · Instant Buy prices"). The craft penalty always stays, so the line is never just the profile.
+ * The settings as the calculator's rows show them, label first, leaving out rows that say nothing is set; the profile's
+ * rows only (values.ts `railSections`). Ironman: "Hunting Fortune 145", "Safari Hunting Fortune 40", "Shard Levels 5/9
+ * maxed", "Kraken T5" (+ " (2.5m coins / hr)"), "Craft Penalty 0.8 s", "Exclude Chameleon, Wooden Bait". Normal:
+ * "Crocodile level 10", "Craft Penalty 1,000 coins", "Instant Buy prices" / "Buy Order prices". Craft Penalty always shows.
  */
-export const cardSettingsLine = (input: ShareInput): string =>
-  [
-    input.profile === "normal" ? "Normal" : "Ironman",
-    ...shareSettingsSummary(input)
-      .split(" · ")
-      .filter((part) => !EMPTY_PARTS.has(part)),
-  ].join(" · ");
+export const cardSettingsParts = (input: ShareInput): string[] => {
+  const s = input.settings;
+  const level = (key: (typeof LEVELED_SHARDS)[number]["key"]) => Number(s[key] ?? 0);
+  const craft = `Craft Penalty ${craftText(input)}`;
+  if (input.profile === "normal") {
+    const crocodile = level("crocodileLevel");
+    return [...(crocodile > 0 ? [`Crocodile level ${crocodile}`] : []), craft, input.instantBuyPrices ? "Instant Buy prices" : "Buy Order prices"];
+  }
+  const parts: string[] = [];
+  if (s.hunterFortune) parts.push(`Hunting Fortune ${s.hunterFortune.toLocaleString("en-US")}`);
+  if (s.safariFortune) parts.push(`Safari Hunting Fortune ${s.safariFortune.toLocaleString("en-US")}`);
+  const levels = LEVELED_SHARDS.map(({ key }) => level(key));
+  if (levels.some((value) => value > 0)) parts.push(`Shard Levels ${levels.filter((value) => value >= 10).length}/${levels.length} maxed`);
+  const tier = s.kuudraTier ?? "none";
+  if (tier !== "none") {
+    const label = KUUDRA_TIERS.find((t) => t.value === tier)?.label ?? tier;
+    parts.push(`Kraken ${label}${moneySet(s.moneyPerHour) ? ` (${formatNumberText(s.moneyPerHour, "coins")} coins / hr)` : ""}`);
+  }
+  parts.push(craft);
+  const excluded = [s.excludeChameleon && "Chameleon", s.noWoodenBait && "Wooden Bait"].filter((word): word is string => !!word);
+  if (excluded.length) parts.push(`Exclude ${excluded.join(", ")}`);
+  return parts;
+};
+
+/** The card's settings line: "Ironman · Hunting Fortune 145 · Shard Levels 5/9 maxed · Kraken T5 · Craft Penalty 0.8 s". */
+export const cardSettingsLine = (input: ShareInput): string => [input.profile === "normal" ? "Normal" : "Ironman", ...cardSettingsParts(input)].join(" · ");
 
 // ─── The card ─────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * "Tiamat ×1"; several: "5 shards: Tiamat ×1, Python ×64 +3 more", as many names as fit in 70 bytes. Targets this build
+ * "1x Tiamat"; several: "5 shards: 64x Python, 2x Tiamat +3 more", as many names as fit in 70 bytes. Targets this build
  * can't name count in the total and in "+N more".
  */
 export const cardTitle = (targets: readonly Pick<CardTarget, "name" | "quantity">[], unknownTargets = 0): string => {
@@ -129,7 +133,8 @@ export interface CardUrls {
 
 /**
  * The card for a share: its title, settings line, targets (with names, rarities and icons from `meta`), counts, date and
- * buttons ("Open calculation", "<first target> recipes", "Fusion lines"). Never shows the inventory's contents.
+ * buttons, named as the nav names the pages ("Open in Calculator", "<first target> Recipes", "Fusion Lines"). Never shows the
+ * inventory's contents.
  * `extra.unknownTargets`: targets the decoder already dropped (decodeShare's `droppedTargets`), counted with the rest.
  */
 export const shareCard = (input: ShareInput, meta: ShareMeta, urls: CardUrls, extra: { unknownTargets?: number } = {}): CardModel => {
@@ -153,9 +158,9 @@ export const shareCard = (input: ShareInput, meta: ShareMeta, urls: CardUrls, ex
     inventoryIncluded: input.inventory !== undefined,
   };
   const first = targets[0];
-  const buttons: CardButton[] = [{ label: "Open calculation", url }];
+  const buttons: CardButton[] = [{ label: "Open in Calculator", url }];
   if (first)
-    buttons.push({ label: `${first.name} recipes`, url: `${site}${recipesLink(first)}` }, { label: "Fusion lines", url: `${site}${fusionLinesLink(first)}` });
+    buttons.push({ label: `${first.name} Recipes`, url: `${site}${recipesLink(first)}` }, { label: "Fusion Lines", url: `${site}${fusionLinesLink(first)}` });
   return {
     title: cardTitle(targets, unknownTargets),
     settingsLine: cardSettingsLine(input),

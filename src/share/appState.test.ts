@@ -154,10 +154,11 @@ describe("shareInputFromState ↔ stateFromShareInput", () => {
     const input = shareInputFromState(state);
     input.targets.push({ internalId: "SHARD_GONE", quantity: 5 });
     input.pins = [
-      { out: "SHARD_GONE", recipe: null },
-      { out: "SHARD_TIAMAT", recipe: { a: "SHARD_GROVE", b: "SHARD_GROVE", outputQuantity: 2 } }, // no such recipe
+      { out: "SHARD_GONE", recipe: null }, // its shard is gone: dropped
+      { out: "SHARD_TIAMAT", recipe: { a: "SHARD_GROVE", b: "SHARD_GROVE", outputQuantity: 2 } }, // no such recipe: dropped
+      { out: "SHARD_PYTHON", recipe: { a: "SHARD_GONE", b: "SHARD_GROVE", outputQuantity: 1 } }, // an input is gone: dropped
       { out: "SHARD_TIAMAT", recipe: null }, // the first pin per shard that resolves wins
-      { out: "SHARD_TIAMAT", recipe: { a: "SHARD_GROVE", b: "SHARD_MIST", outputQuantity: 1 } },
+      { out: "SHARD_TIAMAT", recipe: { a: "SHARD_GROVE", b: "SHARD_MIST", outputQuantity: 1 } }, // a second one: not counted
     ];
     input.customRates = { SHARD_GONE: 1 };
     const back = stateFromShareInput(input, shards, data.recipes);
@@ -165,7 +166,7 @@ describe("shareInputFromState ↔ stateFromShareInput", () => {
     expect(back.pins).toEqual([{ shardId: "L6", recipe: null }]);
     expect(back.customRates).toEqual({});
     expect(back.unknownShards).toEqual(["SHARD_GONE"]);
-    expect(back.droppedPins).toBe(1);
+    expect(back.droppedPins).toBe(3);
   });
 
   it("leaves the form's target fields to the calculator's projection", () => {
