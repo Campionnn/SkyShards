@@ -19,3 +19,5 @@ research
 tmp
 tools
 .screenshots
+# wrangler pages dev output (local Pages Functions test)
+.wrangler
