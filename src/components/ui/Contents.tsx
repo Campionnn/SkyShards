@@ -175,7 +175,7 @@ export const ContentsBar = ({ toc, active, hrefFor = defaultHref, onJump, defaul
         const to = event.relatedTarget as Node | null;
         if (open && to && !root.current?.contains(to)) setOpen(false);
       }}
-      className={cn("sticky top-0 z-(--z-sticky) -mx-3 border-y border-line bg-surface-page px-3 sm:-mx-2 sm:px-2", className)}
+      className={cn("sticky top-0 z-(--z-sticky) -mx-3 border-y border-line bg-surface-page px-3", className)}
       data-contents="bar"
     >
       <button

@@ -114,13 +114,13 @@ export const Navigation = () => {
     // Open, the header (and its sheet) rises to the drawer layer, above sticky bars further down.
     <header ref={headerRef} className={cn("relative border-b border-line bg-surface-panel", open ? "z-(--z-drawer)" : "z-(--z-bar)")}>
       {/* Same frame as the page (Layout's <main> padding + the .pn-page grid + max-w-screen-2xl). */}
-      <div className="px-1 sm:px-2 lg:px-4">
+      <div className="px-1 lg:px-4">
         <div className="pn-header">
           <div className="pn-content" style={WIDE_FRAME}>
             <div
               ref={setRow}
               data-header-tier={wide ? tier : "phone"}
-              className={cn("mx-auto flex h-13 w-full items-center gap-4 max-sm:px-2", railed ? "max-w-none" : "max-w-screen-2xl")}
+              className={cn("mx-auto flex h-13 w-full items-center gap-4 max-lg:px-2", railed ? "max-w-none" : "max-w-screen-2xl")}
             >
               <Link to="/" aria-label="SkyShards, home" className="hit-area focus-ring shrink-0 rounded-control">
                 <span className={cn("text-hero tracking-wide", WORDMARK_LOOK)} style={WORDMARK_FONT}>

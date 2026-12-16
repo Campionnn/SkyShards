@@ -186,6 +186,10 @@ describe("404 and sitemap", () => {
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html).not.toContain("canonical");
     expect(html).not.toContain("googlebot");
+    // Its own title, and no URL of the home page in its tags.
+    expect(html).toContain(`<title>${NOT_FOUND_TITLE}</title>`);
+    expect(html).toContain(`<meta property="og:title" content="${NOT_FOUND_TITLE}" />`);
+    expect(html).not.toContain("og:url");
   });
 
   it("builds a valid sitemap", () => {

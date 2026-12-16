@@ -6,7 +6,7 @@
 import { parseMarkdown } from "../content/markdown";
 import { renderDocBody, renderStandalonePage } from "../content/renderHtml";
 import type { ContentDoc } from "../content/types";
-import { SITE_ROUTES, SITE_URL } from "./routes";
+import { NOT_FOUND_TITLE, SITE_ROUTES, SITE_URL } from "./routes";
 import type { ShardPageMeta } from "./shardPages";
 
 export interface StaticPage {
@@ -123,7 +123,12 @@ export function buildShardPages(
  * the home page.
  */
 export function buildNotFoundPage(template: string): string {
-  let html = template.replace(/\s*<link rel="canonical" href="[^"]*"\s*\/?>/, "");
+  // The not-found title (the app shows "Page not found" too), and no URL of the home page in its tags.
+  let html = template.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(NOT_FOUND_TITLE)}</title>`);
+  html = setMeta(html, "property", "og:title", NOT_FOUND_TITLE);
+  html = setMeta(html, "property", "twitter:title", NOT_FOUND_TITLE);
+  html = html.replace(/\s*<meta property="(?:og|twitter):url" content="[^"]*"\s*\/?>/g, "");
+  html = html.replace(/\s*<link rel="canonical" href="[^"]*"\s*\/?>/, "");
   html = html.replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex" />');
   html = html.replace(/\s*<meta name="googlebot" content="[^"]*"\s*\/?>/, "");
   return html;

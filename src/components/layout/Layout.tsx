@@ -62,7 +62,7 @@ export const Layout = () => {
     // A column at least a screen tall whose main grows, so a short page (About, Not found) keeps the footer at the bottom.
     <div className="flex min-h-screen flex-col bg-surface-page pb-[var(--bar-inset,0px)]">
       <Navigation />
-      <main className="flex-1 px-3 sm:px-2 lg:px-4 py-3">
+      <main className="flex-1 px-3 lg:px-4 py-3">
         {isFullBleed ? (
           <>
             {promo}
@@ -90,10 +90,10 @@ export const Layout = () => {
       <ImportHost />
 
       {/* One wrapping line: credit on the left, links on the right, on the same frame as the header. */}
-      <footer className="mt-10 border-t border-line px-1 sm:px-2 lg:px-4">
+      <footer className="mt-10 border-t border-line px-1 lg:px-4">
         <div className="pn-header">
           <div className="pn-content">
-            <div className="mx-auto flex w-full max-w-screen-2xl flex-wrap items-center gap-x-5 gap-y-1.5 py-4 max-sm:px-2 text-secondary text-fg-meta">
+            <div className="mx-auto flex w-full max-w-screen-2xl flex-wrap items-center gap-x-5 gap-y-1.5 py-4 max-lg:px-2 text-secondary text-fg-meta">
               <span className="mr-auto">Made by Campion and xKapy · Thanks to MegaMew14, HsFearless, MaxLunar, and WhatYouThing for the data</span>
               {/* The links wrap as one group, so a narrow column never splits them across lines. */}
               <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
