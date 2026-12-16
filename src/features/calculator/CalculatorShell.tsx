@@ -229,6 +229,7 @@ export const CalculatorShell = () => {
   const outcomeTargets = useMemo(() => outcomeTargetsOf(shown, shownForm), [shown, shownForm]);
 
   const api: CalculatorApi = {
+    shared: null,
     form,
     update,
     recalculate: () => hasTarget(formRef.current) && schedule(formRef.current, 150),

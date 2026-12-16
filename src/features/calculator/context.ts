@@ -5,6 +5,8 @@ import type { CalculationFormData } from "../../schemas";
 import type { WorkerProgress } from "../../services";
 import type { RecipeOverride, Shard } from "../../types/types";
 import type { ProfileType } from "../../utilities";
+import type { CustomOffer } from "../share/adopt";
+import type { SharedSession } from "../share/sharedSession";
 import type { Target } from "./targets";
 import type { TargetActions } from "./useTargetActions";
 
@@ -39,7 +41,24 @@ export interface CalculatorInventory {
   setDisabled: (next: Set<string>) => void;
 }
 
+/**
+ * A shared link opened at /c/<code> or /s/<id> (S8, docs/revamp/share-links.md §4): the page shows the link's inputs,
+ * recalculated, in memory — nothing is saved while it is open.
+ */
+export interface SharedView {
+  /** The decoded link: its calculator state, the banner's meta line and notes. */
+  session: SharedSession;
+  /** "Also take their 12 custom rates (replaces your 4)", or null when the link has none for its profile. */
+  customOffer: CustomOffer | null;
+  /** "Use in my calculator": writes the link's targets, settings and pins (+ its custom rates/prices with the tick) into the player's own calculator with an Undo toast, then opens "/". */
+  adopt: (takeCustom: boolean) => void;
+}
+
 export interface CalculatorApi {
+  // ─── Shared link ─────────────────────────────────────────────────────────────────────────────────────────────
+  /** Set while a shared link is open (shared view): no Share button, no Import entry, no Auto Save footer; nothing is written. Null on the player's own calculator. */
+  shared: SharedView | null;
+
   // ─── Form ────────────────────────────────────────────────────────────────────────────────────────────────────
   /** The live form (settings; its target fields are a projection of `targets`). */
   form: CalculationFormData;
