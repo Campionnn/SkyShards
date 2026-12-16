@@ -6,6 +6,7 @@ import { isAbsolute, relative, resolve } from "path";
 import { parseMarkdown } from "./src/content/markdown";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
 import { pageBodies } from "./src/seo/pageBodies";
+import { SHARE_META_FILE, readShareDataVersion, shareMetaStandIn } from "./src/seo/shareBuild";
 import { shardPageMetas } from "./src/seo/shardPages";
 import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, contentPages } from "./src/seo/staticPages";
 
@@ -16,7 +17,8 @@ import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, cont
 // shell), dist/_redirects (old URLs) and dist/sitemap.xml, from src/seo/routes.ts and shardPages.ts.
 // The shard pages, /shards and /recipes get their own <noscript> text (src/seo/pageBodies.ts); /guide, /about and
 // /privacy-policy theirs from src/content/*.md, and privacy.md also gives dist/client-privacy-policy.html.
-const staticPagesPlugin = () => ({
+// Share links (S8): dist/share-meta.json, the shard table the Pages Function (functions/) reads instead of fusion-data.
+const staticPagesPlugin = (dataVersion: string) => ({
   name: "static-pages",
   apply: "build" as const,
   // writeBundle runs only after a successful write, so a failed build keeps its own error.
@@ -45,8 +47,10 @@ const staticPagesPlugin = () => ({
     const lastmod = new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00");
     const urls = [...SITE_ROUTES.filter((route) => route.indexed).map((route) => `${SITE_URL}${route.path}`), ...shards.map((shard) => shard.url)];
     writeFileSync(resolve(dist, "sitemap.xml"), buildSitemap(urls, lastmod));
+    // TODO(S8, share-core): buildShareMeta(data.fusion, data.rates, dataVersion) from src/share/meta.ts once committed.
+    writeFileSync(resolve(dist, SHARE_META_FILE), JSON.stringify(shareMetaStandIn(data.fusion, dataVersion)));
     console.log(
-      `static-pages: wrote ${pages.length} route pages, ${content.files.length} standalone pages, ${shardPages.length} shard pages and ${urls.length} sitemap URLs`,
+      `static-pages: wrote ${pages.length} route pages, ${content.files.length} standalone pages, ${shardPages.length} shard pages, ${urls.length} sitemap URLs and ${SHARE_META_FILE} (data ${dataVersion})`,
     );
   },
 });
@@ -75,10 +79,14 @@ const contentMarkdownPlugin = (): Plugin => {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const isGitHubPages = mode === "production" && env.GITHUB_PAGES === "true";
+  // The data version share codes carry (src/seo/shareBuild.ts): one value for the app (define), share-meta.json and,
+  // through vitest.config.ts, the tests. Read when the config loads: a data change needs a dev-server restart.
+  const dataVersion = readShareDataVersion(__dirname);
 
   return {
     // The static pages are for the Cloudflare Pages deploy at skyshards.com, not the /SkyShards/ GitHub Pages build.
-    plugins: [contentMarkdownPlugin(), react(), tailwindcss(), ...(isGitHubPages ? [] : [staticPagesPlugin()])],
+    plugins: [contentMarkdownPlugin(), react(), tailwindcss(), ...(isGitHubPages ? [] : [staticPagesPlugin(dataVersion)])],
+    define: { __SHARE_DATA_VERSION__: JSON.stringify(dataVersion) },
     // GITHUB_PAGES=true builds for the /SkyShards/ project path; the router derives its basename from BASE_URL.
     base: isGitHubPages ? "/SkyShards/" : "/",
     server: {
