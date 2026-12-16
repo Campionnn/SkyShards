@@ -10,9 +10,10 @@
 import { stateFromShareInput, type SharedState, type ShareShardRef } from "../../share/appState";
 import { cardTitle, sharedDateText, targetText } from "../../share/card";
 import { decodeShare } from "../../share/codec";
+import { isShareCode, isShareId, SS_SHARE_SCRIPT_ID } from "../../share/paths";
 import type { ShareInput } from "../../share/types";
 import type { Recipes, Shard } from "../../types/types";
-import { isShareCode, isShareId, loadStoredShare, type ShareClientDeps } from "./shareClient";
+import { loadStoredShare, type ShareClientDeps } from "./shareClient";
 import {
   SHARED_ERROR_TEXT,
   SHARED_NOTES,
@@ -62,9 +63,6 @@ export interface InlineShare {
 export interface InlineShareDocument {
   getElementById(elementId: string): { textContent: string | null } | null;
 }
-
-/** The inline script's id (functions/_lib/sharePage.ts SS_SHARE_SCRIPT_ID; the app can't import functions/). */
-export const SS_SHARE_SCRIPT_ID = "ss-share";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -161,7 +159,7 @@ export interface OpenShareOptions {
   /**
    * Names of shards the loaded data no longer has, by internal id (a retired-shards table, when the app has one): a dropped
    * target is then named ("64x Python no longer exists…"); without a name it is counted. A shard this build's registry
-   * doesn't know at all (a newer link's) can only be counted.
+   * doesn't know at all is a newer link's: counted as newer ("… reload to see it").
    */
   retiredNames?: Readonly<Record<string, string>>;
 }
@@ -200,8 +198,11 @@ export interface SharedSession {
   inventoryMeta: string;
   /** The link was made with other fusion data or rates than this build's: the numbers are today's. */
   dataChanged: boolean;
-  /** What was left out: targets (named ones as "64x Python", the rest counted), pins whose shard or recipe is gone. */
-  dropped: { named: string[]; unnamed: number; pins: number };
+  /**
+   * What was left out: targets newer than this build (`newer`: past its registry), targets the data no longer has (named
+   * ones as "64x Python", the rest counted), pins whose shard or recipe is gone or newer.
+   */
+  dropped: { newer: number; named: string[]; unnamed: number; pins: number };
 }
 
 export type SharedOpen = { ok: true; session: SharedSession } | { ok: false; error: SharedError };
@@ -219,10 +220,12 @@ export const openShare = (code: string, shards: readonly SessionShard[], recipes
   const byInternal = new Set(shards.map((shard) => shard.internal_id));
   const nameOf = new Map(shards.map((shard) => [shard.id, shard.name]));
 
-  // Targets the decoder dropped (shards past this build's registry) can't be named; the ones the loaded data no longer has
-  // can, from a retired-shards table.
+  // Targets left out for two reasons, said differently. A shard past this build's registry: the link is newer than this
+  // page (the decoder counted it; it can't be named; a reload brings it). A shard the loaded data no longer has: removed
+  // from the game, named from a retired-shards table when there is one, else counted.
+  const newer = decoded.droppedTargets ?? 0;
   const named: string[] = [];
-  let unnamed = decoded.droppedTargets ?? 0;
+  let unnamed = 0;
   for (const target of input.targets) {
     if (byInternal.has(target.internalId)) continue;
     const name = options.retiredNames && Object.hasOwn(options.retiredNames, target.internalId) ? options.retiredNames[target.internalId] : undefined;
@@ -234,13 +237,16 @@ export const openShare = (code: string, shards: readonly SessionShard[], recipes
   const customCount = ironman ? Object.keys(state.customRates ?? {}).length : (state.customPrices?.size ?? 0);
   const custom = customCount > 0 ? { kind: ironman ? ("rates" as const) : ("prices" as const), count: customCount } : null;
   const dataChanged = input.dataVersion !== dataVersion;
+  // Pins the decoder dropped (a shard past the registry) and the ones the loaded data can't resolve, said as one line.
+  const droppedPins = (decoded.droppedPins ?? 0) + state.droppedPins;
 
   const notes: SharedNote[] = [
     ...(dataChanged ? [{ key: "data-changed", text: SHARED_NOTES.dataChanged, tone: "info" as const }] : []),
     ...(!ironman ? [{ key: "live-prices", text: SHARED_NOTES.livePrices, tone: "info" as const }] : []),
+    ...(newer > 0 ? [{ key: "dropped-newer", text: SHARED_NOTES.droppedNewer(newer), tone: "warn" as const }] : []),
     ...named.map((target, i) => ({ key: `dropped-${i}`, text: SHARED_NOTES.droppedNamed(target), tone: "warn" as const })),
     ...(unnamed > 0 ? [{ key: "dropped-count", text: SHARED_NOTES.droppedCount(unnamed), tone: "warn" as const }] : []),
-    ...(state.droppedPins > 0 ? [{ key: "dropped-pins", text: SHARED_NOTES.droppedPins(state.droppedPins), tone: "warn" as const }] : []),
+    ...(droppedPins > 0 ? [{ key: "dropped-pins", text: SHARED_NOTES.droppedPins(droppedPins), tone: "warn" as const }] : []),
     ...(custom
       ? [
           {
@@ -270,7 +276,7 @@ export const openShare = (code: string, shards: readonly SessionShard[], recipes
       notes,
       inventoryMeta: state.inventory ? sharedInventoryMeta(state.inventory.owned.size, state.inventory.attributes.size) : SHARED_TEXT.inventoryNone,
       dataChanged,
-      dropped: { named, unnamed, pins: state.droppedPins },
+      dropped: { newer, named, unnamed, pins: droppedPins },
     },
   };
 };

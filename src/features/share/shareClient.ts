@@ -7,12 +7,9 @@
 // any Content-Type as JSON, and a text/plain POST is a CORS "simple request" (no preflight round trip before the copy).
 
 import { SKYSHARDS_API_BASE } from "../../services/hypixelService";
-import { needsStoredLink, SHARE_MAX_CODE_LENGTH, SHARE_SITE_URL, shareCodeUrl } from "../../share/codec";
+import { needsStoredLink, SHARE_SITE_URL, shareCodeUrl } from "../../share/codec";
+import { isShareCode, isShareId } from "../../share/paths";
 
-/** /s/<id>: 10 base62 characters (the API's ids; the Pages Function checks the same pattern, functions/_lib/sharePage.ts). */
-export const SHARE_ID_PATTERN = /^[0-9A-Za-z]{10}$/;
-/** /c/<code>: a format character and base64url, no padding (the codec bounds the length). */
-export const SHARE_CODE_PATTERN = /^[0-9A-Za-z_-]+$/;
 /** The API takes codes up to this many characters (16 KiB bodies); a longer one isn't sent. */
 export const SHARE_API_MAX_CODE = 16_000;
 
@@ -121,14 +118,9 @@ const reasonOf = (body: unknown): string => {
 /** The code of an https://…/c/<code> URL the API answered, or null. */
 const codeOfUrl = (url: unknown): string | null => {
   if (typeof url !== "string") return null;
-  const match = url.match(/^https?:\/\/[^/\s]+\/c\/([0-9A-Za-z_-]+)$/);
-  return match ? match[1] : null;
+  const match = url.match(/^https?:\/\/[^/\s]+\/c\/(.+)$/);
+  return match && isShareCode(match[1]) ? match[1] : null;
 };
-
-/** True when the code can be what a link carries (shape only; the codec decides what it says). */
-export const isShareCode = (code: unknown): code is string => typeof code === "string" && code.length <= SHARE_MAX_CODE_LENGTH && SHARE_CODE_PATTERN.test(code);
-
-export const isShareId = (id: unknown): id is string => typeof id === "string" && SHARE_ID_PATTERN.test(id);
 
 /**
  * The link to post for a code. A /c/ link of ≤ 1,900 characters is answered at once, with no request (D12: nothing is

@@ -2,8 +2,8 @@
 // approving): a rename is one edit here. Apostrophes are typographic, as the mockup renders them and as the site's newer
 // strings write them ("Don’t use my inventory for this"). Nothing here renames an existing label.
 //
-// Words the NOTES list doesn't have are marked NEW (proposed by share-logic, for the owner): the "unavailable" error and
-// the custom part of the Use-in-my-calculator toast.
+// Words the NOTES list doesn't have are marked NEW (proposed by share-logic, for the owner): the "unavailable" error, the
+// custom part of the Use-in-my-calculator toast and the note for shards newer than this build.
 
 import type { ShareDecodeError, ShareProfile } from "../../share/types";
 
@@ -112,6 +112,9 @@ export const SHARED_NOTES = {
   droppedNamed: (target: string) => `${target} no longer exists and was left out.`,
   /** Dropped targets the page can't name. */
   droppedCount: (n: number) => `${plural(n, "shard")} in this link no longer ${n === 1 ? "exists" : "exist"} and ${n === 1 ? "was" : "were"} left out.`,
+  /** NEW: targets past this build's registry (the link was made by a newer SkyShards; they don't exist *yet* here). */
+  droppedNewer: (n: number) =>
+    `${plural(n, "shard")} in this link ${n === 1 ? "is" : "are"} newer than this version of SkyShards: reload to see ${n === 1 ? "it" : "them"}.`,
   droppedPins: (n: number) => `${plural(n, "pinned recipe")} no longer ${n === 1 ? "works" : "work"} and ${n === 1 ? "was" : "were"} left out.`,
   customRates: (n: number) => `Uses their custom rates (${count(n)}).`,
   customPrices: (n: number) => `Uses their custom prices (${count(n)}).`,

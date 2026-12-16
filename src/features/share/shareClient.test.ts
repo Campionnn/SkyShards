@@ -3,7 +3,7 @@ import { SKYSHARDS_API_BASE } from "../../services/hypixelService";
 import { encodeShare, needsStoredLink, shareCodeUrl } from "../../share/codec";
 import { SHARE_REGISTRY } from "../../share/registry.generated";
 import type { ShareInput } from "../../share/types";
-import { isShareCode, isShareId, loadStoredShare, makeShareLink, prepareShareImage, SHARE_API_MAX_CODE } from "./shareClient";
+import { loadStoredShare, makeShareLink, prepareShareImage, SHARE_API_MAX_CODE } from "./shareClient";
 
 const API = "https://api.test";
 const SITE = "https://skyshards.com";
@@ -265,15 +265,5 @@ describe("loadStoredShare", () => {
       code: SHORT,
       createdAt: null,
     });
-  });
-});
-
-describe("shapes", () => {
-  it("tells codes and ids apart by their pattern", () => {
-    expect(isShareCode(SHORT)).toBe(true);
-    expect(isShareCode("1a=b")).toBe(false);
-    expect(isShareCode(42)).toBe(false);
-    expect(isShareId(ID)).toBe(true);
-    expect(isShareId(`${ID}x`)).toBe(false);
   });
 });

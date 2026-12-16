@@ -34,6 +34,8 @@ describe("share words", () => {
     expect(SHARED_NOTES.droppedNamed("64x Python")).toBe("64x Python no longer exists and was left out.");
     expect(SHARED_NOTES.droppedCount(1)).toBe("1 shard in this link no longer exists and was left out.");
     expect(SHARED_NOTES.droppedCount(3)).toBe("3 shards in this link no longer exist and were left out.");
+    expect(SHARED_NOTES.droppedNewer(1)).toBe("1 shard in this link is newer than this version of SkyShards: reload to see it.");
+    expect(SHARED_NOTES.droppedNewer(2)).toBe("2 shards in this link are newer than this version of SkyShards: reload to see them.");
     expect(SHARED_NOTES.droppedPins(1)).toBe("1 pinned recipe no longer works and was left out.");
     expect(SHARED_NOTES.droppedPins(2)).toBe("2 pinned recipes no longer work and were left out.");
     expect(SHARED_NOTES.customRates(12)).toBe("Uses their custom rates (12).");

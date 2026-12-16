@@ -12,21 +12,17 @@ import { shareCard } from "../../src/share/card";
 import { decodeShare } from "../../src/share/codec";
 import { serializeComponentEmbed, utf8Bytes, validateComponentEmbed, EMBED_MAX_BYTES } from "../../src/share/componentEmbed";
 import { shareEmbed } from "../../src/share/embed";
+// The path shapes and the inline script's id, shared with the app (src/features/share reads the same routes and payload).
+import { SHARE_CODE_PATTERN, SHARE_ID_PATTERN, SS_SHARE_SCRIPT_ID } from "../../src/share/paths";
 import type { ShareImages, ShareMeta } from "../../src/share/types";
 import { apiOriginFrom, cleanText, isHttpUrl, isRecord, jsonScript, scriptSafeJson, timeoutFrom } from "./embedCore";
 import type { Crawler, PageHead } from "./embedCore";
 
-/** /s/<id>: 10 base62 characters (the API's ids). */
-export const SHARE_ID_PATTERN = /^[0-9A-Za-z]{10}$/;
-/** /c/<code>: a format character and base64url, no padding; the codec bounds the length (SHARE_MAX_CODE_LENGTH). */
-export const SHARE_CODE_PATTERN = /^[0-9A-Za-z_-]+$/;
 /** The render version the API's `ready` answers with (`?v=` on the image URLs, so a new render is a new URL). */
 const RENDER_VERSION_PATTERN = /^[0-9A-Za-z_.-]{1,64}$/;
 
 /** The head every share page that can't say more gets (a stored link the API can't find, a code that doesn't decode). */
 export const GENERIC_SHARE_TITLE = "Shared calculation | SkyShards";
-/** The inline script the app reads instead of asking the API again (src/features/share). */
-export const SS_SHARE_SCRIPT_ID = "ss-share";
 
 /** API budgets (ms). Discord gives the whole crawl, images included, 10 s. */
 export const READY_TIMEOUT_MS = 2500;
@@ -183,7 +179,13 @@ export async function shareHead(request: ShareRequest, crawler: Crawler | null, 
   const meta = parseShareMeta(await metaPromise);
   if (!meta) return generic();
 
-  const card = shareCard(decoded.input, meta, { site: request.siteUrl, api: origin, path: request.kind === "id" ? `/s/${request.id}` : `/c/${code}` });
+  // Targets the decoder dropped (shards past this deploy's registry: a newer link) still count in the title's "+N more".
+  const card = shareCard(
+    decoded.input,
+    meta,
+    { site: request.siteUrl, api: origin, path: request.kind === "id" ? `/s/${request.id}` : `/c/${code}` },
+    { unknownTargets: decoded.droppedTargets ?? 0 },
+  );
   const version = readyPromise ? parseReady(await readyPromise) : null;
   const images: ShareImages | null = version ? { card: shareApi.card(origin, share, version), og: shareApi.og(origin, share, version) } : null;
   const { component, og } = shareEmbed(card, images);

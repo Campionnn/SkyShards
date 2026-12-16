@@ -104,6 +104,8 @@ export type ShareDecodeResult =
       unknownShards: number[];
       /** How many targets were among them (set only when > 0): a card counts them in "+N more" (shareCard's `unknownTargets`). */
       droppedTargets?: number;
+      /** How many pins named one of them (set only when > 0): the shared view counts them with the pins that no longer work. */
+      droppedPins?: number;
     }
   | { ok: false; reason: ShareDecodeError };
 

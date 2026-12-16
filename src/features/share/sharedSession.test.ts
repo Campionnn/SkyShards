@@ -99,7 +99,7 @@ describe("openShare: the mockup's states", () => {
     expect(session.state.pins).toEqual([{ shardId: idOf("Tiamat"), recipe: data.recipes[idOf("Tiamat")][0] }]);
     expect(session.state.pins[0].recipe).toBe(data.recipes[idOf("Tiamat")][0]);
     expect(session).toMatchObject({ id: null, useInventory: false, custom: null, dataChanged: false, inventoryMeta: "Not in this link" });
-    expect(session.dropped).toEqual({ named: [], unnamed: 0, pins: 0 });
+    expect(session.dropped).toEqual({ newer: 0, named: [], unnamed: 0, pins: 0 });
   });
 
   it("shared-changed: another data version", () => {
@@ -157,7 +157,7 @@ describe("openShare: the mockup's states", () => {
         "! 1 pinned recipe no longer works and was left out.",
         "Changes here aren’t saved.",
       ]);
-      expect(session.dropped).toEqual({ named: ["64x Python"], unnamed: 0, pins: 1 });
+      expect(session.dropped).toEqual({ newer: 0, named: ["64x Python"], unnamed: 0, pins: 1 });
       expect(session.state.targets.map((t) => t.shard)).toEqual(["Tiamat", "King Cobra", "Sea Serpent", "Leviathan"].map(idOf));
       expect(session.state.pins.map((p) => p.shardId)).toEqual([idOf("Tiamat")]);
     });
@@ -174,15 +174,53 @@ describe("openShare: the mockup's states", () => {
       expect(open(link, { shards: withoutPython, retiredNames: Object.create({ [iid("Python")]: "Python" }) }).dropped.unnamed).toBe(1);
     });
 
-    it("counts a shard this build's registry doesn't know (a newer link's), with the rest", () => {
+    it("says a shard this build's registry doesn't know is newer (reload), not gone; its pins count with the rest", () => {
       // Encoded by a newer build whose registry has one more shard, decoded by this one.
       const newer = [...SHARE_REGISTRY, "SHARD_FROM_THE_FUTURE"];
-      const code = encodeShare({ ...link, targets: [...link.targets, { internalId: "SHARD_FROM_THE_FUTURE", quantity: 3 }] }, newer);
+      const code = encodeShare(
+        {
+          ...link,
+          targets: [...link.targets, { internalId: "SHARD_FROM_THE_FUTURE", quantity: 3 }],
+          // A pin of the newer shard, and one that uses it: both left out by the decoder.
+          pins: [
+            ...link.pins,
+            { out: "SHARD_FROM_THE_FUTURE", recipe: null },
+            { out: iid("Leviathan"), recipe: { a: "SHARD_FROM_THE_FUTURE", b: iid("Grove"), outputQuantity: 1 } },
+          ],
+        },
+        newer,
+      );
       const opened = openShare(code, withoutPython, data.recipes, DATA_VERSION);
       if (!opened.ok) throw new Error(opened.error.reason);
-      expect(opened.session.dropped).toEqual({ named: [], unnamed: 2, pins: 1 });
-      expect(notesOf(opened.session)[0]).toBe("! 2 shards in this link no longer exist and were left out.");
+      expect(opened.session.dropped).toEqual({ newer: 1, named: [], unnamed: 1, pins: 3 });
+      expect(notesOf(opened.session)).toEqual([
+        "! 1 shard in this link is newer than this version of SkyShards: reload to see it.",
+        "! 1 shard in this link no longer exists and was left out.",
+        "! 3 pinned recipes no longer work and were left out.",
+        "Changes here aren’t saved.",
+      ]);
       expect(opened.session.meta.startsWith("4 shards: ")).toBe(true);
+
+      // Only newer shards (this build has every other one): no "no longer exists".
+      const onlyNewer = encodeShare(
+        {
+          ...input([["Tiamat", 1]]),
+          targets: [
+            { internalId: "SHARD_FROM_THE_FUTURE", quantity: 1 },
+            { internalId: "SHARD_FROM_THE_FUTURE_2", quantity: 2 },
+            ...input([["Tiamat", 1]]).targets,
+          ],
+        },
+        [...newer, "SHARD_FROM_THE_FUTURE_2"],
+      );
+      const two = openShare(onlyNewer, shards, data.recipes, DATA_VERSION);
+      if (!two.ok) throw new Error(two.error.reason);
+      expect(notesOf(two.session)).toEqual([
+        "! 2 shards in this link are newer than this version of SkyShards: reload to see them.",
+        "Changes here aren’t saved.",
+      ]);
+      expect(two.session.dropped).toEqual({ newer: 2, named: [], unnamed: 0, pins: 0 });
+      expect(two.session.meta).toBe("1x Tiamat · Ironman · shared 16 Dec 2026");
     });
 
     it("opens a link whose every target is gone, with nothing to calculate", () => {

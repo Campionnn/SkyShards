@@ -366,6 +366,7 @@ interface Decoding extends Reader {
   registry: readonly string[];
   unknown: Set<number>;
   droppedTargets: number;
+  droppedPins: number;
 }
 
 /** A registry index → its internal id, or null (recorded as unknown) for a shard this build doesn't have. */
@@ -442,7 +443,10 @@ const parse = (d: Decoding): ShareInput => {
       const out = readShard(d, Math.floor(head / 3));
       const a = mode === 0 ? "" : readShard(d);
       const b = mode === 0 ? "" : readShard(d);
-      if (out === null || a === null || b === null) continue;
+      if (out === null || a === null || b === null) {
+        d.droppedPins++;
+        continue;
+      }
       pins.push({ out, recipe: mode === 0 ? null : { a, b, outputQuantity: mode === 2 ? 2 : 1 } });
     }
   }
@@ -476,7 +480,8 @@ const parse = (d: Decoding): ShareInput => {
 /**
  * The inputs a code holds. Never throws: junk, a truncated code or out-of-range values give `{ ok: false, reason }`; an
  * unknown format character gives "newer". Shards past this build's registry (a newer build's) are dropped from the targets,
- * pins and overlays and listed in `unknownShards`. `registry` defaults to this build's (see encodeShare).
+ * pins and overlays and listed in `unknownShards`; the targets and pins dropped for them are counted (`droppedTargets`,
+ * `droppedPins`). `registry` defaults to this build's (see encodeShare).
  */
 export const decodeShare = (code: unknown, registry: readonly string[] = SHARE_REGISTRY): ShareDecodeResult => {
   try {
@@ -491,10 +496,17 @@ export const decodeShare = (code: unknown, registry: readonly string[] = SHARE_R
     const bytes = format === SHARE_FORMAT_DEFLATE ? inflateBounded(body) : body;
     if (!bytes) return { ok: false, reason: "malformed" };
     if (bytes.length > MAX_RAW_BYTES) return { ok: false, reason: "too-long" };
-    const decoding: Decoding = { bytes, pos: 0, registry, unknown: new Set(), droppedTargets: 0 };
+    const decoding: Decoding = { bytes, pos: 0, registry, unknown: new Set(), droppedTargets: 0, droppedPins: 0 };
     const input = parse(decoding);
     const unknownShards = [...decoding.unknown].sort((a, b) => a - b);
-    return decoding.droppedTargets > 0 ? { ok: true, input, unknownShards, droppedTargets: decoding.droppedTargets } : { ok: true, input, unknownShards };
+    // The counts only when something was dropped, so a link this build reads in full decodes to { ok, input, unknownShards }.
+    return {
+      ok: true,
+      input,
+      unknownShards,
+      ...(decoding.droppedTargets > 0 ? { droppedTargets: decoding.droppedTargets } : {}),
+      ...(decoding.droppedPins > 0 ? { droppedPins: decoding.droppedPins } : {}),
+    };
   } catch (error) {
     return { ok: false, reason: error instanceof ShareCodeError ? error.reason : "malformed" };
   }

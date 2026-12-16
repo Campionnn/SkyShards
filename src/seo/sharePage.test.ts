@@ -23,6 +23,7 @@ import type { ShareDeps, ShareEnv, ShareRequest } from "../../functions/_lib/sha
 import { encodeShare } from "../share/codec";
 import { validateComponentEmbed } from "../share/componentEmbed";
 import { buildShareMeta } from "../share/meta";
+import { SHARE_REGISTRY } from "../share/registry.generated";
 import type { ShareInput } from "../share/types";
 import type { FusionJson } from "../types/types";
 import { routeCards } from "./embeds";
@@ -241,6 +242,17 @@ describe("/c/<code>", () => {
     expect(found).toHaveLength(1);
     expect(validateComponentEmbed(JSON.parse(found[0]), found[0])).toEqual([]);
     expect(head.title).not.toContain("Tiamat");
+  });
+
+  it("a newer link's shards (past this deploy's registry) count in the title's '+N more', never vanish", async () => {
+    const newer = [...SHARE_REGISTRY, "SHARD_FROM_THE_FUTURE"];
+    const future = encodeShare({ ...input, targets: [...input.targets, { internalId: "SHARD_FROM_THE_FUTURE", quantity: 3 }] }, newer);
+    const head = await shareHead(request(`/c/${future}`), DISCORD, {}, fakeDeps().deps);
+    expect(head.title).toBe("2 shards: 1x Tiamat +1 more | SkyShards");
+    const found = cards(rewrite(head, DISCORD));
+    expect(found).toHaveLength(1);
+    expect(validateComponentEmbed(JSON.parse(found[0]), found[0])).toEqual([]);
+    expect(found[0]).toContain("+1 more");
   });
 });
 

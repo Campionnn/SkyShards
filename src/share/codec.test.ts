@@ -283,6 +283,8 @@ describe("share codec", () => {
       ok: true,
       unknownShards: [unknown],
       droppedTargets: 1,
+      // Both pins name the unknown shard (one as its output, one as an input).
+      droppedPins: 2,
       input: base({ dataVersion: "abcdef", sharedAt: SHARE_EPOCH_MINUTES, targets: [{ internalId: "SHARD_TIAMAT", quantity: 1 }], pins: [] }),
     });
   });
@@ -292,7 +294,7 @@ describe("share codec", () => {
     const share = base({ targets: [{ internalId: "SHARD_NEW_ONE", quantity: 3 }, ...base().targets], pins: [{ out: "SHARD_NEW_ONE", recipe: null }] });
     const code = encodeShare(share, newer);
     expect(decodeShare(code, newer)).toEqual({ ok: true, input: share, unknownShards: [] });
-    expect(decodeShare(code)).toEqual({ ok: true, input: base(), unknownShards: [SHARE_REGISTRY.length], droppedTargets: 1 });
+    expect(decodeShare(code)).toEqual({ ok: true, input: base(), unknownShards: [SHARE_REGISTRY.length], droppedTargets: 1, droppedPins: 1 });
     // This build's encoder can't write a shard it doesn't know: it leaves it out.
     expect(encodeShare(share)).toBe(encodeShare(base()));
   });
