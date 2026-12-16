@@ -13,7 +13,7 @@ import { useMediaQuery } from "./useMediaQuery";
 // Site header (docs/design-system/patterns.md §0; connected-site S-YOU-02, S-LINK-08; approved mockup /mockup/profile).
 // The wide frame (owner's pick 2026-12-06): with the ad rails (≥1280px, ads not blocked) the bar spans the content
 // column and the 300px sidebar column, so the wordmark lines up with the content and the right group sits over the
-// rail; below 1280px or with ads blocked the frame is one column, as before. Left: the gradient wordmark and the five
+// rail; below 1280px or with ads blocked the frame is one column, as before. Left: the gradient wordmark and the six
 // page links (neutral, the current one with the select underline). Right, in a fixed order: the global shard search,
 // the profile chip, Greenhouse ↗, More. The fit tier (headerFit.ts) comes from the room the bar leaves, so the header
 // stays one row at every width. Below 1024px: wordmark, search icon, chip, and a menu button whose full-screen sheet
@@ -25,6 +25,8 @@ const NAV_ITEMS = [
   { path: "/shards", label: "Shards" },
   { path: "/fusion-lines", label: "Fusion Lines" },
   { path: "/profits", label: "Profits" },
+  // In the nav since S7 (decision D8), after the tools.
+  { path: "/guide", label: "Guide" },
 ] as const;
 
 const GREENHOUSE_URL = "https://greenhouse.skyshards.com";
@@ -57,7 +59,7 @@ export const Navigation = () => {
 
   const currentPath = NAV_ITEMS.find((item) => item.path === location.pathname)?.path ?? null;
   // The underline slides from the old page to the new one (transform only, no motion under reduced
-  // motion). Pages outside the nav (Guide, About, Contact, Privacy Policy) have none.
+  // motion). Pages outside the nav (About, Privacy Policy, Not found) have none.
   const { box, bar, style } = useSlidingIndicator<HTMLElement>('[aria-current="page"]', 10, [currentPath, wide]);
 
   // The fit tier, from the bar's width and the left side's (wordmark + nav, which grow when the web fonts land). With

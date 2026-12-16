@@ -222,6 +222,7 @@ const FusionGraphInner = () => {
   if (loading || !fusionData) {
     return (
       <div className="flex h-[calc(100vh-3.5rem)] items-center justify-center">
+        <h1 className="sr-only">Fusion Lines</h1>
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-purple-500/20 border-t-purple-500" />
       </div>
     );
@@ -229,6 +230,8 @@ const FusionGraphInner = () => {
 
   return (
     <div ref={containerRef} className="relative w-full bg-slate-950" style={{ height: canvasHeight }}>
+      {/* The page's one h1 (S7); Fusion Lines v2 (S9) gives it a visible title bar. */}
+      <h1 className="sr-only">Fusion Lines</h1>
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}

@@ -58,9 +58,10 @@ export const Layout = () => {
 
   return (
     // `--bar-inset`: while a phone bottom bar (MobileActionBar) is up, the page (footer included) ends above it and the ad.
-    <div className="min-h-screen bg-surface-page pb-[var(--bar-inset,0px)]">
+    // A column at least a screen tall whose main grows, so a short page (About, Not found) keeps the footer at the bottom.
+    <div className="flex min-h-screen flex-col bg-surface-page pb-[var(--bar-inset,0px)]">
       <Navigation />
-      <main className="px-3 sm:px-2 lg:px-4 py-3">
+      <main className="flex-1 px-3 sm:px-2 lg:px-4 py-3">
         {isFullBleed ? (
           <>
             {promo}
