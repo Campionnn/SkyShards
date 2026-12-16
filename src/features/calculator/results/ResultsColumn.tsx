@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { cn, ProgressLine } from "../../../components/ui";
+import { ShareButton } from "../../share/ShareButton";
 import { useCalculator } from "../context";
 import { inventoryUsedByOutcome } from "../outcome";
 import { kpiOf, statusText } from "./derive";
@@ -14,9 +15,13 @@ import { Suggestion } from "./Suggestion";
 // (`treeCard`, lane `tree`). Recalculating keeps the last result (F06, F09); once the run is visibly slow it dims slightly
 // (10 %: every text pair stays AA) under a 2 px line. A polite status line says what changed. `aria-busy` while a run is
 // scheduled or running (the e2e helpers wait on it).
+//
+// Share (S8, placement B): the column's own top row, right-aligned, level with the settings column's h1 — a page action for
+// the whole calculation, in every state (unavailable without a target). Phones (stack) have it in the phone bar instead;
+// the shared view has none (ShareButton renders nothing there, and the row goes with it).
 
 export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
-  const { status, pending, slow, error, retry, outcome, outcomeTargets, ironManView } = useCalculator();
+  const { status, pending, slow, error, retry, outcome, outcomeTargets, ironManView, layout, shared } = useCalculator();
   // What the shown plan takes from the inventory (its trees' inventory leaves; empty without Use Inventory).
   const used = useMemo(() => inventoryUsedByOutcome(outcome, outcomeTargets), [outcome, outcomeTargets]);
   const shown = status === "result" || status === "recalc";
@@ -27,11 +32,16 @@ export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
       <p role="status" className="sr-only">
         {said}
       </p>
+      {layout !== "stack" && shared === null && (
+        <div data-results-actions className="mb-4 flex min-h-8 items-center justify-end gap-2">
+          <ShareButton />
+        </div>
+      )}
       {status === "empty" && <EmptyResults />}
       {status === "loading" && <ResultsSkeleton />}
       {status === "error" && <ErrorResults error={error} onRetry={retry} />}
       {shown && (
-        <>
+        <div className="relative">
           {busy && <ProgressLine className="absolute inset-x-0 -top-2.5" />}
           {/* No transition: a recalculation lands in milliseconds; the dim only shows for slow runs. */}
           <div data-results-body className={cn("space-y-4", busy && "opacity-90")}>
@@ -41,7 +51,7 @@ export const ResultsColumn = ({ treeCard }: { treeCard: ReactNode }) => {
             <InventoryUsedCard used={used} />
             {treeCard}
           </div>
-        </>
+        </div>
       )}
     </div>
   );

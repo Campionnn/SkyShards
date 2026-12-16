@@ -3,7 +3,9 @@
 // strings write them ("Don’t use my inventory for this"). Nothing here renames an existing label.
 //
 // Words the NOTES list doesn't have are marked NEW (proposed by share-logic, for the owner): the "unavailable" error, the
-// custom part of the Use-in-my-calculator toast and the note for shards newer than this build.
+// custom part of the Use-in-my-calculator toast and the note for shards newer than this build; and (share-popover, after the
+// owner's 2026-12-16 "no inventory in links at all", which dropped the "Include my inventory" option) the popover's note
+// that a link opens without the player's inventory.
 
 import type { ShareDecodeError, ShareProfile } from "../../share/types";
 
@@ -32,6 +34,8 @@ export const SHARE_TEXT = {
   copyLink: "Copy link",
   /** Under the options. */
   optionsChange: "Changing an option makes a new link and copies it.",
+  /** NEW: the shown result used the inventory, which links never carry (owner, 2026-12-16). */
+  inventoryNote: "Links never include your inventory: it opens without it.",
   tryAgain: "Try again",
 } as const;
 
@@ -49,7 +53,7 @@ export const SHARE_TOASTS = {
   refused: { title: "Couldn’t copy", description: "The link is selected: copy it with Ctrl+C." },
 } as const;
 
-/** The options (only when the shown result used them). */
+/** The options (only when the shown result used them). No inventory option: links never carry one (owner, 2026-12-16). */
 export const SHARE_OPTION_TEXT = {
   customRates: {
     label: (n: number) => `Include my custom rates (${count(n)})`,
@@ -58,11 +62,6 @@ export const SHARE_OPTION_TEXT = {
   customPrices: {
     label: (n: number) => `Include my custom prices (${count(n)})`,
     hint: "This result used your own Bazaar prices for some shards. Without them the link uses live Bazaar prices for every shard.",
-  },
-  inventory: {
-    /** Counted in types, as the calculator's INVENTORY line ("240 types · 120 attributes"). */
-    label: (types: number) => `Include my inventory (${plural(types, "type")})`,
-    hint: "Off by default. Anyone with the link sees every shard you own and how many.",
   },
 } as const;
 

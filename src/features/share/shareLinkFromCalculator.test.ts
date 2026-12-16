@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CALCULATION_PARAMS } from "../../constants";
 import { DEFAULT_FORM } from "../../context/initialForm";
 import { buildData } from "../../services/shardData";
-import type { InventoryState } from "../../share/appState";
 import { decodeShare } from "../../share/codec";
 import { loadDefaultRates, loadFusionJson } from "../../test/fixtures";
 import type { RecipeOverride } from "../../types/types";
@@ -10,7 +9,8 @@ import { openShare } from "./sharedSession";
 import { customUsed, DEFAULT_SHARE_OPTIONS, shareLinkFromCalculator, type CalculatorShareSource } from "./shareLinkFromCalculator";
 
 // The Share popover's states of the mockup (research/share/mockup/NOTES.md): place-empty, popover, popover-rates,
-// popover-prices, popover-inv, popover-inv-on, popover-long, popover-many, on the real fusion data and codec.
+// popover-prices, popover-long, popover-many, on the real fusion data and codec; and the owner's 2026-12-16 rule that
+// links never carry the inventory (the mockup's popover-inv states became the note).
 
 const fusion = loadFusionJson();
 const data = buildData(fusion, loadDefaultRates(), DEFAULT_CALCULATION_PARAMS);
@@ -19,8 +19,6 @@ const byName = new Map(shards.map((s) => [s.name, s]));
 const idOf = (name: string): string => byName.get(name)!.id;
 const NOW = Date.UTC(2026, 11, 16, 10, 12, 30);
 const DATA_VERSION = "40a6d1";
-
-const NO_INVENTORY: InventoryState = { owned: new Map(), disabled: new Set(), attributes: new Map() };
 
 const pins: RecipeOverride[] = [
   { shardId: idOf("Tiamat"), recipe: data.recipes[idOf("Tiamat")][0] },
@@ -34,7 +32,6 @@ const tiamat: CalculatorShareSource = {
   shards,
   customRates: {},
   customPrices: new Map(),
-  inventory: NO_INVENTORY,
   used: { custom: false, inventory: false },
   dataVersion: DATA_VERSION,
   now: NOW,
@@ -48,18 +45,6 @@ const ratesOf = (n: number): Record<string, number> =>
       .slice(0, n)
       .map((s) => [s.id, Math.round(s.rate * 130) / 100]),
   );
-
-/** `types` owned shards (not Tiamat) with 1…`max` each, `attributes` attribute levels, 4 excluded. */
-const inventoryOf = (types: number, max: number, attributes: number): InventoryState => {
-  let seed = 12_345;
-  const next = () => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648;
-  const others = shards.filter((s) => s.name !== "Tiamat");
-  return {
-    owned: new Map(others.slice(0, types).map((s) => [s.id, 1 + Math.floor(next() * max)])),
-    disabled: new Set(others.slice(0, 4).map((s) => s.id)),
-    attributes: new Map(others.slice(0, attributes).map((s) => [s.id, 1 + Math.floor(next() * 60)])),
-  };
-};
 
 const ok = (model: ReturnType<typeof shareLinkFromCalculator>) => {
   if (!model.ok) throw new Error(model.reason);
@@ -76,6 +61,7 @@ describe("shareLinkFromCalculator", () => {
   it("popover: Tiamat ×1 with 2 pins, a short /c/ link, no options", () => {
     const model = ok(shareLinkFromCalculator(tiamat));
     expect(model.options).toEqual([]);
+    expect(model.inventoryNote).toBeNull();
     expect(model.long).toBe(false);
     expect(model.url).toBe(`https://skyshards.com/c/${model.code}`);
     expect(model.codeUrl).toBe(model.url);
@@ -122,7 +108,7 @@ describe("shareLinkFromCalculator", () => {
     const decoded = decodeShare(on.code);
     expect(decoded.ok && Object.keys(decoded.input.customRates ?? {}).length).toBe(12);
 
-    const off = ok(shareLinkFromCalculator(source, { ...DEFAULT_SHARE_OPTIONS, includeCustom: false }));
+    const off = ok(shareLinkFromCalculator(source, { includeCustom: false }));
     expect(off.options[0].on).toBe(false);
     expect(off.input).not.toHaveProperty("customRates");
     expect(off.code.length).toBeLessThan(on.code.length);
@@ -160,47 +146,48 @@ describe("shareLinkFromCalculator", () => {
     expect(model.input).not.toHaveProperty("customRates");
   });
 
-  it("popover-inv / popover-inv-on: the result used the inventory → offered off; on, still a /c/ link", () => {
-    const source = { ...tiamat, customRates: ratesOf(12), inventory: inventoryOf(240, 2_000, 120), used: { custom: true, inventory: true } };
-    const off = ok(shareLinkFromCalculator(source));
-    expect(off.options.map((o) => [o.key, o.label, o.count, o.on])).toEqual([
-      ["custom", "Include my custom rates (12)", "12", true],
-      ["inventory", "Include my inventory (240 types)", "240 types", false],
-    ]);
-    expect(off.options[1].hint).toBe("Off by default. Anyone with the link sees every shard you own and how many.");
-    expect(off.input).not.toHaveProperty("inventory");
-
-    const on = ok(shareLinkFromCalculator(source, { includeCustom: true, includeInventory: true }));
-    expect(on.options[1].on).toBe(true);
-    expect(on.long).toBe(false);
-    expect(on.url).toBe(on.codeUrl);
-    expect(on.length).toBeGreaterThan(500);
-    expect(on.length).toBeLessThanOrEqual(1_900);
-    // The receiver gets the inventory, its exclusions and attribute levels.
-    const opened = openShare(on.code, shards, data.recipes, DATA_VERSION);
+  it("the result used the inventory: no option, a note, and the link opens without it (owner, 2026-12-16)", () => {
+    const source = { ...tiamat, customRates: ratesOf(12), used: { custom: true, inventory: true } };
+    const model = ok(shareLinkFromCalculator(source));
+    expect(model.options.map((o) => [o.key, o.label, o.count, o.on])).toEqual([["custom", "Include my custom rates (12)", "12", true]]);
+    expect(model.inventoryNote).toBe("Links never include your inventory: it opens without it.");
+    expect(model.input).not.toHaveProperty("inventory");
+    const decoded = decodeShare(model.code);
+    expect(decoded.ok && decoded.input).not.toHaveProperty("inventory");
+    // The receiver opens it without an inventory.
+    const opened = openShare(model.code, shards, data.recipes, DATA_VERSION);
     if (!opened.ok) throw new Error(opened.error.reason);
-    expect(opened.session.state.inventory).toEqual(source.inventory);
-    expect(opened.session.inventoryMeta).toBe("Theirs · 240 types · 120 attributes");
+    expect(opened.session.state.inventory).toBeNull();
+    expect(opened.session.inventoryMeta).toBe("Not in this link");
 
-    // Not used by the shown result: not offered, never sent.
-    const unused = ok(shareLinkFromCalculator({ ...source, used: { custom: true, inventory: false } }, { includeCustom: true, includeInventory: true }));
-    expect(unused.options.map((o) => o.key)).toEqual(["custom"]);
-    expect(unused.input).not.toHaveProperty("inventory");
+    // Not used by the shown result: no note.
+    expect(ok(shareLinkFromCalculator({ ...source, used: { custom: true, inventory: false } })).inventoryNote).toBeNull();
+    // Only the custom values are options: a source carries no inventory, so no option can send one.
+    expect(DEFAULT_SHARE_OPTIONS).toEqual({ includeCustom: true });
   });
 
-  it("popover-long: a complete inventory + many rates is over 1,900 characters → waits for the /s/ link", () => {
-    // The mockup's "collector" (+ 40 rates) lands right at ~1,900; 150 rates keep this one well past the limit.
+  it("popover-long: every shard as a target + a rate for each is over 1,900 characters → waits for the /s/ link", () => {
+    // Without inventories in links, only very big calculations get here: ~320 targets with uneven quantities and a custom
+    // rate for every shard (values that don't deflate away).
+    let seed = 12_345;
+    const next = () => (seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648) / 2_147_483_648;
+    const all = shards.filter((s) => s.name !== "Chameleon");
     const source = {
       ...tiamat,
-      customRates: ratesOf(150),
-      inventory: inventoryOf(shards.length, 20_000, shards.length),
-      used: { custom: true, inventory: true },
+      targets: all.map((s) => ({ shard: s.id, quantity: 1 + Math.floor(next() * 5_000) })),
+      customRates: Object.fromEntries(shards.map((s) => [s.id, Math.round(next() * 9_000_00) / 100])),
+      used: { custom: true, inventory: false },
     };
-    const model = ok(shareLinkFromCalculator(source, { includeCustom: true, includeInventory: true }));
+    const model = ok(shareLinkFromCalculator(source));
+    expect(model.length, "the link's length").toBeGreaterThan(1_900);
     expect(model.long).toBe(true);
     expect(model.url).toBeNull();
     expect(model.length).toBeGreaterThan(1_900);
     expect(model.codeUrl).toBe(`https://skyshards.com/c/${model.code}`);
+    // Without the rates it fits a /c/ link again.
+    const off = ok(shareLinkFromCalculator(source, { includeCustom: false }));
+    expect(off.long).toBe(false);
+    expect(off.url).toBe(off.codeUrl);
   });
 
   it("popover-many: 44 targets stay a short /c/ link", () => {

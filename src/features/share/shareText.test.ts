@@ -4,6 +4,7 @@ import {
   noDiscordCardText,
   plural,
   SHARE_OPTION_TEXT,
+  SHARE_TEXT,
   SHARED_NOTES,
   sharedInventoryMeta,
   sharedMetaText,
@@ -23,8 +24,9 @@ describe("share words", () => {
   it("names the popover's options with their counts", () => {
     expect(SHARE_OPTION_TEXT.customRates.label(12)).toBe("Include my custom rates (12)");
     expect(SHARE_OPTION_TEXT.customPrices.label(3)).toBe("Include my custom prices (3)");
-    expect(SHARE_OPTION_TEXT.inventory.label(240)).toBe("Include my inventory (240 types)");
-    expect(SHARE_OPTION_TEXT.inventory.label(1)).toBe("Include my inventory (1 type)");
+    // No inventory option: links never carry one (owner, 2026-12-16); the popover says so instead.
+    expect(SHARE_OPTION_TEXT).not.toHaveProperty("inventory");
+    expect(SHARE_TEXT.inventoryNote).toBe("Links never include your inventory: it opens without it.");
     expect(noDiscordCardText(1928)).toBe("Discord won’t show a card for this link: it is 1,928 characters long and a short one couldn’t be made.");
   });
 
