@@ -7,14 +7,15 @@ import { parseMarkdown } from "./src/content/markdown";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
 import { pageBodies } from "./src/seo/pageBodies";
 import { shardPageMetas } from "./src/seo/shardPages";
-import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap } from "./src/seo/staticPages";
+import { buildNotFoundPage, buildRoutePages, buildShardPages, buildSitemap, contentPages } from "./src/seo/staticPages";
 
 // Cloudflare Pages serves /x from dist/x.html with a 200 and falls back to dist/404.html
 // (with a 404 status) for anything else. So every route gets its own HTML file; otherwise
 // Search Console reports 404s and Analytics records every deep link as the home page.
 // Writes dist/<route>.html, dist/shards/<slug>.html (one per shard), dist/404.html (noindex app
 // shell), dist/_redirects (old URLs) and dist/sitemap.xml, from src/seo/routes.ts and shardPages.ts.
-// The shard pages, /shards and /recipes get their own <noscript> text (src/seo/pageBodies.ts).
+// The shard pages, /shards and /recipes get their own <noscript> text (src/seo/pageBodies.ts); /guide, /about and
+// /privacy-policy theirs from src/content/*.md, and privacy.md also gives dist/client-privacy-policy.html.
 const staticPagesPlugin = () => ({
   name: "static-pages",
   apply: "build" as const,
@@ -25,10 +26,15 @@ const staticPagesPlugin = () => ({
     // Written from the same data files the app ships.
     const readJson = (file: string) => JSON.parse(readFileSync(resolve(__dirname, file), "utf-8"));
     const data = { fusion: readJson("public/fusion-data.json"), rates: readJson("public/rates.json"), descriptions: readJson("src/desc.json") };
-    const bodies = pageBodies(data);
-    // Hand-written pages in public/ (client-privacy-policy.html, linked for advertisers) win.
-    const pages = buildRoutePages(template, SITE_URL, bodies).filter((page) => !existsSync(resolve(dist, page.file)));
-    for (const page of pages) writeFileSync(resolve(dist, page.file), page.html);
+    // The Markdown content pages that exist (a missing one keeps index.html's noscript).
+    const readSource = (file: string) => (existsSync(resolve(__dirname, file)) ? readFileSync(resolve(__dirname, file), "utf-8") : undefined);
+    const content = contentPages(readSource);
+    const bodies = new Map([...pageBodies(data), ...content.bodies]);
+    // Pages written from src/content win over the route's app shell and over public/; any other hand-written page in
+    // public/ wins over the generated one.
+    const contentFiles = new Set(content.files.map((page) => page.file));
+    const pages = buildRoutePages(template, SITE_URL, bodies).filter((page) => !contentFiles.has(page.file) && !existsSync(resolve(dist, page.file)));
+    for (const page of [...pages, ...content.files]) writeFileSync(resolve(dist, page.file), page.html);
     // One page per shard (/shards/<slug>).
     const shards = shardPageMetas(data.fusion, data.rates, data.descriptions);
     const shardPages = buildShardPages(template, shards, bodies);
@@ -39,7 +45,9 @@ const staticPagesPlugin = () => ({
     const lastmod = new Date().toISOString().replace(/\.\d{3}Z$/, "+00:00");
     const urls = [...SITE_ROUTES.filter((route) => route.indexed).map((route) => `${SITE_URL}${route.path}`), ...shards.map((shard) => shard.url)];
     writeFileSync(resolve(dist, "sitemap.xml"), buildSitemap(urls, lastmod));
-    console.log(`static-pages: wrote ${pages.length} route pages, ${shardPages.length} shard pages and ${urls.length} sitemap URLs`);
+    console.log(
+      `static-pages: wrote ${pages.length} route pages, ${content.files.length} standalone pages, ${shardPages.length} shard pages and ${urls.length} sitemap URLs`,
+    );
   },
 });
 

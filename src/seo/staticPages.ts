@@ -1,7 +1,11 @@
 // Build-time HTML for each route and each shard page: the app shell (dist/index.html)
 // with the page's own title, description and canonical URL, and (for the pages in
-// pageBodies.ts) its own <noscript> body. Pure string work; the file I/O is in vite.config.ts.
+// pageBodies.ts and the Markdown content pages) its own <noscript> body. Pure string work;
+// the file I/O is in vite.config.ts.
 
+import { parseMarkdown } from "../content/markdown";
+import { renderDocBody, renderStandalonePage } from "../content/renderHtml";
+import type { ContentDoc } from "../content/types";
 import { SITE_ROUTES, SITE_URL } from "./routes";
 import type { ShardPageMeta } from "./shardPages";
 
@@ -51,6 +55,49 @@ export function buildRoutePages(template: string, siteUrl: string = SITE_URL, bo
     const body = bodies.get(route.path);
     return { file: `${route.path.slice(1)}.html`, url, html: body ? withNoscriptBody(html, body) : html };
   });
+}
+
+/** The content pages written in Markdown (S7): route → source file, relative to the project root. */
+export const CONTENT_PAGES: ReadonlyArray<{ path: string; source: string }> = [
+  { path: "/guide", source: "src/content/guide.md" },
+  { path: "/about", source: "src/content/about.md" },
+  { path: "/privacy-policy", source: "src/content/privacy.md" },
+];
+
+/** The plain privacy page advertisers are linked to: written from privacy.md, it replaces /client-privacy-policy's app shell. */
+export const CLIENT_PRIVACY = { path: "/client-privacy-policy", file: "client-privacy-policy.html", source: "src/content/privacy.md" } as const;
+
+export interface ContentPages {
+  /** Noscript bodies by route path (merge with pageBodies() for buildRoutePages). */
+  bodies: Map<string, string>;
+  /** Pages written as they are (dist/client-privacy-policy.html); each replaces the app-shell page of the same file. */
+  files: StaticPage[];
+}
+
+/**
+ * The content pages whose Markdown exists: each route's noscript body, and the standalone client-privacy-policy.html
+ * once privacy.md exists. `read(source)` returns a file's text, or undefined while it does not exist; a file outside the
+ * Markdown subset throws with its file and line (src/content/markdown.ts), which fails the build.
+ */
+export function contentPages(read: (source: string) => string | undefined, siteUrl: string = SITE_URL): ContentPages {
+  const bodies = new Map<string, string>();
+  const docs = new Map<string, ContentDoc>();
+  for (const page of CONTENT_PAGES) {
+    const source = read(page.source);
+    if (source === undefined) continue;
+    const doc = parseMarkdown(source, page.source);
+    docs.set(page.source, doc);
+    bodies.set(page.path, renderDocBody(doc));
+  }
+  const files: StaticPage[] = [];
+  const privacy = docs.get(CLIENT_PRIVACY.source);
+  const route = SITE_ROUTES.find((r) => r.path === CLIENT_PRIVACY.path);
+  if (privacy && route) {
+    // No canonical: the page is noindex, and a canonical pointing elsewhere would contradict it.
+    const html = renderStandalonePage(privacy, { title: route.title, description: route.description });
+    files.push({ file: CLIENT_PRIVACY.file, url: `${siteUrl}${route.path}`, html });
+  }
+  return { bodies, files };
 }
 
 /**
