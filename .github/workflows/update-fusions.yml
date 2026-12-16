@@ -69,7 +69,8 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           # Persisted inventories are remapped through internal ids when the parser renumbers shards
-          # (src/utilities/idMap.ts); the id table must match the data that ships.
+          # (src/utilities/idMap.ts); the id table must match the data that ships. The same script appends new
+          # shards to the share-link registry (src/share/registry.generated.ts, append-only: old links keep decoding).
           pnpm exec tsx scripts/generate-shard-ids.ts
           if ! pnpm vitest run --update; then
             echo "::warning::Some tests fail with the fusion data from $RELEASE_TAG; the data is updated anyway. Run 'pnpm test' locally."
@@ -79,7 +80,7 @@ jobs:
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add public/fusion-data.json public/fusion-properties.json src/utilities/shardIds.generated.ts
+          git add public/fusion-data.json public/fusion-properties.json src/utilities/shardIds.generated.ts src/share/registry.generated.ts
           git add -A -- ':(glob)src/**/__snapshots__/**'
           git commit -m "Update fusion-data.json and fusion-properties.json from SkyShards-Parser $RELEASE_TAG" || echo "No changes to commit"
           git push origin HEAD:$TARGET_BRANCH
