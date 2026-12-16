@@ -90,7 +90,7 @@ export const NOT_FOUND_TITLE = "Page not found | SkyShards";
 export const SHARE_TITLE = "Shared calculation | SkyShards";
 
 /** A path under a share link's prefix (SHARE_ROUTE_PATTERNS): /c, /c/<code>, /s/<id>, and anything else under them. */
-const isSharePath = (path: string): boolean => /^\/[cs](?:\/|$)/.test(path);
+export const isSharePath = (path: string): boolean => /^\/[cs](?:\/|$)/.test(path);
 
 /**
  * The tab title for the current location: the route's own title, the same one its static HTML has (so a reload, a

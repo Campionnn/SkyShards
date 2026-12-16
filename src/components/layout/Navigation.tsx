@@ -5,7 +5,7 @@ import { ButtonLink, cn, Dropdown, IconButton, useSlidingIndicator } from "../ui
 import { DiscordIcon, GitHubIcon, KofiIcon } from "../ui/BrandIcons";
 import { menuRowClass } from "../ui/contextMenuContext";
 import { ProfileMenu } from "../../features/profile/ProfileMenu";
-import { DISCORD_PATH } from "../../seo/routes";
+import { DISCORD_PATH, isSharePath } from "../../seo/routes";
 import { HEADER_TIERS, headerTierFor } from "./headerFit";
 import { HeaderSearch } from "./HeaderSearch";
 import { useMediaQuery } from "./useMediaQuery";
@@ -57,7 +57,9 @@ export const Navigation = () => {
   /** The desktop bar (page links, field, popover); below it the phone bar. */
   const wide = useMediaQuery("(min-width: 1024px)");
 
-  const currentPath = NAV_ITEMS.find((item) => item.path === location.pathname)?.path ?? null;
+  // A shared link (/c/…, /s/…) opens the calculator (in a shared view): Calculator is the current page there.
+  const navPath = isSharePath(location.pathname) ? "/" : location.pathname;
+  const currentPath = NAV_ITEMS.find((item) => item.path === navPath)?.path ?? null;
   // The underline slides from the old page to the new one (transform only, no motion under reduced
   // motion). Pages outside the nav (About, Privacy Policy, Not found) have none.
   const { box, bar, style } = useSlidingIndicator<HTMLElement>('[aria-current="page"]', 10, [currentPath, wide]);
