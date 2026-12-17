@@ -29,6 +29,9 @@ const PLACEMENT = {
   overview: "mt-1.5 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-meta text-fg-meta pointer-coarse:mt-3",
 } as const;
 
+/** A separator and the item after it, kept on one line. */
+const GROUP = "inline-flex items-baseline gap-x-1.5 whitespace-nowrap";
+
 const Dot = () => (
   <span aria-hidden className="text-fg-meta">
     ·
@@ -41,31 +44,35 @@ const Line = ({ shard, placement }: { shard: ReportLineShard; placement: keyof t
   const yours = useMyReport(shard.internal_id, loggedIn);
   const now = useNow(60_000); // "5 min ago" moves on by the minute
   const count = reportCountText(players, shard.name);
+  // Each "·" travels with what follows it (one nowrap group), so a wrap never leaves a separator at a line's end.
   return (
     <p data-report-line className={PLACEMENT[placement]}>
-      {count && (
-        <>
-          <span>{count}</span>
-          <Dot />
-        </>
-      )}
+      {count && <span>{count}</span>}
       {yours ? (
         <>
-          <span className="tabular-nums">{yourReportText(yours.perHour, yours.createdAt, now)}</span>
-          <Dot />
-          <LinkButton
-            onClick={() => openRateReport({ shard: shard.internal_id, method: yours.method })}
-            className="text-meta text-fg-muted"
-            aria-haspopup="dialog"
-            aria-label={`Change your ${shard.name} report`}
-          >
-            {REPORT_LINE.change}
-          </LinkButton>
+          <span className={GROUP}>
+            {count && <Dot />}
+            <span className="tabular-nums">{yourReportText(yours.perHour, yours.createdAt, now)}</span>
+          </span>
+          <span className={GROUP}>
+            <Dot />
+            <LinkButton
+              onClick={() => openRateReport({ shard: shard.internal_id, method: yours.method })}
+              className="text-meta text-fg-muted"
+              aria-haspopup="dialog"
+              aria-label={`Change your ${shard.name} report`}
+            >
+              {REPORT_LINE.change}
+            </LinkButton>
+          </span>
         </>
       ) : (
-        <LinkButton onClick={() => openRateReport({ shard: shard.internal_id })} className="text-meta text-fg-muted" aria-haspopup="dialog">
-          {REPORT_LINE.action}
-        </LinkButton>
+        <span className={GROUP}>
+          {count && <Dot />}
+          <LinkButton onClick={() => openRateReport({ shard: shard.internal_id })} className="text-meta text-fg-muted" aria-haspopup="dialog">
+            {REPORT_LINE.action}
+          </LinkButton>
+        </span>
       )}
     </p>
   );
