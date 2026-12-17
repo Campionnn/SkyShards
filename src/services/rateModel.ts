@@ -277,9 +277,10 @@ const isIdentity = (stage: RateStage, value: number): boolean =>
 /** A modifier's value if it applies to the shard, else null. */
 type ValueOf = (modifier: Modifier) => number | null;
 
-const contextFor = (shard: RateShard, params: CalculationParams, multipliers: Multipliers): RateContext => {
+/** `method` overrides how the rate is taken to be measured (a rate report's method); default: the shard's `rateMethod`. */
+const contextFor = (shard: RateShard, params: CalculationParams, multipliers: Multipliers, method?: AcquisitionMethod): RateContext => {
   const source = SHARD_SOURCES[shard.internal_id];
-  return { shard, source, method: source?.rateMethod ?? null, params, multipliers };
+  return { shard, source, method: method ?? source?.rateMethod ?? null, params, multipliers };
 };
 
 /**
@@ -307,14 +308,17 @@ const foldFortune = (valueOf: ValueOf): number | null => {
  * A shard's hourly rate in time mode, with the steps that produced it. `defaultRate` is
  * its rates.json entry; a custom rate replaces it and still gets every modifier.
  * Pass `multipliers` when rating many shards with the same params.
+ * `method` rates the shard as if hunted that way (a rate report for one of its other methods,
+ * D16): the modifiers follow it instead of the shard's `rateMethod`; omitted, nothing changes.
  */
 export const effectiveRate = (
   shard: RateShard,
   defaultRate: number | undefined,
   params: CalculationParams,
   multipliers: Multipliers = calculateMultipliers(params),
+  method?: AcquisitionMethod,
 ): RateResult => {
-  const c = contextFor(shard, params, multipliers);
+  const c = contextFor(shard, params, multipliers, method);
   const breakdown: RateStep[] = [];
 
   const custom = params.customRates[shard.id];
