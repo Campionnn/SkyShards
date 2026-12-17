@@ -6,14 +6,17 @@ import { cn } from "../../components/ui/cn";
 import { InfoHint } from "../../components/ui/InfoHint";
 import { Bone, ButtonLink, KitLabel, Pill, Switch } from "../../components/ui/kit";
 import { ShardDescription } from "../../components/ui/ShardDescription";
+import { rateSourceText, type RateMetaEntry } from "../../data/ratesMetaFile";
 import type { OrderLevel } from "../../services/dataService";
 import { formatLargeNumber } from "../../utilities/format";
 import { shardIconUrl } from "../../utilities/shardIcon";
 import type { PriceSource, RankedRecipe, SheetPrice, SheetRateBreakdown, SheetRecipe } from "./model";
+import { ReportLine } from "./ReportLine";
 import { ShardLabel } from "./ShardLabel";
 import { ageText, customRateNote, fmtHours, fmtInt, fmtPct, fmtRate, kuudraLabel, plural, rateFormula, rateTableRows } from "./sheetFormat";
 import { useNow, type ShardIndex } from "./sheetHooks";
 import { CustomPill, EdgeGlyph, InlineNumber, LoreList, Meter, ProblemRow, RecipeEquation, Section, SectionBones } from "./SheetParts";
+import { useRateMetaEntry } from "./useRateReports";
 import type { ShardSheetData } from "./useShardSheetData";
 
 // The sheet's sections (connected-site S-SHEET-04…09). Sections, not tabs (Greenhouse ItemDetails: a visitor scrolls,
@@ -73,7 +76,7 @@ const bestOption = (data: ShardSheetData): RankedRecipe | null =>
 // ─── Overview ──────────────────────────────────────────────────────────────────────────────────────
 
 export const OverviewSection = ({ data, index, prefix }: SectionProps) => {
-  const { overview, shardId } = data;
+  const { overview, shardId, header } = data;
   if (!overview || !shardId) return null;
   return (
     <Section {...ids(prefix, "overview")} title="Overview">
@@ -90,6 +93,8 @@ export const OverviewSection = ({ data, index, prefix }: SectionProps) => {
         <div className="mt-3">
           <KitLabel className="mb-1">How to get it</KitLabel>
           <LoreList lines={overview.howToGet} index={index} currentId={shardId} interactive />
+          {/* Normal profile: no Your rate section, so "Report your rate" sits under how it is hunted (D16 RR-02). */}
+          {data.profile === "normal" && header && <ReportLine shard={header.shard} placement="overview" />}
         </div>
       )}
     </Section>
@@ -104,6 +109,7 @@ const RATE_HINT = (
       Your rate = base rate × rate factors × (1 + Hunting Fortune ÷ 100). Hunting Fortune and karma count for black hole, lasso, net, trap, charm, critter and
       fishing shards; King Cobra multiplies the fortune of black-hole shards; Safari shards get only Safari Hunting Fortune.
     </span>
+    <span className="block">The base rate row says where the number comes from: hand-set, or player reports after a review, with the month.</span>
     <span className="block">
       Python (≈) is an approximation: it speeds up the Pocket Black Hole’s capture animation, not the whole hunt, so it counts as one flat factor (less where
       the mob supply limits the farm too).
@@ -156,7 +162,16 @@ const BaseRateInput = ({
   </>
 );
 
-const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomRate: (rate: number | null) => void }) => {
+const RateTable = ({
+  rate,
+  provenance,
+  onCustomRate,
+}: {
+  rate: SheetRateBreakdown;
+  /** Where rates.json's number comes from (public/rates-meta.json, D16 RR-01); null until it loads or without an entry. */
+  provenance: RateMetaEntry | null;
+  onCustomRate: (rate: number | null) => void;
+}) => {
   const rows = rateTableRows(rate);
   const note = customRateNote(rate);
   const custom = rate.custom;
@@ -180,7 +195,21 @@ const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomR
                     {row.replaced ? (
                       <span className="text-fg-meta"> · none, Kuudra runs instead</span>
                     ) : (
-                      rate.methodWords && <span className="text-fg-meta"> · {rate.methodWords}</span>
+                      rate.methodWords && (
+                        <span className="text-fg-meta">
+                          {" "}
+                          · {rate.methodWords}
+                          {provenance && rate.defaultRate > 0 && (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <span data-provenance className="whitespace-nowrap">
+                                {rateSourceText(provenance)}
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      )
                     )}
                   </>
                 )
@@ -220,8 +249,10 @@ const RateTable = ({ rate, onCustomRate }: { rate: SheetRateBreakdown; onCustomR
 };
 
 export const RateSection = ({ data, index, prefix }: SectionProps) => {
-  const { rate, actions } = data;
+  const { rate, actions, header } = data;
   const setCustomRate = (value: number | null) => actions?.setCustomRate(value);
+  // The base row's provenance, asked only when that row shows rates.json's number.
+  const provenance = useRateMetaEntry(rate?.kind === "rate" && rate.defaultRate > 0 && !rate.custom ? (header?.shard.internal_id ?? null) : null);
   if (!rate || rate.kind === "price")
     return (
       <Section {...ids(prefix, "rate")} title="Your rate" hint={RATE_HINT} guide="rates">
@@ -274,12 +305,13 @@ export const RateSection = ({ data, index, prefix }: SectionProps) => {
         </span>
         <span className="text-body tabular-nums text-time">{rate.rate > 0 ? `${fmtHours(rate.hoursPerShard)} per shard` : "can’t be hunted"}</span>
       </div>
-      <RateTable rate={rate} onCustomRate={setCustomRate} />
+      <RateTable rate={rate} provenance={provenance} onCustomRate={setCustomRate} />
       {rate.situation === "not-hunted" && (
         <p className="mt-1.5 text-meta text-fg-meta">Hunting Fortune doesn’t apply: {rate.methodWords ?? "this source"} isn’t hunting.</p>
       )}
       {formula && <p className="mt-1.5 text-meta tabular-nums break-words text-fg-meta">{formula}</p>}
       <StatsLine />
+      {header && <ReportLine shard={header.shard} placement="rate" />}
     </Section>
   );
 };
