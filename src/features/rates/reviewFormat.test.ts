@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { RatesMeta } from "../../data/ratesMeta";
+import type { RatesMeta } from "../../data/ratesMetaFile";
 import { loadDefaultRates, loadFusionJson, PUBLIC_DIR } from "../../test/fixtures";
 import { reportMultiplier, type ReportStats } from "./reportModel";
 import { buildReview, type AdminReport } from "./review";
-import { applyToRates, commitMessage, formatRates, formatRatesMeta, proposedRates, reviewMarkdown } from "./reviewFormat";
+import { applyToRates, commitMessage, formatRates, formatRatesMeta, proposedRates, reviewJson, reviewMarkdown } from "./reviewFormat";
 
 const fusion = loadFusionJson();
 const idOf = (internalId: string): string => Object.entries(fusion.shards).find(([, s]) => s.internal_id === internalId)![0];
@@ -74,16 +74,17 @@ describe("proposed-rates.json and applying ticked rows", () => {
     const charmOnly = review.rows.filter((row) => row.method === "charm");
     expect(() => applyToRates(RATES, {}, charmOnly, [GHOST])).toThrow(/not proposed/);
     expect(() => applyToRates({ ...RATES, [GHOST]: 900 }, {}, review.rows, [GHOST])).toThrow(/changed since the review/);
+    expect(() => applyToRates({ ...RATES, [GHOST]: 173 }, {}, review.rows, [GHOST])).toThrow(/already applied/);
   });
 
   it("rates-meta.json is sorted by internal id with one key order", () => {
     const text = formatRatesMeta({
-      SHARD_B: { source: "reports", month: "2026-12", method: "charm", spread: [1, 2], players: 6 } as never,
+      SHARD_B: { source: "reports", month: "2026-12", method: "charm", spread: [1, 2.5], players: 6 } as never,
       SHARD_A: { method: "lasso", source: "hand", month: "2025-08" },
     });
     expect(text).toBe(
       '{\n  "SHARD_A": {\n    "method": "lasso",\n    "source": "hand",\n    "month": "2025-08"\n  },\n' +
-        '  "SHARD_B": {\n    "method": "charm",\n    "source": "reports",\n    "players": 6,\n    "month": "2026-12",\n    "spread": [\n      1,\n      2\n    ]\n  }\n}\n',
+        '  "SHARD_B": {\n    "method": "charm",\n    "source": "reports",\n    "players": 6,\n    "month": "2026-12",\n    "spread": [1, 2.5]\n  }\n}\n',
     );
   });
 });
@@ -113,6 +114,12 @@ describe("review.md", () => {
     expect(md).toContain("## Flagged reports");
     expect(md).toMatch(/\| r6 \| hunter6 \(u6\) \| 2700 \| 5\.211 \| 518 \| log-MAD \|/);
     expect(md).not.toContain("## Multiplier mismatches");
+  });
+
+  it("review.json keeps everything but the IP hashes (Q8)", () => {
+    const json = reviewJson(review);
+    expect(json).not.toContain("ipHash");
+    expect(JSON.parse(json)).toMatchObject({ date: "2026-12-16", totals: { proposed: 1 } });
   });
 
   it("suggests the commit message", () => {

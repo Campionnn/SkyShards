@@ -1,4 +1,4 @@
-import type { RateMetaEntry, RatesMeta } from "../../data/ratesMeta";
+import type { RateMetaEntry, RatesMeta } from "../../data/ratesMetaFile";
 import { compareShardKeys } from "../../utilities/shardKeys";
 import { METHOD_WORDS } from "../shard/methodWords";
 import { IGNORE_REASONS, REVIEW_RULES, ROW_STATUS, roundRate, type IgnoreReason, type Review, type ReviewRow } from "./review";
@@ -125,8 +125,11 @@ export const reviewMarkdown = (review: Review): string => {
   return `${lines.join("\n")}\n`;
 };
 
-/** review.json: the whole review, read back by `--apply`. */
-export const reviewJson = (review: Review): string => `${JSON.stringify(review, null, 2)}\n`;
+/**
+ * review.json: the whole review, read back by `--apply`, without the IP hashes: they are kept 30 days and used only
+ * while reviewing (Q8), so they never land in a file (the row's IP-group counts stay).
+ */
+export const reviewJson = (review: Review): string => `${JSON.stringify(review, (key, value: unknown) => (key === "ipHash" ? undefined : value), 2)}\n`;
 
 /** proposed-rates.json: {displayId: new base} for the proposed rows, in shard-key order. */
 export const proposedRates = (review: Review): Record<string, number> =>
@@ -140,7 +143,10 @@ export const proposedRates = (review: Review): Record<string, number> =>
 /** rates.json as the repo writes it: 2-space JSON, one id per line, the given key order, a trailing newline. */
 export const formatRates = (rates: Readonly<Record<string, number>>): string => `${JSON.stringify(rates, null, 2)}\n`;
 
-/** rates-meta.json: sorted by internal id, each entry's keys in one order, 2-space JSON, a trailing newline. */
+/**
+ * rates-meta.json: sorted by internal id, each entry's keys in one order, 2-space JSON with the spread on one line
+ * (`"spread": [150, 196]`), a trailing newline.
+ */
 export const formatRatesMeta = (meta: Readonly<RatesMeta>): string => {
   const ordered = Object.keys(meta)
     .sort()
@@ -148,7 +154,8 @@ export const formatRatesMeta = (meta: Readonly<RatesMeta>): string => {
       const { method, source, players, month, spread } = meta[internalId];
       return [internalId, { method, source, ...(players !== undefined && { players }), month, ...(spread && { spread }) }];
     });
-  return `${JSON.stringify(Object.fromEntries(ordered), null, 2)}\n`;
+  const text = JSON.stringify(Object.fromEntries(ordered), null, 2).replace(/\[\n\s+([^,\n]+),\n\s+([^,\n]+)\n\s+\]/g, "[$1, $2]");
+  return `${text}\n`;
 };
 
 /** The meta entry a proposed row writes. */
@@ -184,16 +191,17 @@ export const applyToRates = (
         if (!applied.includes(row)) applied.push(row);
         continue;
       }
-      const other = rows.find((r) => r.id.toUpperCase() === key || r.internalId.toUpperCase() === key);
+      const matches = rows.filter((r) => r.id.toUpperCase() === key || r.internalId.toUpperCase() === key);
+      // The base rate's method row says why there's no proposal; another method's row is information anyway.
+      const other = matches.find((r) => r.method === r.rateMethod) ?? matches[0];
       problems.push(other ? `${wanted} (${other.name}): not proposed (${ROW_STATUS[other.status]})` : `${wanted}: not in this review`);
     }
     if (problems.length) throw new Error(`Can't apply:\n  ${problems.join("\n  ")}`);
   }
   const stale = applied.filter((row) => rates[row.id] !== row.today);
-  if (stale.length)
-    throw new Error(
-      `rates.json changed since the review (review again):\n  ${stale.map((row) => `${row.id} ${row.name}: ${row.today} then, ${rates[row.id]} now`).join("\n  ")}`,
-    );
+  const staleLine = (row: ReviewRow) =>
+    `${row.id} ${row.name}: ${row.today} then, ${rates[row.id]} now${rates[row.id] === row.proposed ? " (already applied)" : ""}`;
+  if (stale.length) throw new Error(`rates.json changed since the review (review again):\n  ${stale.map(staleLine).join("\n  ")}`);
 
   const nextRates: Record<string, number> = { ...rates };
   const nextMeta: RatesMeta = { ...meta };
