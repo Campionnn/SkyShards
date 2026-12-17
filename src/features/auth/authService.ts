@@ -200,6 +200,11 @@ const LOGGED_OUT: AuthState = { user: null, loading: false, banned: false };
 
 let state: AuthState | null = null;
 let started = false;
+/** Moved on by every reset: an /auth/me answer for an older token is dropped. */
+let generation = 0;
+/** The token the state was built for (undefined until the store is first read). */
+let seenToken: string | null | undefined;
+let listening = false;
 const listeners = new Set<() => void>();
 
 const emit = (next: AuthState): void => {
@@ -209,8 +214,27 @@ const emit = (next: AuthState): void => {
 
 function reset(): void {
   started = false;
+  generation += 1;
+  seenToken = getToken();
   emit(LOGGED_OUT);
 }
+
+/**
+ * Another tab logged in or out, or cleared storage (its Reset Everything; this tab's own reloads the page): when the
+ * stored token isn't the one the state was built for, start over and load the new user for mounted hooks. The token
+ * itself is compared, so the storage key stays in utilities/localStorage.ts.
+ */
+const onStorage = (): void => {
+  if (state === null || getToken() === seenToken) return;
+  reset();
+  if (listeners.size) ensureAuthLoaded();
+};
+
+const listenToOtherTabs = (): void => {
+  if (listening || typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  listening = true;
+  window.addEventListener("storage", onStorage);
+};
 
 /** A user route answered 403: keep whoever is shown (so they can log out), mark the account banned. */
 function markBanned(): void {
@@ -226,7 +250,11 @@ export const subscribeAuth = (listener: () => void): (() => void) => {
 
 /** The current state (stable between changes, for useSyncExternalStore). */
 export const authSnapshot = (): AuthState => {
-  state ??= { user: null, loading: !started && getToken() !== null, banned: false };
+  if (state === null) {
+    listenToOtherTabs();
+    seenToken = getToken();
+    state = { user: null, loading: !started && seenToken !== null, banned: false };
+  }
   return state;
 };
 
@@ -234,17 +262,23 @@ export const authSnapshot = (): AuthState => {
 export const ensureAuthLoaded = (): void => {
   if (started) return;
   started = true;
-  if (!getToken()) {
+  listenToOtherTabs();
+  seenToken = getToken();
+  if (!seenToken) {
     emit(LOGGED_OUT);
     return;
   }
+  const asked = generation;
   emit({ user: null, loading: true, banned: false });
   fetchMe()
-    .then((user) => emit({ user, loading: false, banned: false }))
+    .then((user) => {
+      if (asked === generation) emit({ user, loading: false, banned: false });
+    })
     .catch((error: unknown) => {
+      // A 401 already dropped the token in apiFetch (a reset: the generation moved on); a network error keeps it (try
+      // again next load); a logout or another tab's login meanwhile makes this answer stale.
+      if (asked !== generation) return;
       const status = error instanceof ApiError ? error.status : 0;
-      // A 401 already dropped the token in apiFetch (and reset the state); a network error keeps it (try again next load).
-      if (status === 401) return;
       emit({ user: null, loading: false, banned: status === 403 });
     });
 };

@@ -289,6 +289,74 @@ describe("the shared auth state", () => {
   });
 });
 
+describe("other tabs (and their Reset Everything)", () => {
+  /** A fresh store in a page whose `window` is only an event target, so the store can listen for other tabs' writes. */
+  const freshStore = async () => {
+    vi.resetModules();
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const auth = await import("./authService");
+    const otherTab = (key: string | null) => target.dispatchEvent(Object.assign(new Event("storage"), { key }));
+    const settled = () =>
+      vi.waitFor(() => {
+        if (auth.authSnapshot().loading) throw new Error("still loading");
+      });
+    return { auth, otherTab, settled };
+  };
+  const AMY = { id: "190000000000000002", username: "hunter_amy", global_name: "Amy", avatar: null };
+  const AMY_TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIyIn0.YW15";
+
+  it("another tab's Reset Everything (storage cleared) logs this tab out", async () => {
+    localStorage.setItem("skyshards_auth_token", TOKEN);
+    fetchMock.mockResolvedValue(json(200, KE5O));
+    const { auth, otherTab, settled } = await freshStore();
+    const unsubscribe = auth.subscribeAuth(() => {});
+    auth.ensureAuthLoaded();
+    await settled();
+    expect(auth.authSnapshot().user).toEqual(KE5O);
+
+    localStorage.clear();
+    otherTab(null);
+    expect(auth.authSnapshot()).toEqual({ user: null, loading: false, banned: false });
+    expect(fetchMock).toHaveBeenCalledTimes(1); // nothing to ask without a token
+    unsubscribe();
+  });
+
+  it("another tab's login loads that user here; writes that leave the token alone change nothing", async () => {
+    fetchMock.mockResolvedValue(json(200, KE5O));
+    const { auth, otherTab, settled } = await freshStore();
+    const unsubscribe = auth.subscribeAuth(() => {});
+    auth.ensureAuthLoaded();
+    expect(auth.authSnapshot().user).toBeNull();
+
+    localStorage.setItem("skyshards_auth_token", AMY_TOKEN);
+    fetchMock.mockResolvedValue(json(200, AMY));
+    otherTab("skyshards_auth_token");
+    await settled();
+    expect(auth.authSnapshot().user).toEqual(AMY);
+    const before = auth.authSnapshot();
+    localStorage.setItem("inventory", "{}");
+    otherTab("inventory");
+    expect(auth.authSnapshot()).toBe(before);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it("an /auth/me answer for a token logged out meanwhile is dropped", async () => {
+    localStorage.setItem("skyshards_auth_token", TOKEN);
+    let answer: (r: Response) => void = () => {};
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (answer = resolve)));
+    const { auth, otherTab } = await freshStore();
+    auth.ensureAuthLoaded();
+    expect(auth.authSnapshot().loading).toBe(true);
+    localStorage.clear();
+    otherTab(null);
+    answer(json(200, KE5O));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(auth.authSnapshot()).toEqual({ user: null, loading: false, banned: false });
+  });
+});
+
 describe("fetchMe and parseAuthUser", () => {
   it("accepts the API's user and rejects anything else", async () => {
     expect(parseAuthUser({ ...KE5O, extra: 1 })).toEqual(KE5O);
