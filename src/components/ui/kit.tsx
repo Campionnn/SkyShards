@@ -22,10 +22,12 @@ import { useSlidingIndicator } from "./useSlidingIndicator";
 const press =
   "focus-ring transition-[background-color,border-color,color,scale,transform] duration-(--duration-hover) ease-snappy active:scale-97 disabled:pointer-events-none disabled:opacity-40 cursor-pointer";
 
-export type ButtonVariant = "primary" | "accent" | "neutral" | "ghost" | "danger" | "dashed";
+export type ButtonVariant = "primary" | "accent" | "neutral" | "ghost" | "danger" | "dashed" | "discord";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border border-go bg-go font-semibold text-on-go hover:bg-go-hover",
+  // "Log in with Discord" and its retries only: the view's one primary action while logged out (never beside a `primary`).
+  discord: "border border-discord bg-discord font-semibold text-on-go hover:bg-discord-hover",
   accent: "border border-go/35 bg-go/10 text-go-fg hover:bg-go/20",
   neutral: "border border-line-strong bg-surface-control text-fg-body hover:bg-surface-hover",
   ghost: "border border-transparent text-fg-muted hover:bg-surface-hover hover:text-fg",

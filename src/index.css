@@ -84,6 +84,10 @@
   --color-gain: oklch(80% 0.17 152);
   --color-warn: oklch(92% 0.12 102);
   --color-problem: oklch(72% 0.17 22);
+  /* Brand: Discord's blurple, only on the Discord login actions (D16 rate reports, owner 2026-12-16; Greenhouse uses the
+     same), never beside a purple primary. White on it 4.6:1; the hover goes darker. */
+  --color-discord: #5865f2;
+  --color-discord-hover: #4752c4;
 
   /* Rarity (Hypixel colour codes), on shard names only. Epic is §5 magenta, not the accent. */
   --color-rarity-common: var(--color-slate-100);
