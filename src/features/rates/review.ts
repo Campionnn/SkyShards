@@ -177,7 +177,7 @@ export const ROW_STATUS: Readonly<Record<RowStatus, string>> = {
   smallChange: `|Δ| < ${REVIEW_RULES.minChange * 100} %`,
   fewPlayers: `< ${REVIEW_RULES.minPlayers} players`,
   fewIpGroups: `< ${REVIEW_RULES.minIpGroups} IP groups`,
-  otherMethod: "information (not the base rate's method)",
+  otherMethod: "information only",
   noReports: "no counted reports",
 };
 
