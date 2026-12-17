@@ -61,7 +61,7 @@ export const reviewMarkdown = (review: Review): string => {
     `- Flagged (left out, listed): beyond ${R.madLimit} × ${R.madScale} × MAD of log(base) from the median with ≥ ${R.minPlayers} players;`,
     "  below that only a base more than 20× from today's.",
     `- Proposed for the base rate's method only: ≥ ${R.minPlayers} unflagged players from ≥ ${R.minIpGroups} IP groups (a purged hash is`,
-    `  its own group) and |Δ| ≥ ${R.minChange * 100} %: the median of the unflagged bases, rounded like rates.json. Other methods: information.`,
+    `  its own group) and |Δ| ≥ ${R.minChange * 100} %: the median of the unflagged bases at rates.json's precision. Other methods: information.`,
     `- Base holds stats? = today ÷ the reported median within ${R.holdsStatsTolerance * 100} % of the Max Stats M (HF 181, karma 10,`,
     `  Python / King Cobra / Sea Serpent / Tiamat 10, Safari HF 34, Wooden Bait) or above ${R.holdsStatsAbove}: today's base`,
     "  probably already holds fortune (Q4: a reviewed base is a true base).",
