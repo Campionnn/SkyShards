@@ -9,7 +9,7 @@ const RateReportDialog = lazy(() => import("./RateReportDialog").then((m) => ({ 
 
 /**
  * reportDraft.ts's REPORT_DRAFT_KEY, repeated on purpose: importing it would put the whole draft module in the entry chunk
- * (a module lives in one chunk). RateReportHost.test.ts checks they match.
+ * (a module lives in one chunk). reportForm.test.ts checks they match.
  */
 export const DRAFT_KEY = "skyshards-rate-report-draft";
 

@@ -107,8 +107,8 @@ export const STATS = {
   safariFortune: "Safari Hunting Fortune",
   woodenBait: "Used Wooden Bait",
   noBait: "Without Wooden Bait the report is kept, but only reports with bait set the base rate.",
-  /** The button next to it says "Import from Hypixel" (the reviewers: don't repeat its words). */
-  defaults: "These are the calculator's defaults: enter the stats you had.",
+  /** As approved (2026-12-16), word for word. */
+  defaults: "These are the calculator's defaults: enter the stats you had, or Import from Hypixel.",
   importAction: "Import from Hypixel",
   level: (name: string) => `${name} level`,
   tool: "Tool (optional)",

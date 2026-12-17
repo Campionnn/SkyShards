@@ -11,7 +11,7 @@ import type { RateShard } from "../../services/rateModel";
 import type { FusionJson } from "../../types/types";
 import { ApiError, startLogin } from "../auth/authService";
 import { useAuth } from "../auth/useAuth";
-import { openHypixelImport } from "../import/importHost";
+import { openHypixelImport, useHypixelImportRequest } from "../import/importHost";
 import { ProblemRow } from "../import/ImportParts";
 import { timeAgo } from "../profile/panelText";
 import { useYou } from "../profile/useYou";
@@ -19,7 +19,7 @@ import { rarityText } from "../shard/labelParts";
 import { fmtRate } from "../shard/sheetFormat";
 import { ensureMyReports, latestReport, myReportsSnapshot, subscribeMyReports, upsertMyReport } from "./myReports";
 import { buildReportBody, sendReport, type Report } from "./ratesClient";
-import { deleteWithUndo } from "./reportDelete";
+import { cancelPendingDelete, deletedReportFor, deleteWithUndo } from "./reportDelete";
 import { clearReportDraft, loadReportDraft, saveReportDraft } from "./reportDraft";
 import {
   allDefault,
@@ -134,7 +134,8 @@ const LoadingFrame = () => {
 
 const ReportForm = ({ request, info, authError }: { request: RateReportRequest; info: ShardInfo; authError: string | null }) => {
   const titleId = useId();
-  const { toast } = useToast();
+  const toasts = useToast();
+  const { toast } = toasts;
   const { form } = useCalculatorState();
   const meta = useYou((you) => you.profileMeta);
   const auth = useAuth();
@@ -183,14 +184,20 @@ const ReportForm = ({ request, info, authError }: { request: RateReportRequest; 
   // ─── Your earlier report for this method ───
   const earlierReport = loggedIn && mine.status === "ready" ? latestReport(mine.reports, request.shard, method) : null;
   const earlier = earlierReport ? earlierState(earlierReport, now / 1000) : null;
-  const locked = earlier === "cooldown";
+  // Deleting doesn't reset the 24 h cooldown (contract §3): a report deleted in its cooldown keeps the method locked.
+  const deletedReport = loggedIn && !earlierReport ? deletedReportFor(request.shard, method) : null;
+  const deletedLocked = deletedReport !== null && earlierState(deletedReport, now / 1000) === "cooldown";
+  const locked = earlier === "cooldown" || deletedLocked;
+  const cooldownOf = (report: Report) => GOT.cooldown(info.name, whenText(report.createdAt * 1000, now), waitText(report.nextReportAt - now / 1000));
   const loadingEarlier = loggedIn && (mine.status === "loading" || mine.status === "idle");
   const earlierView: EarlierView | null = earlierReport
     ? {
         line: GOT.yourReport(earlierReport.perHour, locked ? null : whenText(earlierReport.createdAt * 1000, now)),
-        note: locked ? GOT.cooldown(info.name, whenText(earlierReport.createdAt * 1000, now), waitText(earlierReport.nextReportAt - now / 1000)) : GOT.replaces,
+        note: locked ? cooldownOf(earlierReport) : GOT.replaces,
       }
-    : null;
+    : deletedReport && deletedLocked
+      ? { line: null, note: cooldownOf(deletedReport) }
+      : null;
 
   // ─── Account ───
   const refused = authError === "account_too_new" ? "too-new" : authError === "banned" || auth.banned ? "banned" : null;
@@ -224,6 +231,16 @@ const ReportForm = ({ request, info, authError }: { request: RateReportRequest; 
     if (was === "checking" && accountKind === "in" && document.activeElement?.tagName === "DIALOG" && finePointer()) setFocus("first");
   }, [accountKind]);
 
+  // "Import from Hypixel" opens the import dialog over this one; when it closes, focus goes to the first stat (its button may
+  // be gone: the stats aren't the defaults any more).
+  const importRequest = useHypixelImportRequest();
+  const [importing, setImporting] = useState(false);
+  useEffect(() => {
+    if (!importing || importRequest !== null) return;
+    setImporting(false);
+    setFocus("firstStat");
+  }, [importing, importRequest]);
+
   const close = () => {
     closed.current = true;
     closeRateReport();
@@ -240,6 +257,8 @@ const ReportForm = ({ request, info, authError }: { request: RateReportRequest; 
     if (!canSend) return;
     setFooterError(null);
     setPhase("sending");
+    // A pending Delete of this shard × method (its Undo time) would remove the report this one replaces in place.
+    cancelPendingDelete(request.shard, method, toasts.dismiss);
     try {
       const result = await sendReport(
         // build: the data version (fusion-data + rates.json) the client's multiplier came from, for the review.
@@ -447,7 +466,7 @@ const ReportForm = ({ request, info, authError }: { request: RateReportRequest; 
                   loadingEarlier={loadingEarlier}
                   onDelete={() => {
                     if (!earlierReport) return;
-                    deleteWithUndo(earlierReport, info.name, toast);
+                    deleteWithUndo(earlierReport, info.name, toasts);
                     setFocus("first");
                   }}
                   locked={locked}
@@ -463,7 +482,10 @@ const ReportForm = ({ request, info, authError }: { request: RateReportRequest; 
                   edited={edited}
                   provenance={provenance}
                   defaults={!edited && allDefault(prefill)}
-                  onImport={() => openHypixelImport()}
+                  onImport={() => {
+                    setImporting(true);
+                    openHypixelImport();
+                  }}
                   onReset={() => {
                     setEdits((current) => {
                       const next = { ...current };

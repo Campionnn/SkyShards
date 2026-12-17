@@ -116,8 +116,8 @@ export const MethodSection = ({
 // ─── What you got ─────────────────────────────────────────────────────────────────────────────────
 
 export interface EarlierView {
-  /** "Your report: 900/hr on 12 Dec" */
-  line: string;
+  /** "Your report: 900/hr on 12 Dec"; null after you deleted it in its cooldown (only the cooldown sentence stays). */
+  line: string | null;
   /** "A new report replaces it." or the cooldown sentence. */
   note: string;
 }
@@ -189,15 +189,17 @@ export const GotSection = ({
       )}
       {earlier && (
         <div data-earlier-report className="min-w-0 space-y-0.5">
-          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-secondary text-fg-body">
-            <span className="tabular-nums">{earlier.line}</span>
-            <span aria-hidden className="text-fg-meta">
-              ·
-            </span>
-            <LinkButton onClick={onDelete} className="pointer-coarse:min-h-11">
-              {GOT.delete}
-            </LinkButton>
-          </p>
+          {earlier.line && (
+            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-secondary text-fg-body">
+              <span className="tabular-nums">{earlier.line}</span>
+              <span aria-hidden className="text-fg-meta">
+                ·
+              </span>
+              <LinkButton onClick={onDelete} className="pointer-coarse:min-h-11">
+                {GOT.delete}
+              </LinkButton>
+            </p>
+          )}
           <p className="text-secondary text-fg-muted">{earlier.note}</p>
         </div>
       )}
