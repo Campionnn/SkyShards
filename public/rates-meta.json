@@ -1,0 +1,1182 @@
+{
+  "SHARD_ABYSSAL_LANTERN": {
+    "method": "fishing",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_ABYSSAL_MINER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_ALLIGATOR": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-05"
+  },
+  "SHARD_ANT": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_APEX_DRAGON": {
+    "method": "dungeon",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_AREITA": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_AZURE": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BADGER": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BAL": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BAMBULEAF": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BARBARIAN_DUKE_X": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BAYOU_SLUDGE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BEEHEEMOTH": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BEZAL": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BILLYGOAT": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_BIRRIES": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BITBUG": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BLACK_WIDOW": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BLOODBAT": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_BLUEBIRD": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BLUE_JAY": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BONZO": {
+    "method": "dungeon",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BRINELING": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BRUISER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_BUNBUN": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_BURNINGSOUL": {
+    "method": "slayer",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CARROT_KING": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_CAVERNFISH": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CHAMELEON": {
+    "method": "tree_gift_item",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_CHEEKY_TIKI": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CHILL": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_CHUCKWALLA": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CINDER_BAT": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_COCOALEECH": {
+    "method": "crafted",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_COD": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_CORALOT": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CRETAN_BULL": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_CRICKET": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CROCODILE": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_CROPEETLE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_CROW": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_DIVE_GHAST": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DOOMSPIRAL": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DRAGONFLY": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DREADWING": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_DRIFTLING": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DROWNED": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_DRYBARK": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DUMPSTER_DIVER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DUNG_BEETLE": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_DUPLICO": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_DUSTYBIT": {
+    "method": "critter",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_EEL": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_EMBER": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_ENDSTONE_PROTECTOR": {
+    "method": "boss",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_ENT": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_FIREFLY": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_FIREFOX": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_FIRE_EEL": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_FLAMING_SPIDER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_FLARE": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_FLIP_FLOPPER": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_FLITTER": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_FLORA": {
+    "method": "crop_analyzer",
+    "source": "hand",
+    "month": "2026-10"
+  },
+  "SHARD_FLUFFLING": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_FLY": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_FOXTROT": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_GAZER": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_GECKO": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_GEMZIE": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_GHOST": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_GIANT_ISOPOD": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_GIANT_WATER_BUG": {
+    "method": "fishing",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_GIMMIEGOLD": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_GLACITE_WALKER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_GOLDEN_GHOUL": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_GOLDOLOT": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_GRIZZLY_BEAR": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_GROUNDHOG": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HAGGARD": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HARPY": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HAWK": {
+    "method": "collection",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_HELLWISP": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-05"
+  },
+  "SHARD_HERON": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_HEWVER": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HIDEONFLOOR": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HIDEONLEAF": {
+    "method": "critter",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_HIDEONSUN": {
+    "method": "critter",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HIDEONWALL": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HIDEYHO": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HIVETHIEF": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HONEYBUG": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HONEYBUZZ": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HONEYHOG": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HONEYMITE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HONEY_BADGER": {
+    "method": "collection",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HOWLING_SPIRIT": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_HUMMINGBIRD": {
+    "method": "tree_gift_item",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_INFERNO_KOI": {
+    "method": "fishing",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_INVISIBUG": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_JOYDIVE": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_JUNE_BUG": {
+    "method": "collection",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_KADA_KNIGHT": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_KEELED_SLUG": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_KING_MINOS": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_LAPIS_ZOMBIE": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_LAVA_FLAME": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_LAVA_LEECH": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_LITTERBUG": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_LITTLEFOOT": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_LOCUST": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_LORD_JAWBUS": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_LOTUM": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-05"
+  },
+  "SHARD_LOTUS_FISH": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-05"
+  },
+  "SHARD_LUMISQUID": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_LUNAR_MOTH": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MACAW": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MAGMA_SLUG": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MANTIS_SHRIMP": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MATCHO": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MIMIC": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MINER_ZOMBIE": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MINOS_HUNTER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MINOTAUR": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_MITE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MOCHIBEAR": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MOSQUITO": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MOSSYBIT": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MOTH": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MOUNTAIN_GOAT": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_MUDWORM": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_MURKBAT": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_NESSIE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-03"
+  },
+  "SHARD_NIGHT_SQUID": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_NOZZLENOSE": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_OBSIDIAN_DEFENDER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_OSEDAX": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PACKRAT_SKULL": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-10"
+  },
+  "SHARD_PANGOLIN": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PARAGON": {
+    "method": "slayer",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PARAKEET": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PARCHED": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PEST": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PHANFLARE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_PHANPYRE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_PIRANHA": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_POLARIS": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_POLLENDART": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_POWER_DRAGON": {
+    "method": "dungeon",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_PRAYING_MANTIS": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PRIMORDIAL": {
+    "method": "slayer",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_PRINCE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_PUCK": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_QUEEN_ANT": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_QUEEN_BEE": {
+    "method": "honeyhive",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_RABBIT_CAT": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_RABBIT_GODMOTHER": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_RABBIT_MAFIOSO": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_RABBIT_NEIGHBOR": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_RAINBUG": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_RAIN_SLIME": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_RAT": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_RED_PANDA": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_REVENANT": {
+    "method": "slayer",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_ROCKMITE": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SALMON": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SCARF": {
+    "method": "dungeon",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SCATHA": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SCRAPPY": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SEAGULL": {
+    "method": "collection",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SEA_ARCHER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SEA_EMPEROR": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SEA_SHINE": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-05"
+  },
+  "SHARD_SEA_WITCH": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_SEER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SEPIALOT": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SHELLWISE": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-11"
+  },
+  "SHARD_SHINYFISH": {
+    "method": "star_bait",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SHRIEKY_TIKI": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SHUDDERSQUID": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SHYWORM": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SILENTDEPTH": {
+    "method": "fishing",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SILKBREEZE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SKELETOR": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SNEAKY_TIKI": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SNOOZLE": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SOLAR": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SOLSNATCHER": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SOUL_OF_THE_ALPHA": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SPARROW": {
+    "method": "collection",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SPECIAL_ZEALOT": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SPHINX": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_SPIKE": {
+    "method": "net",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_SPRAWL": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_STAG_BEETLE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_STAR_SENTRY": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_STINGRAY": {
+    "method": "fishing",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_STONEWORM": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_STRIDER_SURFER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-11"
+  },
+  "SHARD_STRONGARM": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_SYCOPHANT": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_TADGANG": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_TANK_ZOMBIE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_TAURUS": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_TEPID": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_TERMITE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TEWTIL": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_THORN": {
+    "method": "dungeon",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_THUNDER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_THYST": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_TIMESTALK_CLONE": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TIMIL": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TITANOBOA": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2025-11"
+  },
+  "SHARD_TORRID": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TREASURE_HOARDER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TREEFROG": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_TROODON": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_VERDANT": {
+    "method": "trap",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_VIPER": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2025-10"
+  },
+  "SHARD_VORACIOUS_SPIDER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_VULTURE": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_WATER_HYDRA": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_WATER_SNAKE": {
+    "method": "net",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_WETWING": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_WIKI_TIKI": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_WITHER_SPECTER": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_WOLVERINE": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_WOODCHUCKER": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-08"
+  },
+  "SHARD_WOODLOUSE": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_WOODPECKER": {
+    "method": "shop",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_WUMPA": {
+    "method": "safari",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_XYZ": {
+    "method": "lasso",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_YOG": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_ZEALOT": {
+    "method": "black_hole",
+    "source": "hand",
+    "month": "2025-07"
+  },
+  "SHARD_ZOMBIE_SOLDIER": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  },
+  "SHARD_ZOMBUDDY": {
+    "method": "charm",
+    "source": "hand",
+    "month": "2026-07"
+  }
+}
