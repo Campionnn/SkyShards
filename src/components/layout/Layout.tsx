@@ -6,6 +6,7 @@ import { GreenhouseCallout } from "./GreenhouseCallout";
 import { useFirstRunPending } from "../../features/profile";
 import { ManageInventoryHost } from "../../features/profile/ManageInventoryHost";
 import { ImportHost } from "../../features/import/HypixelImportHost";
+import { RateReportHost } from "../../features/rates/RateReportHost";
 import { dismissGreenhousePromo, isGreenhousePromoDismissed } from "../../utilities";
 import { useBottomAdInset } from "../../hooks";
 import { DISCORD_PATH } from "../../seo/routes";
@@ -88,6 +89,8 @@ export const Layout = () => {
       {/* The header chip's Manage Inventory on pages without their own (the calculator opens its own). */}
       <ManageInventoryHost />
       <ImportHost />
+      {/* "Report your rate" (D16): lazy; reopens after a Discord login with the draft. */}
+      <RateReportHost />
 
       {/* One wrapping line: credit on the left, links on the right, on the same frame as the header. */}
       <footer className="mt-10 border-t border-line px-1 lg:px-4">
