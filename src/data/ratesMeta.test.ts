@@ -1,5 +1,50 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { formatRatesMeta } from "../features/rates/reviewFormat";
+import { loadDefaultRates, loadFusionJson, PUBLIC_DIR } from "../test/fixtures";
 import { monthLabel, parseRatesMeta, rateSourceText } from "./ratesMeta";
+import { SHARD_SOURCES } from "./shardSources";
+
+describe("public/rates-meta.json matches rates.json", () => {
+  const text = readFileSync(PUBLIC_DIR + "rates-meta.json", "utf8");
+  const raw = JSON.parse(text) as Record<string, unknown>;
+  const meta = parseRatesMeta(raw);
+  const fusion = loadFusionJson();
+  const rates = loadDefaultRates();
+  /** Internal ids with a rates.json rate > 0 and a SHARD_SOURCES entry: the ids that need a meta entry. */
+  const rated = Object.entries(fusion.shards)
+    .filter(([id, shard]) => (rates[id] ?? 0) > 0 && SHARD_SOURCES[shard.internal_id])
+    .map(([, shard]) => shard.internal_id)
+    .sort();
+
+  it("has an entry for every rated shard and nothing else", () => {
+    const missing = rated.filter((internalId) => !meta[internalId]);
+    expect(
+      missing,
+      "rates.json rates without a public/rates-meta.json entry: add {method, source, month} for each " +
+        '(a hand-set rate: "source": "hand" and this month; `scripts/rate-review.ts --apply` writes reported ones)',
+    ).toEqual([]);
+    const orphans = Object.keys(raw).filter((internalId) => !rated.includes(internalId));
+    expect(orphans, "public/rates-meta.json entries for shards without a rates.json rate > 0 or a SHARD_SOURCES entry: remove them").toEqual([]);
+  });
+
+  it("every entry is well-formed, names the shard's rateMethod and isn't dated in the future", () => {
+    expect(
+      Object.keys(raw).filter((internalId) => !meta[internalId]),
+      "malformed entries (see RateMetaEntry in data/ratesMetaFile.ts)",
+    ).toEqual([]);
+    const wrongMethod = Object.entries(meta)
+      .filter(([internalId, entry]) => SHARD_SOURCES[internalId] && entry.method !== SHARD_SOURCES[internalId].rateMethod)
+      .map(([internalId, entry]) => `${internalId}: ${entry.method} ≠ ${SHARD_SOURCES[internalId].rateMethod}`);
+    expect(wrongMethod, "a reclassified rateMethod (shardSources.ts) must update its rates-meta.json method too").toEqual([]);
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    expect(Object.entries(meta).filter(([, entry]) => entry.month > thisMonth)).toEqual([]);
+  });
+
+  it("is written in the review script's format (sorted, 2-space, trailing newline)", () => {
+    expect(text).toBe(formatRatesMeta(meta));
+  });
+});
 
 describe("rates-meta.json entries", () => {
   it("keeps good entries and leaves malformed ones out", () => {
