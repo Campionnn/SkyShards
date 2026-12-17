@@ -12,13 +12,23 @@ import { CALLBACK_TEXT, callbackView } from "./callbackView";
  * to where the login started (replacing this page in the history); the report dialog reopens there from its draft, which
  * this page never touches. The fragment is always cleared from the address bar. noindex (static HTML and while shown).
  */
+/**
+ * The fragment the login came back with. index.html's first inline script moves it out of the address bar into
+ * `window.__ssAuthHash` before analytics and the ad scripts load (they read location.href; Prebid sends it to ad
+ * exchanges), so the token is never visible to them. Read here (pure: StrictMode may call a state initializer twice),
+ * dropped by the effect below.
+ */
+type AuthHashWindow = Window & { __ssAuthHash?: string };
+const authHash = (): string => (window as AuthHashWindow).__ssAuthHash ?? window.location.hash;
+
 export const AuthCallbackPage = () => {
   const navigate = useNavigate();
-  const [view] = useState(() => callbackView(typeof window === "undefined" ? null : parseAuthHash(window.location.hash)));
+  const [view] = useState(() => callbackView(typeof window === "undefined" ? null : parseAuthHash(authHash())));
   usePageHead({ title: null, canonical: null, noindex: true });
 
   useEffect(() => {
-    // Never leave a token (or an error code) in the address bar or the history.
+    // Never leave a token (or an error code) in the address bar, the history or a global.
+    delete (window as AuthHashWindow).__ssAuthHash;
     if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
   }, []);
 

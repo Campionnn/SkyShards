@@ -7,6 +7,18 @@
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin />
 
+    <!--
+      The Discord login (rate reports) comes back to /auth/callback#token=…: the fragment leaves the address before any
+      analytics or ad script can read location.href. The page (src/features/auth/AuthCallbackPage.tsx) reads it from
+      window.__ssAuthHash. Keep this first: it must run before the scripts below.
+    -->
+    <script>
+      if (/\/auth\/callback\/?$/.test(location.pathname) && location.hash) {
+        window.__ssAuthHash = location.hash;
+        history.replaceState(history.state, "", location.pathname + location.search);
+      }
+    </script>
+
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=GT-5R3XB2C7"></script>
     <script>
