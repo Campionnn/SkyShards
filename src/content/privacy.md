@@ -1,6 +1,6 @@
 # Privacy Policy
 
-<!-- updated: 2026-12-15 -->
+<!-- updated: 2026-12-16 -->
 <!-- One source for /privacy-policy (the app) and dist/client-privacy-policy.html (the standalone page advertisers are
      linked to, written at build). Keep the Mediavine section word for word: it is Mediavine's required text (Ver 1.1). -->
 
@@ -10,7 +10,7 @@ SkyShards (skyshards.com) is a fan-made tool for Hypixel SkyBlock and is not aff
 
 - **No personal information** is collected just from browsing or using the calculators and tools.
 - We use Google Analytics to count page views and see which pages and features are used, so we know what to improve. Google Analytics uses cookies; see [Google's privacy policy](https://policies.google.com/privacy).
-- No account or login is required, except to submit, edit, delete or report flows on the Flow Leaderboard (see below).
+- No account or login is required, except to submit, edit, delete or report flows on the Flow Leaderboard, or to report a rate (see below).
 
 ## What Stays in Your Browser {#local-storage}
 
@@ -27,17 +27,18 @@ SkyShards (skyshards.com) is a fan-made tool for Hypixel SkyBlock and is not aff
 - The server keeps Hypixel's answer in memory for about a minute, so switching profiles doesn't ask Hypixel again, and does not store it. Like every request, the import appears in the server's request logs.
 - What you import (stats, shards, attributes, the username and profile name) is saved only in your browser's local storage. "Clear all" in Manage Inventory, or clearing your site data, removes it.
 
-## Flow Leaderboard & Discord Login {#flow-leaderboard}
+## Discord Login: Flow Leaderboard and Rate Reports {#flow-leaderboard}
 
-The Flow Leaderboard on the Greenhouse site lets you submit simulator flows to be verified and ranked. Submitting, editing, deleting and reporting flows requires logging in with Discord. Viewing the leaderboard does not.
+One Discord login serves both SkyShards sites: the Flow Leaderboard on the Greenhouse site, where you submit simulator flows to be verified and ranked, and rate reports here ("Report your rate" on a shard), where you tell us how many shards you got. Submitting, editing, deleting and reporting flows, and sending rate reports, require logging in with Discord. Viewing the leaderboard or a shard does not.
 
 - **Login:** we use Discord OAuth with the `identify` scope only. We receive your public Discord profile: user ID, username, display name and avatar. We do **not** receive your email address, servers, friends or messages. We use your account creation date, which is part of your Discord ID, to require a minimum account age.
 - **What we store:** your Discord ID, username, display name, avatar, and the times you first and last logged in. If an account is banned, we also keep the ban and its reason.
-- **What is public:** each submitted flow is shown with its title, description, layout and results, and with your Discord username, display name and avatar as its author. Anything you write in a title or description is public, so do not put personal information in it.
+- **What is public:** each submitted flow is shown with its title, description, layout and results, and with your Discord username, display name and avatar as its author. Anything you write in a title or description is public, so do not put personal information in it. For rate reports, only how many players reported each shard is public, never your name or your numbers.
+- **Rate reports:** a report stores the shard, the hunting method, what you entered (the shards and the time, or your rate per hour), the stats you entered for it, when you sent it, and a one-way hash of your IP address. The hash is kept for 30 days and used only to tell when several accounts report from the same place. Reports change the calculator's rates only after we have reviewed many players' reports.
 - **Verification:** our server re-runs your flow in the simulator and keeps item counts and statistics, not personal data.
-- **Abuse prevention:** we keep the times of your submissions to rate-limit them, the reports you file or receive (with the reason given), and moderation actions such as hiding or deleting a flow or banning an account.
-- **In your browser:** after logging in, a login token is stored in your browser's local storage so you stay signed in. Logging out removes it. You can also clear it by clearing your site data.
-- **Your choices:** you can delete your own flows at any time. To have your account record removed as well, contact us (see Contact below) and we will remove your account and flows. Your Discord data is also governed by [Discord's privacy policy](https://discord.com/privacy).
+- **Abuse prevention:** we keep the times of your submissions and rate reports to rate-limit them, the reports you file or receive (with the reason given), and moderation actions such as hiding or deleting a flow, hiding a rate report, muting an account's rate reports or banning an account. A ban applies to both sites.
+- **In your browser:** after logging in, a login token is stored in your browser's local storage so you stay signed in. Logging out removes it. You can also clear it by clearing your site data. A rate report you haven't sent yet is kept in your browser's session storage while you log in.
+- **Your choices:** you can delete your own flows and rate reports at any time. To have your account record removed as well, contact us (see Contact below) and we will remove your account, flows and rate reports. Your Discord data is also governed by [Discord's privacy policy](https://discord.com/privacy).
 
 ## Ko-fi Support {#ko-fi}
 
