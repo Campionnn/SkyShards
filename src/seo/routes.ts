@@ -77,6 +77,14 @@ export const SITE_ROUTES: SiteRoute[] = [
     description: "The SkyShards privacy policy.",
     indexed: false,
   },
+  {
+    // Where the Discord login (SkyShards-API, rate reports D16) comes back: it stores the token and returns at once. The
+    // static page is noindex and out of the sitemap; the page also sets noindex while shown.
+    path: "/auth/callback",
+    title: "Logging in | SkyShards",
+    description: "Finishes a Discord login on SkyShards.",
+    indexed: false,
+  },
 ];
 
 /** The tab title of a path that is no page. */

@@ -2,7 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { isAbsolute, relative, resolve } from "path";
+import { dirname, isAbsolute, relative, resolve } from "path";
 import { parseMarkdown } from "./src/content/markdown";
 import { SITE_ROUTES, SITE_URL, buildRedirects } from "./src/seo/routes";
 import { pngSize, routeCards, shardCards, shardEmbedFacts, shardIconPath } from "./src/seo/embeds";
@@ -47,7 +47,11 @@ const staticPagesPlugin = (dataVersion: string) => ({
     const contentFiles = new Set(content.files.map((page) => page.file));
     const pages = buildRoutePages(template, SITE_URL, bodies, cards).filter((page) => !contentFiles.has(page.file) && !existsSync(resolve(dist, page.file)));
     const standalone = content.files.map((page) => ({ ...page, html: setComponentEmbed(page.html, cards.get(new URL(page.url).pathname)) }));
-    for (const page of [...pages, ...standalone]) writeFileSync(resolve(dist, page.file), page.html);
+    for (const page of [...pages, ...standalone]) {
+      // A route below a folder (/auth/callback → auth/callback.html) needs its folder first.
+      mkdirSync(dirname(resolve(dist, page.file)), { recursive: true });
+      writeFileSync(resolve(dist, page.file), page.html);
+    }
     writeFileSync(resolve(dist, "index.html"), buildHomePage(template, cards.get("/")));
     // One page per shard (/shards/<slug>).
     const shardPages = buildShardPages(template, shards, bodies, shardCards(shardFacts, shards, iconSize));

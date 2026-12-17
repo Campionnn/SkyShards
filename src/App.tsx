@@ -20,6 +20,8 @@ const PrivacyPage = lazy(() => import("./features/content/PrivacyPage").then((m)
 const NotFoundPage = lazy(() => import("./features/content/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const DiscordRedirect = lazy(() => import("./pages/DiscordRedirect").then((m) => ({ default: m.DiscordRedirect })));
 const ShardPage = lazy(() => import("./features/shard/ShardPage").then((m) => ({ default: m.ShardPage })));
+// The Discord login's return page (D16 rate reports): noindex, not in the sitemap.
+const AuthCallbackPage = lazy(() => import("./features/auth/AuthCallbackPage").then((m) => ({ default: m.AuthCallbackPage })));
 const SharedCalculatorPage = lazy(() => import("./features/share/SharedCalculatorPage").then((m) => ({ default: m.SharedCalculatorPage })));
 
 const LoadingSpinner = () => (
@@ -63,6 +65,8 @@ const PAGES: Array<{ path?: string; Page: LazyExoticComponent<ComponentType> }> 
   { path: "privacy-policy", Page: PrivacyPage },
   // Advertisers' link: on Cloudflare the standalone page written from privacy.md is served; in the app, the same page.
   { path: "client-privacy-policy", Page: PrivacyPage },
+  // Where SkyShards-API's Discord login comes back (#token=… or #auth_error=…): stores the token and returns.
+  { path: "auth/callback", Page: AuthCallbackPage },
 ];
 
 const pageRoutes: RouteObject[] = PAGES.map(({ path, Page }) => {

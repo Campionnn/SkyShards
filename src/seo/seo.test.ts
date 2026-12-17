@@ -64,6 +64,24 @@ describe("route pages", () => {
   it("marks non-indexed routes noindex", () => {
     expect(pages.find((p) => p.file === "client-privacy-policy.html")!.html).toContain('content="noindex, follow"');
   });
+
+  it("keeps the Discord login's return page (/auth/callback) noindex, in its own folder, and out of the sitemap", () => {
+    expect(SITE_ROUTES.find((r) => r.path === "/auth/callback")).toMatchObject({ title: "Logging in | SkyShards", indexed: false });
+    expect(titleForPath("/auth/callback")).toBe("Logging in | SkyShards");
+    const page = pages.find((p) => p.file === "auth/callback.html")!;
+    expect(page.html).toContain('<meta name="robots" content="noindex, follow" />');
+    expect(page.html).toContain("<title>Logging in | SkyShards</title>");
+    // The build lists only indexed routes (and the shard pages) in sitemap.xml, and makes a nested page's folder first.
+    const viteConfig = readFileSync(resolve(__dirname, "../../vite.config.ts"), "utf-8");
+    expect(viteConfig).toContain("SITE_ROUTES.filter((route) => route.indexed)");
+    expect(viteConfig).toContain("mkdirSync(dirname(resolve(dist, page.file)), { recursive: true })");
+    const sitemap = buildSitemap(
+      SITE_ROUTES.filter((route) => route.indexed).map((route) => `https://example.com${route.path}`),
+      "2026-01-01T00:00:00+00:00",
+    );
+    expect(sitemap).not.toContain("/auth/callback");
+    expect(sitemap).not.toContain("/client-privacy-policy");
+  });
 });
 
 describe("routes", () => {
