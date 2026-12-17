@@ -775,6 +775,10 @@ exports[`saved data fixtures > shard_id_map.v2026-12-06.json > loads without wri
 
 exports[`saved data fixtures > shard_id_map.wrong-types.json > loads without writing 1`] = `null`;
 
+exports[`saved data fixtures > skyshards_auth_token.hand-edited.json > loads without writing 1`] = `null`;
+
+exports[`saved data fixtures > skyshards_auth_token.v2026-12-17-login.json > loads without writing 1`] = `"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOTAwMDAwMDAwMDAwMDAwMDEiLCJuYW1lIjoiS2U1byIsImF2YXRhciI6bnVsbCwiaWF0IjoxNzk3NDc5MzI5LCJleHAiOjE4MDAwNzEzMjl9.Zml4dHVyZTogbm90IHNpZ25lZCB3aXRoIGFueSByZWFsIHNlY3JldA"`;
+
 exports[`saved data fixtures > skyshards_profile_type.normal.json > loads without writing 1`] = `"normal"`;
 
 exports[`saved data fixtures > skyshards_profile_type.v2025-08-13-ironman.json > loads without writing 1`] = `"ironman"`;

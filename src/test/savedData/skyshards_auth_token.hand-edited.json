@@ -1,0 +1,6 @@
+{
+  "key": "skyshards_auth_token",
+  "build": "hand-edited",
+  "notes": "Not a JWT (a quoted JSON string, as a hand edit or another tool might leave it): reads as logged out, and loading never rewrites or removes it.",
+  "raw": "\"eyJhbGciOiJIUzI1NiJ9.e30.c2ln\""
+}

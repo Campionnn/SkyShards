@@ -10,6 +10,7 @@ import {
   getSaveEnabled,
   isFirstVisit,
   isGreenhousePromoDismissed,
+  loadAuthToken,
   loadCalculatorTargets,
   loadClosedSettings,
   loadCustomPrices,
@@ -30,6 +31,7 @@ import {
   loadTreeExportOptions,
   loadTreeView,
   loadUseInventory,
+  saveAuthToken,
   saveCalculatorTargets,
   saveClosedSettings,
   saveCustomPrices,
@@ -211,6 +213,13 @@ const ADAPTERS: Record<string, Adapter> = {
     load: () => ({ seen: loadGreenhousePromoSeen(), dismissed: isGreenhousePromoDismissed() }),
     save: (state) => {
       if ((state as { dismissed: boolean }).dismissed) dismissGreenhousePromo();
+    },
+  },
+  // The Discord login's token (features/auth, D16): the bare JWT; anything else loads as logged out (null, never written).
+  skyshards_auth_token: {
+    load: loadAuthToken,
+    save: (token) => {
+      if (typeof token === "string") saveAuthToken(token);
     },
   },
   tree_export_options: { load: loadTreeExportOptions, save: (options) => saveTreeExportOptions(options as TreeExportOptions) },

@@ -419,6 +419,25 @@ export const loadGreenhousePromoSeen = (): string | null => greenhouseSeenSlot.r
 export const isGreenhousePromoDismissed = (): boolean => greenhouseSeenSlot.read() === GREENHOUSE_PROMO_VERSION;
 export const dismissGreenhousePromo = (): void => greenhouseSeenSlot.write(GREENHOUSE_PROMO_VERSION);
 
+/** A JWT's three base64url parts: anything else in the slot reads as logged out. */
+const AUTH_TOKEN_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const isAuthToken = (token: string): boolean => token.length <= 4096 && AUTH_TOKEN_RE.test(token);
+
+/**
+ * The Discord login's token (D16 rate reports, features/auth): the 30-day JWT SkyShards-API mints for the leaderboard's
+ * login (one account with Greenhouse), stored bare. Greenhouse keeps its own copy under its own key on its own origin.
+ */
+const authTokenSlot = createStorageSlot<string | null>("skyshards_auth_token", {
+  label: "login token",
+  fallback: () => null,
+  serialize: (token) => token ?? "",
+  deserialize: (raw) => (isAuthToken(raw) ? raw : null),
+});
+export const loadAuthToken = (): string | null => authTokenSlot.read();
+/** Stores a token; something that isn't one logs out instead. */
+export const saveAuthToken = (token: string): void => (isAuthToken(token) ? authTokenSlot.write(token) : authTokenSlot.clear());
+export const clearAuthToken = (): void => authTokenSlot.clear();
+
 export type ProfileType = "ironman" | "normal";
 
 const profileTypeSlot = createStorageSlot<ProfileType>("skyshards_profile_type", {

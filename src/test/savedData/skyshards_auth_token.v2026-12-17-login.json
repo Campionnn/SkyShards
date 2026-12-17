@@ -1,0 +1,6 @@
+{
+  "key": "skyshards_auth_token",
+  "build": "S8b (2026-12-17) Discord login for rate reports",
+  "notes": "Written by features/auth setToken after the API's login callback: the bare 30-day JWT (header.payload.signature, base64url), not JSON. This one is a fixture made by hand (Ke5o, not signed with any real secret); a real token has the same shape.",
+  "raw": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxOTAwMDAwMDAwMDAwMDAwMDEiLCJuYW1lIjoiS2U1byIsImF2YXRhciI6bnVsbCwiaWF0IjoxNzk3NDc5MzI5LCJleHAiOjE4MDAwNzEzMjl9.Zml4dHVyZTogbm90IHNpZ25lZCB3aXRoIGFueSByZWFsIHNlY3JldA"
+}
