@@ -38,7 +38,7 @@ One Discord login serves both SkyShards sites: the Flow Leaderboard on the Green
 - **Verification:** our server re-runs your flow in the simulator and keeps item counts and statistics, not personal data.
 - **Abuse prevention:** we keep the times of your submissions and rate reports to rate-limit them, the reports you file or receive (with the reason given), and moderation actions such as hiding or deleting a flow, hiding a rate report, muting an account's rate reports or banning an account. A ban applies to both sites.
 - **In your browser:** after logging in, a login token is stored in your browser's local storage so you stay signed in. Logging out removes it. You can also clear it by clearing your site data. A rate report you haven't sent yet is kept in your browser's session storage while you log in.
-- **Your choices:** you can delete your own flows and rate reports at any time. To have your account record removed as well, contact us (see Contact below) and we will remove your account, flows and rate reports. Your Discord data is also governed by [Discord's privacy policy](https://discord.com/privacy).
+- **Your choices:** you can delete your own flows at any time, and your rate reports: a deleted report stops counting at once, and its record is kept only to enforce the report limits until you ask us to remove your data. To have your account record removed as well, contact us (see Contact below) and we will remove your account, flows and rate reports. Your Discord data is also governed by [Discord's privacy policy](https://discord.com/privacy).
 
 ## Ko-fi Support {#ko-fi}
 
