@@ -1,7 +1,7 @@
 import type { AcquisitionMethod } from "../../data/shardSourceTypes";
 import { SHARD_SOURCES } from "../../data/shardSources";
 import { MAX_HUNTING_FORTUNE, MAX_SAFARI_HUNTING_FORTUNE, type RateShard } from "../../services/rateModel";
-import { isFarFromToday, reportMethods, reportMultiplier, type ReportStats } from "./reportModel";
+import { isFarFromToday, reportMethods, reportMultiplier, todayBaseFor, type ReportStats } from "./reportModel";
 
 /*
  * The owner's review of "Report my rate" reports (D16 phase C, docs/revamp/rate-reports.md §3–§4,
@@ -426,7 +426,8 @@ export const buildReview = ({ reports, shards, rates, today, cutoffs = [], since
           mismatch: !(clientMultiplier > 0) || Math.abs(multiplier / clientMultiplier - 1) > REVIEW_RULES.multiplierTolerance,
           base,
           createdAt: report.createdAt,
-          far: isFarFromToday(base, today),
+          // Only against the base rate's own method: another method has no base today.
+          far: isFarFromToday(base, todayBaseFor(internalId, method, today)),
           flag: null,
         };
       })

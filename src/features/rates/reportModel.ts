@@ -160,6 +160,13 @@ export const measurementProblem = (m: Measurement): string | null => {
 /** The base a report counts as: measured per hour ÷ M. */
 export const baseOf = (perHour: number, multiplier: number): number => perHour / multiplier;
 
-/** A base more than REPORT_LIMITS.farFactor× away from today's is kept but flagged. */
-export const isFarFromToday = (base: number, todayBase: number): boolean =>
-  todayBase > 0 && Number.isFinite(base) && (base > todayBase * REPORT_LIMITS.farFactor || base * REPORT_LIMITS.farFactor < todayBase);
+/**
+ * Today's base a report for `method` is compared with: the rates.json base, but only for the method it was measured
+ * with. Another method has no base today (Ghost by Charm runs ~20× below its black-hole base), so null: never "far".
+ */
+export const todayBaseFor = (internalId: string, method: AcquisitionMethod, defaultRate: number | undefined): number | null =>
+  SHARD_SOURCES[internalId]?.rateMethod === method && defaultRate !== undefined && defaultRate > 0 ? defaultRate : null;
+
+/** A base more than REPORT_LIMITS.farFactor× away from today's is kept but flagged. No base today (null): never far. */
+export const isFarFromToday = (base: number, todayBase: number | null): boolean =>
+  todayBase !== null && todayBase > 0 && Number.isFinite(base) && (base > todayBase * REPORT_LIMITS.farFactor || base * REPORT_LIMITS.farFactor < todayBase);

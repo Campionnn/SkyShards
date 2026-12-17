@@ -14,6 +14,7 @@ import {
   reportMethods,
   reportMultiplier,
   statsFromParams,
+  todayBaseFor,
   type ReportStats,
 } from "./reportModel";
 
@@ -130,5 +131,14 @@ describe("measurements", () => {
     expect(isFarFromToday(42, 850)).toBe(true);
     expect(isFarFromToday(173, 850)).toBe(false);
     expect(isFarFromToday(173, 0)).toBe(false);
+    expect(isFarFromToday(42, null)).toBe(false);
+  });
+
+  it("compares only with the base rate's own method: another method has no base today", () => {
+    const ghost = byName("Ghost");
+    expect(todayBaseFor(ghost.internal_id, "black_hole", ghost.rate)).toBe(ghost.rate);
+    expect(todayBaseFor(ghost.internal_id, "charm", ghost.rate)).toBeNull();
+    // An honest Ghost Charm report (~40/hr base) is not "far" from the black-hole base.
+    expect(isFarFromToday(40, todayBaseFor(ghost.internal_id, "charm", ghost.rate))).toBe(false);
   });
 });
