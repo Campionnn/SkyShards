@@ -18,7 +18,7 @@ exports[`Bazaar Flipper II: 1 % tax > chains (top 10) 1`] = `
 
 exports[`Bazaar Flipper II: 1 % tax > farmFusions (top 10) 1`] = `
 [
-  "farmFusions: 188576 rows, 474 shown, sorted by gainPerHour desc (tax 1 %, share 0.1)",
+  "farmFusions: 189140 rows, 474 shown, sorted by gainPerHour desc (tax 1 %, share 0.1)",
   "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 13722.5, value 497937.13, gain 137677.41, vol 30.065476, fusions/h 3.0065476, gain/h 413933.68, spread 0.51637767",
   "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 14032.5, value 497937.13, gain 137367.41, vol 30.065476, fusions/h 3.0065476, gain/h 413001.65, spread 0.51637767",
   "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 346537.22, buyCost 16487.5, value 497937.13, gain 134912.41, vol 30.065476, fusions/h 3.0065476, gain/h 405620.58, spread 0.91425752",
@@ -123,7 +123,7 @@ exports[`Derpy's QUAD TAXES: 1.25 % × 4 > chains (top 10) 1`] = `
 
 exports[`Derpy's QUAD TAXES: 1.25 % × 4 > farmFusions (top 10) 1`] = `
 [
-  "farmFusions: 188576 rows, 428 shown, sorted by gainPerHour desc (tax 5 %, share 0.1)",
+  "farmFusions: 189140 rows, 428 shown, sorted by gainPerHour desc (tax 5 %, share 0.1)",
   "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 13722.5, value 477818.46, gain 131560.24, vol 30.065476, fusions/h 3.0065476, gain/h 395542.13, spread 0.51637767",
   "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 14032.5, value 477818.46, gain 131250.24, vol 30.065476, fusions/h 3.0065476, gain/h 394610.1, spread 0.51637767",
   "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 332535.72, buyCost 16487.5, value 477818.46, gain 128795.24, vol 30.065476, fusions/h 3.0065476, gain/h 387229.02, spread 0.91425752",
@@ -275,7 +275,7 @@ exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > chains (t
 
 exports[`defaults: instant buy, instant sell, 1.25 % tax, 10 % share > farmFusions (top 25) 1`] = `
 [
-  "farmFusions: 188576 rows, 472 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
+  "farmFusions: 189140 rows, 472 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
   "5 Verdant + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 13722.5, value 496679.72, gain 137295.09, vol 30.065476, fusions/h 3.0065476, gain/h 412784.21, spread 0.51637767",
   "5 Cod + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 14032.5, value 496679.72, gain 136985.09, vol 30.065476, fusions/h 3.0065476, gain/h 411852.18, spread 0.51637767",
   "5 Salmon + 2 Goldolot (farmed) -> 1 Torrid (R95): farm/h 24, sellValue 345662.13, buyCost 16487.5, value 496679.72, gain 134530.09, vol 30.065476, fusions/h 3.0065476, gain/h 404471.11, spread 0.91425752",
@@ -464,7 +464,7 @@ exports[`patient: buy order, sell offer > chains (top 25) 1`] = `
 
 exports[`patient: buy order, sell offer > farmFusions (top 10) 1`] = `
 [
-  "farmFusions: 189137 rows, 2713 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
+  "farmFusions: 189703 rows, 2713 shown, sorted by gainPerHour desc (tax 1.25 %, share 0.1)",
   "5 Ghost + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 22507, value 310178.49, gain 111294.11, vol 341.02381, fusions/h 17.05119, gain/h 1897697.2, spread 0.89296663",
   "5 Howling Spirit + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 28500, value 310178.49, gain 105301.11, vol 341.02381, fusions/h 17.05119, gain/h 1795509.4, spread 0.50108099",
   "5 Miner Zombie + 5 Hideonsun (farmed) -> 2 Hideoncave (U7): farm/h 168, sellValue 176377.38, buyCost 31008.5, value 310178.49, gain 102792.61, vol 341.02381, fusions/h 17.05119, gain/h 1752736.5, spread 0.50108099",
@@ -616,14 +616,14 @@ exports[`sorting by any column (defaults, no filters) > farmFusions 1`] = `
 [
   "output: desc R84|C1|R81|1|R81, R84|C2|R81|1|R81, R84|C3|R81|1|R81 | asc R23|C1|R11|1|R11, R23|C2|R11|1|R11",
   "farmRate: desc C2|C11|U1|2|C11, C2|C11|U2|2|C11, C2|C11|U3|2|C11 | asc C1|C4|E46|2|E46, C1|C7|E46|2|E46",
-  "sellValue: desc R31|R25|R25|1|R25, C1|C4|R25|2|R25, C1|C7|R25|2|R25 | asc C1|C4|L49|2|L49, C1|C7|L49|2|L49",
+  "sellValue: desc R31|R25|R25|1|R25, C1|C4|R25|2|R25, C1|C7|R25|2|R25 | asc C1|C4|L49|2|L49, C1|C4|L51|2|L51",
   "boughtCost: desc C1|C4|L42|2|C4, C1|C7|L42|2|C7, C1|C10|L42|2|C10 | asc C7|C4|C4|1|C4, C8|C5|C5|1|C5",
   "revenue: desc L44|L21|L41|2|L21, L36|L15|L30|2|L30, L35|U79|E49|2|U79 | asc C14|C1|C11|1|C11, C14|C2|C11|1|C11",
   "gain: desc L13|E13|E37|2|E13, R65|U49|U49|2|U49, R34|R76|E39|2|R76 | asc R31|R25|L42|1|R25, R1|R25|L42|2|R25",
   "volume: desc E33|C5|E27|1|E27, E33|C11|E27|1|E27, E33|C12|E27|1|E27 | asc U85|U82|L4|1|U82, U85|U82|L4|1|L4",
   "fusionsPerHour: desc E39|E26|E33|1|E33, C12|C9|E26|1|C9, E39|C36|E33|1|E33 | asc E58|E46|E46|1|E46, C1|C4|E46|2|E46",
   "gainPerHour: desc U71|C11|U68|1|U68, U71|C5|U68|1|U68, U71|C29|U68|1|U68 | asc R97|R95|L4|1|R95, R31|U73|R25|1|R25",
-  "maxSpread: desc C1|C4|L49|2|L49, C1|C7|L49|2|L49, C1|C10|L49|2|L49 | asc E27|U57|E24|1|U57, E27|U57|E24|1|E24",
+  "maxSpread: desc C1|C4|L49|2|L49, C1|C4|L51|2|L51, C1|C7|L49|2|L49 | asc E27|U57|E24|1|U57, E27|U57|E24|1|E24",
 ]
 `;
 

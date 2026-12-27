@@ -19,7 +19,7 @@ exports[`which shards each modifier touches > Hunting Fortune 100 1`] = `
 }
 `;
 
-exports[`which shards each modifier touches > Hunting Fortune skips these farmable shards (NO_FORTUNE_SHARDS) 1`] = `"C19 C22 C37 C38 C41 C42 C46 C49 U4 U16 U21 U28 U42 U43 U45 U46 U47 U48 U49 U51 U52 U53 U55 U57 U58 U61 U64 U70 U73 U76 U82 U85 U106 R19 R25 R27 R37 R40 R45 R53 R61 R66 R67 R69 R72 R73 R74 R75 R76 R77 R78 R79 R80 R82 R86 R87 R94 E25 E45 E46 E48 E49 E51 E54 E57 L4 L9 L21 L22 L30 L33 L45 L46 L49 L52 L54 L60"`;
+exports[`which shards each modifier touches > Hunting Fortune skips these farmable shards (NO_FORTUNE_SHARDS) 1`] = `"C19 C22 C37 C38 C41 C42 C46 C49 U4 U16 U21 U28 U42 U43 U45 U46 U47 U48 U49 U51 U52 U53 U55 U57 U58 U61 U64 U70 U73 U76 U82 U85 U106 R19 R25 R27 R37 R40 R45 R53 R61 R66 R67 R69 R72 R73 R74 R75 R76 R77 R78 R79 R80 R82 R86 R87 R94 E25 E45 E46 E48 E49 E51 E54 E57 L4 L9 L21 L22 L30 L33 L45 L46 L49 L51 L52 L54 L60"`;
 
 exports[`which shards each modifier touches > King Cobra 10 on Hunting Fortune 100 (black-hole fortune bonus) 1`] = `
 {
