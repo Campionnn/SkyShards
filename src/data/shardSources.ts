@@ -273,6 +273,7 @@ export const SHARD_SOURCES: Readonly<Record<string, ShardSource>> = {
   SHARD_COCOALEECH: { rateMethod: "crafted" },
   SHARD_TITANOBOA: { rateMethod: "charm", alsoFrom: ["trap"], charmGuaranteed: true },
   SHARD_RAINBUG: { rateMethod: "safari" },
+  SHARD_PACKMASTER: { rateMethod: "slayer" },
   SHARD_FLORA: { rateMethod: "crop_analyzer" },
   SHARD_PARAGON: { rateMethod: "slayer" },
   SHARD_TIMESTALK_CLONE: { rateMethod: "charm", alsoFrom: ["black_hole"] },

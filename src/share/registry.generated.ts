@@ -328,4 +328,5 @@ export const SHARE_REGISTRY: readonly string[] = [
   "SHARD_PARAGON",
   "SHARD_TIMESTALK_CLONE",
   "SHARD_WUMPA",
+  "SHARD_PACKMASTER",
 ];

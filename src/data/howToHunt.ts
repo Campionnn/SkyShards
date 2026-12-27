@@ -52,7 +52,7 @@ const RULES: readonly [RegExp, readonly AcquisitionMethod[]][] = [
   [/Star Bait/, ["star_bait"]],
   [/Kuudra/, ["kuudra"]],
   [/Catacombs Floor/, ["dungeon"]],
-  [/Slayer Bosses|Revenant Horror|Broodfather|Inferno Demonlord/, ["slayer"]],
+  [/Slayer Bosses|Revenant Horror|Broodfather|Inferno Demonlord|Sven Packmaster/, ["slayer"]],
   [/^Dropped by |^Obtained from /, ["boss"]],
   [/^Purchased /, ["shop"]],
   [/^Unlocked from .*Collection/, ["collection"]],

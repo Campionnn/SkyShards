@@ -684,6 +684,11 @@
     "source": "hand",
     "month": "2026-07"
   },
+  "SHARD_PACKMASTER": {
+    "method": "slayer",
+    "source": "hand",
+    "month": "2026-12"
+  },
   "SHARD_PACKRAT_SKULL": {
     "method": "shop",
     "source": "hand",
