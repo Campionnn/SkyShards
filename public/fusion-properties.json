@@ -8592,6 +8592,22 @@
     "id_origin": [],
     "chameleon_origin": []
   },
+  "L51": {
+    "name": "Packmaster",
+    "rarity": "Legendary",
+    "category": "Combat",
+    "family": [],
+    "input1": "",
+    "input2": "",
+    "synthesized": false,
+    "chameleon": false,
+    "recipe_type": null,
+    "fuse_amount": 5,
+    "id_result": null,
+    "chameleon_result": [],
+    "id_origin": [],
+    "chameleon_origin": []
+  },
   "L52": {
     "name": "Flora",
     "rarity": "Legendary",

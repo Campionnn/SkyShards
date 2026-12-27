@@ -233,6 +233,7 @@ L46 66667.0 <- direct
 L47 75209.0 <- C11+L29 x1 reptile
 L49 100000 <- direct
 L5 49840.0 <- C11+L2 x1
+L51 714286 <- direct
 L52 138889 <- direct
 L54 1.11111e+6 <- direct
 L57 5.68751e+6 <- direct
@@ -561,6 +562,7 @@ L46 0.0666667 <- direct
 L47 0.0712121 <- C11+L29 x1 reptile
 L49 0.100000 <- direct
 L5 0.0468424 <- C11+L2 x1
+L51 0.714286 <- direct
 L52 0.138889 <- direct
 L54 1.11111 <- direct
 L57 5.68751 <- direct
@@ -889,6 +891,7 @@ L46 0.0666667 <- direct
 L47 0.0712121 <- C11+L29 x1 reptile
 L49 0.100000 <- direct
 L5 0.0468424 <- C11+L2 x1
+L51 0.714286 <- direct
 L52 0.138889 <- direct
 L54 1.11111 <- direct
 L57 5.68751 <- direct
@@ -1217,6 +1220,7 @@ L46 0.0151515 <- direct
 L47 0.00837611 <- R6+L29 x1 reptile
 L49 0.0227273 <- direct
 L5 0.00744407 <- U59+L2 x1 reptile
+L51 0.714286 <- direct
 L52 0.0315657 <- direct
 L54 0.252525 <- direct
 L57 1.29261 <- direct

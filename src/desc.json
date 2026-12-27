@@ -31050,6 +31050,76 @@
       ]
     ]
   },
+  "L51": {
+    "title": "Fragment Extract",
+    "id": "fragment_extract",
+    "description": [
+      {
+        "t": "Grants a ",
+        "c": "gray"
+      },
+      {
+        "range": [
+          0.25,
+          2.5
+        ],
+        "unit": "%",
+        "c": "green"
+      },
+      {
+        "t": " chance for ",
+        "c": "gray"
+      },
+      {
+        "t": "Slayer Minibosses",
+        "c": "dark_red"
+      },
+      {
+        "t": " to drop their respective ",
+        "c": "gray"
+      },
+      {
+        "t": "Fragment",
+        "c": "light_purple"
+      },
+      {
+        "t": ".",
+        "c": "gray"
+      }
+    ],
+    "how_to_hunt": [
+      [
+        {
+          "t": " ",
+          "c": "gray"
+        },
+        {
+          "t": "- ",
+          "c": "gray"
+        },
+        {
+          "t": "Dropped by ",
+          "c": "gray"
+        },
+        {
+          "t": "Tier V Sven Packmaster",
+          "c": "red"
+        },
+        {
+          "t": " at ",
+          "c": "gray"
+        },
+        {
+          "t": "Wolf Slayer LVL 7",
+          "c": "yellow"
+        },
+        {
+          "t": ".",
+          "c": "gray"
+        }
+      ]
+    ]
+  },
   "L52": {
     "title": "Unique Bonus",
     "id": "flora",
