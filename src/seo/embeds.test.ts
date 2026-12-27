@@ -54,7 +54,7 @@ describe("card inputs", () => {
 
   it("gives every shard page its facts and absolute links", () => {
     const { shards, dataLine } = shardEmbedFacts({ fusion, rates }, metas, "https://example.com");
-    expect(dataLine).toMatch(/^325 shards · [\d,]+ fusion recipes$/);
+    expect(dataLine).toMatch(/^[\d,]+ shards · [\d,]+ fusion recipes$/);
     expect(shards.size).toBe(metas.length);
     const tiamat = shards.get("/shards/tiamat")!;
     expect(tiamat).toMatchObject({

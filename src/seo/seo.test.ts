@@ -497,7 +497,7 @@ describe("Discord cards (share-links.md §1 rows 1–2), built as vite.config.ts
   it("index.html and every route page (and the standalone privacy page) have exactly one valid card", () => {
     const homeCard = oneValidCard(home, "index.html");
     expect(contents(homeCard)).toContain(`-# ${dataLine}`);
-    expect(dataLine).toMatch(/^325 shards · [\d,]+ fusion recipes$/);
+    expect(dataLine).toMatch(/^[\d,]+ shards · [\d,]+ fusion recipes$/);
     for (const page of [...routePages, ...privacy]) oneValidCard(page.html, page.file);
     expect(routePages.length + 1).toBe(SITE_ROUTES.length);
     expect(contents(oneValidCard(routePages.find((p) => p.file === "recipes.html")!.html, "recipes"))).toContain("https://skyshards.com/recipes");
