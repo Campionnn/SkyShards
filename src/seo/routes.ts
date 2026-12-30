@@ -152,10 +152,14 @@ export function legacyRedirectFor(pathname: string): string | undefined {
  */
 export const SHARE_ROUTE_PATTERNS = ["/c/*", "/s/*"] as const;
 
+/** Mediavine keeps the ads.txt entries up to date here; /ads.txt redirects to it, so there is no copy in public/. */
+export const ADS_TXT_URL = "https://adstxt.mediavine.com/sites/skyshards/ads.txt";
+
 export function buildRedirects(): string {
   const lines = ["# Generated at build time from src/seo/routes.ts. Edit there, not in dist/."];
   // The header/footer short link: a real 301 to the Discord invite.
   lines.push(`${DISCORD_PATH} ${DISCORD_INVITE_URL} 301`);
+  lines.push(`/ads.txt ${ADS_TXT_URL} 301`);
   for (const [from, to] of LEGACY_REDIRECTS) lines.push(`${from} ${to} 301`);
   // A rewrite, not a redirect: the address bar keeps the share URL and the app reads it.
   for (const pattern of SHARE_ROUTE_PATTERNS) lines.push(`${pattern} / 200`);

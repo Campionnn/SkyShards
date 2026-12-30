@@ -6,6 +6,7 @@ import { validateComponentEmbed } from "../share/componentEmbed";
 import type { Container } from "../share/componentEmbed";
 import { pngSize, routeCards, shardCards, shardEmbedFacts, shardIconPath } from "./embeds";
 import {
+  ADS_TXT_URL,
   DISCORD_INVITE_URL,
   DISCORD_PATH,
   LEGACY_REDIRECTS,
@@ -119,6 +120,11 @@ describe("routes", () => {
     expect(legacyRedirectFor("/greenhouse")).toBe("https://greenhouse.skyshards.com/");
     expect(legacyRedirectFor("/recipes")).toBeUndefined();
     expect(legacyRedirectFor("/nope")).toBeUndefined();
+  });
+
+  it("redirects ads.txt to the list Mediavine maintains, with no copy in public/", () => {
+    expect(buildRedirects()).toContain(`/ads.txt ${ADS_TXT_URL} 301`);
+    expect(existsSync(resolve(__dirname, "../../public/ads.txt"))).toBe(false);
   });
 
   it("redirects the Discord short link to the invite", () => {
